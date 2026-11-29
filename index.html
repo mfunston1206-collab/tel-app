@@ -670,7 +670,9 @@ function buildTasks(){ const t=today(), T=[], t1=addDays(t,1), t3=addDays(t,3);
   const accts=S.people.filter(p=>p.teacher&&["teacher","manager"].includes(p.role)).map(p=>({uid:p.id,teacher:p.teacher}));
   if(S.role==="teacher"&&!accts.some(a=>a.uid===S.uid)&&myTeacher()) accts.push({uid:S.uid,teacher:myTeacher()});
   accts.forEach(a=>{ const b={store:"person",uid:a.uid,teacher:a.teacher,tag:""};
-    if(day>=25) add(Object.assign({},b,{key:`obs|${ym}`,kind:"adm",from:ym+"-25",due:eom,txt:`<b>Dự giờ chéo:</b> đăng ký với QL dự giờ 1 GV khác trong tháng sau, trước ngày 1.`}));
+    { const nm=monthOf(addDays(eom,1)), pm=monthOf(addDays(ym+"-01",-1)), obs=(mm,from)=>add(Object.assign({},b,{key:`obs2|${mm}`,kind:"adm",from,due:mm+"-10",txt:`<b>Dự giờ chéo ${monthLabel(mm)}:</b> từ ngày 1 đến ngày 10 đăng ký với QL lịch dự giờ 1 GV khác trong tháng.`}));
+      obs(ym,pm+"-28"); if(day>=28) obs(nm,ym+"-28");
+      if(day>=9) add(Object.assign({},b,{key:`obsok|${ym}`,kind:"adm",from:ym+"-09",due:ym+"-10",txt:`<b>Xác nhận dự giờ chéo ${monthLabel(ym)}:</b> đã chốt lịch dự giờ với QL (ngày, lớp, GV được dự giờ). Bấm Đã xong khi QL đã xác nhận.`})); }
     if(day>=dim-1) add(Object.assign({},b,{key:`pay|${ym}`,kind:"adm",from:addDays(eom,-1),due:eom,txt:`<b>Chốt lương ngày cuối tháng (${dm(eom)}):</b> kiểm tra điểm danh đầy đủ tất cả các buổi trong tháng, tick hoàn thành, rồi xác nhận bảng lương.`})); });
   if(day<=3){ const pm=monthOf(addDays(ym+"-01",-1)), due=ym+"-03", boss=S.people.filter(p=>p.role==="manager").map(p=>({uid:p.id,teacher:S.names[p.id]||"Quản lý"}));
     if(S.role==="ceo"&&S.uid&&!boss.some(a=>a.uid===S.uid)) boss.push({uid:S.uid,teacher:S.names[S.uid]||"CEO"});
@@ -1858,7 +1860,7 @@ const EN={
 "hôm nay":"today",
 "ngày mai":"tomorrow",
 "Dự giờ chéo:":"Peer observation:",
-"đăng ký với QL dự giờ 1 GV khác trong tháng sau, trước ngày 1":"register with the manager to observe another teacher next month, before the 1st",
+"từ ngày 1 đến ngày 10 đăng ký với QL lịch dự giờ 1 GV khác trong tháng.":"between the 1st and the 10th, book with the manager a time to observe another teacher this month.","Xác nhận dự giờ chéo":"Confirm peer observation","đã chốt lịch dự giờ với QL (ngày, lớp, GV được dự giờ). Bấm Đã xong khi QL đã xác nhận.":"the observation is booked with the manager (date, class, teacher observed). Tap Done once the manager has confirmed.",
 "Gửi list câu hỏi ôn test":"Send the test revision questions",
 "Cập nhật list câu hỏi ôn test":"Update the test revision questions",
 "Dặn làm test tự luận":"Brief the written test",
