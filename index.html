@@ -523,14 +523,16 @@ const MARK_EXTRA=[
  {from:22,to:22,t:"Cập nhật list câu hỏi ôn test",d:"Gửi list câu hỏi ôn Final Test (bản cuối) ngay sau khi gửi homework, ghim tin mới và bỏ ghim list cũ."},
  {from:23,to:23,t:"Dặn làm test tự luận",d:"5 phút cuối buổi: hướng dẫn HV cách làm bài test tự luận và gửi file hướng dẫn lên nhóm. HV làm xong trước buổi 24."},
  // reception's routine per course (shown from 27/11/2026 so old courses don't flood the list)
- {from:1,to:1,t:"Lễ tân gửi link tự học",d:"Ngay sau buổi 1: gửi link tự học của {level} lên nhóm Zalo lớp, ghim tin nhắn.",since:"2026-11-27"},
  {from:1,to:1,t:"Lễ tân đặt nhắc hẹn lịch học",d:"Ngay sau buổi 1: đặt nhắc hẹn lịch học (lặp lại theo các ngày học trong tuần) trên nhóm Zalo lớp.",since:"2026-11-27"},
- {from:12,to:12,t:"Lễ tân gửi NX giữa kì + form đánh giá",d:"Khi GV báo đã xong nhận xét giữa kì (GV nhập trong 24h sau buổi 12): gửi nhận xét cho từng HV và gửi form đánh giá giữa khoá lên nhóm lớp.",after:2,since:"2026-11-27"},
+ {from:12,to:14,t:"Lễ tân gửi NX giữa kì + form đánh giá",d:"GV nhập nhận xét giữa kì trong 24h sau buổi 12. Lễ tân nhắn riêng nhận xét cho từng HV; HV trả lời xong thì gửi form đánh giá GV, có kết quả báo QL. Muộn nhất buổi 14.",since:"2026-11-27"},
+ {from:16,to:22,t:"Lễ tân làm giấy chứng nhận + thư cảm ơn",d:"Thư cảm ơn (thank you card) cho từng HV: làm từ buổi 16. Giấy chứng nhận cho HV vắng tối đa 4 buổi: làm ở buổi 22. Gửi file vào nhóm PHOTO để in, trao ở buổi 24.",cert:1,since:"2026-11-28"},
+ {from:18,to:18,t:"Lễ tân hỏi thăm HV + up sale",d:"Nhắn riêng hỏi thăm từng HV về khoá học, sau đó giới thiệu level tiếp theo (học phí, số buổi, lịch khai giảng). Ghi lại HV đăng ký học tiếp.",since:"2026-11-28"},
  {from:24,to:24,t:"Lễ tân xoá nhắc hẹn lịch học",d:"Ngay sau buổi 24 (buổi cuối): xoá nhắc hẹn lịch học trên nhóm Zalo lớp.",since:"2026-11-27"}];
 const MARK_INFO={"Lễ tân gửi test tự luận":{d:"Ngay sau buổi 23: gửi link bài test tự luận lên nhóm Zalo lớp (HV làm xong trước buổi 24)."},"NX giữa kì":{d:"Nhập nhận xét giữa kì cho từng HV trong vòng 24h sau buổi học, kiểm tra kỹ rồi báo CS trong nhóm Chăm sóc HV.",after:1},
  "NX cuối kì":{d:"Test speaking 1:1 (3–5 phút/HV). Sau buổi: nhắn Lễ tân gửi điểm Final Test kèm mã lớp; hoàn thành nhận xét cuối khoá trong 48h rồi báo CS.",after:2}};
-const REC_MARKS=new Set(["Phát sách","Lễ tân nhắn lịch test","Lễ tân gửi test tự luận","Lễ tân gửi link tự học","Lễ tân đặt nhắc hẹn lịch học","Lễ tân gửi NX giữa kì + form đánh giá","Lễ tân xoá nhắc hẹn lịch học"]); // reception's jobs: not shown to teachers
-const marksAll=(c,no)=>{ const k=curOf(c); if(!k||!no) return []; return k.marks.concat(MARK_EXTRA).filter(m=>no>=m.from&&no<=m.to).map(m=>{ const o=Object.assign({rec:REC_MARKS.has(m.t)},m,MARK_INFO[m.t]||{}); if(o.d) o.d=o.d.replace("{level}",k.n); return o; }); };
+const REC_MARKS=new Set(["Phát sách","Lễ tân nhắn lịch test","Lễ tân gửi test tự luận","Lễ tân gửi link tự học","Lễ tân đặt nhắc hẹn lịch học","Lễ tân gửi NX giữa kì + form đánh giá","Lễ tân xoá nhắc hẹn lịch học","Lễ tân làm giấy chứng nhận + thư cảm ơn","Lễ tân hỏi thăm HV + up sale"]); // reception's jobs: not shown to teachers
+const marksAll=(c,no)=>{ const k=curOf(c); if(!k||!no) return []; return k.marks.concat(MARK_EXTRA).filter(m=>no>=m.from&&no<=m.to).concat((()=>{ const fc=k.days.findIndex(d=>/^U\d/i.test(d))+1||1; return [{from:fc,to:fc,t:"Lễ tân gửi link tự học",d:`Ngay sau buổi ${fc} (buổi giao tiếp đầu tiên của ${k.n}): gửi link tự học của ${k.n} lên nhóm Zalo lớp, ghim tin nhắn.`,since:"2026-11-27"}].filter(m=>no===fc); })())
+  .map(m=>{ const o=Object.assign({rec:REC_MARKS.has(m.t)},m,MARK_INFO[m.t]||{}); if(o.d) o.d=o.d.replace("{level}",k.n); return o; }); };
 const marksFull=(c,no)=>marksAll(c,no).filter(m=>!(m.rec&&S.role==="teacher"));
 const marksAt=(c,no)=>marksFull(c,no).map(m=>m.t);
 const wkStart=d=>{ const x=pdate(d); x.setDate(x.getDate()-((x.getDay()+6)%7)); return dstr(x); };
@@ -736,13 +738,19 @@ const tOpts=(sel,blank,f)=>(blank!=null?`<option value="">${blank}</option>`:"")
 /* ---------- NHẮC VIỆC: tasks per class/teacher; teachers tick them off, CEO & manager see the status ---------- */
 const TASKS_FROM="2026-11-28"; // reminders became tasks on this day; older milestones are not listed
 const addDays=(d,n)=>{ const x=pdate(d); x.setDate(x.getDate()+n); return dstr(x); };
+function certTxt(c,taught,t){ const S1=(c.students||[]).filter(e=>stuActive(e,t)); if(!S1.length) return "";
+  const ab=e=>taught.filter(l=>l.att&&(l.att[e.id]==="A"||l.att[e.id]==="P")).length, no=S1.filter(e=>ab(e)>4);
+  return ` <span class="note">· Đủ chuyên cần (vắng ≤ 4 buổi): <b>${S1.length-no.length}/${S1.length}</b> HV${no.length?` – chưa đủ: ${no.map(e=>esc(e.name)+" ("+ab(e)+")").join(", ")}`:""}</span>`; }
 function buildTasks(){ const t=today(), T=[], t1=addDays(t,1), t3=addDays(t,3);
   const add=o=>T.push(o);
   S.classes.filter(c=>(c.active!==false||(c.endedAuto&&c.endedAuto>=addDays(t,-7)))&&!c.coverOnly).forEach(c=>{ const sc=schedule(c), tag=c.code||c.name, who=c.teacher||"", taught=sc.rows.filter(r=>r.lesson&&r.lesson.kind==="taught").map(r=>r.lesson).sort((a,b)=>a.date.localeCompare(b.date));
     const base={c,tag,teacher:who,store:"class"};
     sc.rows.forEach(r=>{ if(!r.no||r.date>addDays(t,7)||r.date<addDays(t,-30)) return; marksAll(c,r.no).forEach(m=>{ if(m.from!==m.to&&r.no!==m.to) return; if(m.since&&r.date<m.since) return; if(c.active===false&&r.no<(+c.total||24)) return; const r0=m.from!==m.to?sc.rows.find(x=>x.no===m.from):null, due=addDays(r.date,m.after||0);
       add(Object.assign({},base,{key:`mk|${r.date}|${m.t}`,kind:"mk",from:r0?r0.date:addDays(r.date,-1),due,teacher:m.rec?"Lễ tân":(teacherOn(c,r.date)||who),rec:m.rec,
-        txt:`${r0?`Buổi ${m.from}–${m.to} (${dm(r0.date)}–${dm(r.date)})`:`Buổi ${r.no} (${dm(r.date)})`}: <b>${esc(m.t)}</b>${m.d?" – "+esc(m.d):""}${m.after?` <span class="note">(hạn ${dm(due)})</span>`:""}`})); }); });
+        txt:`${r0?`Buổi ${m.from}–${m.to} (${dm(r0.date)}–${dm(r.date)})`:`Buổi ${r.no} (${dm(r.date)})`}: <b>${esc(m.t)}</b>${m.d?" – "+esc(m.d):""}${m.after?` <span class="note">(hạn ${dm(due)})</span>`:""}${m.cert?certTxt(c,taught,t):""}`})); }); });
+    // every lesson: reception uploads the class photos / videos to Drive at the end of the day
+    if(!isTut(c)) sc.rows.forEach(r=>{ if(!r.no||r.date<"2026-11-30"||r.date>t||r.status==="off") return;
+      add(Object.assign({},base,{key:`drive|${r.date}`,kind:"mk",from:r.date,due:r.date,teacher:"Lễ tân",rec:true,txt:`Buổi ${r.no} (${dm(r.date)}): <b>Cập nhật hình ảnh, video hoạt động lớp lên Drive</b> – cuối ngày.`})); });
     if(c.active===false) return; // ended class: only its last-lesson jobs above
     (c.students||[]).filter(e=>stuActive(e,t)).forEach(e=>{ const L=taught.filter(l=>l.att&&l.att[e.id]), last=L.slice(-2);
       if(last.length===2&&last.every(l=>l.att[e.id]==="A")) add(Object.assign({},base,{key:`abs2|${e.id}|${last[1].date}`,kind:"stu",from:last[1].date,due:last[1].date,
@@ -2159,7 +2167,7 @@ const EN={
 "Buổi tới":"Next lesson",
 "Lớp có loại lớp tương ứng sẽ tự điền nội dung từng buổi khi điểm danh (vẫn sửa được) và hiện nhắc các mốc đúng buổi":"Classes of the matching type fill in each lesson's content automatically when you mark attendance (you can still change it), and show reminders on the right lessons",
 "GV chụp hình kỉ niệm với HV":"Teacher takes a class photo with students",
-"Lễ tân gửi test tự luận":"Reception sends the written test","Lễ tân gửi link tự học":"Reception sends the self-study link","Lễ tân đặt nhắc hẹn lịch học":"Reception sets the class-time reminder","Lễ tân gửi NX giữa kì + form đánh giá":"Reception sends mid-course comments + feedback form","Lễ tân xoá nhắc hẹn lịch học":"Reception deletes the class-time reminder",
+"Lễ tân gửi test tự luận":"Reception sends the written test","Lễ tân làm giấy chứng nhận + thư cảm ơn":"Reception prepares certificates + thank-you cards","Lễ tân hỏi thăm HV + up sale":"Reception checks in with students + next-level sale","Lễ tân gửi link tự học":"Reception sends the self-study link","Lễ tân đặt nhắc hẹn lịch học":"Reception sets the class-time reminder","Lễ tân gửi NX giữa kì + form đánh giá":"Reception sends mid-course comments + feedback form","Lễ tân xoá nhắc hẹn lịch học":"Reception deletes the class-time reminder",
 "Lễ tân nhắn lịch test":"Reception messages the test schedule",
 "Giáo trình mẫu":"Course templates",
 "NX giữa kì":"Mid-course comments",
