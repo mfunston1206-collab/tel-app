@@ -1006,19 +1006,19 @@ $("#editor").addEventListener("input",e=>{ const E=S.edit; if(!E) return; const 
 function updDur(){ const E=S.edit, el=$("#e-dur"); if(!E||!el) return; const c=cById(E.classId), reg=+c.minutes||90, d=durOf(E.tstart,E.tend)||reg, tut=isTut(c);
   el.innerHTML=`${hrs(d)} giờ`+(tut&&d!==reg?(E.approved?` <span class="pill ok">đã báo</span>`:` <span class="pill a">lệch ${d-reg>0?"+":""}${d-reg}′</span>`):""); }
 /* Outdoor drinks bills: a photo + amount per outdoor lesson, kept only until the 7th of the next month (pay day is the 5th). */
-const billOf=id=>(S.bills||[]).find(b=>b.id===id);
+const billOf=id=>(S.bills||[]).find(b=>b.lessonId===id); // stored next to the lessons: t/<owner>/lessons/<lessonId>_bill, kind "bill"
 function shrinkImg(file){ return new Promise((res,rej)=>{ const fr=new FileReader(); fr.onerror=()=>rej(new Error("read")); fr.onload=()=>{ const im=new Image(); im.onerror=()=>rej(new Error("img")); im.onload=()=>{
     let w=im.width, h=im.height, mx=1280; if(w>mx||h>mx){ const k=mx/Math.max(w,h); w=Math.round(w*k); h=Math.round(h*k); }
     const cv=document.createElement("canvas"); cv.width=w; cv.height=h; cv.getContext("2d").drawImage(im,0,0,w,h);
     let q=.7, d=cv.toDataURL("image/jpeg",q); while(d.length>450000&&q>.3){ q-=.1; d=cv.toDataURL("image/jpeg",q); } res(d); }; im.src=fr.result; }; fr.readAsDataURL(file); }); }
 async function saveBill(E,patch){ const c=cById(E.classId); if(!S.db||!c) return; const id=lid(E.classId,E.date), ex=billOf(id)||{};
-  const doc=Object.assign({lessonId:id,classId:c.id,date:E.date,month:monthOf(E.date),teacher:E.teacher||c.teacher||"",img:ex.img||"",amount:+ex.amount||0},patch,{at:Date.now(),by:S.uid||""});
-  try{ await S.db.doc(`t/${c._k}/bills/${id}`).set(doc); return true; }catch(err){ toast("Không lưu được bill: "+(err&&err.message||"")); return false; } }
+  const doc=Object.assign({kind:"bill",lessonId:id,classId:c.id,date:E.date,month:monthOf(E.date),teacher:E.teacher||c.teacher||"",img:ex.img||"",amount:+ex.amount||0},patch,{at:Date.now(),by:S.uid||""});
+  try{ await S.db.doc(`t/${c._k}/lessons/${id}_bill`).set(doc); return true; }catch(err){ toast("Không lưu được bill: "+(err&&err.message||"")); return false; } }
 function showImg(src){ let o=$("#imgView"); if(!o){ o=document.createElement("div"); o.id="imgView"; o.className="imgview"; o.addEventListener("click",()=>o.hidden=true); document.body.appendChild(o); }
   o.innerHTML=`<img alt="Bill" src="${src}"><span class="note">Bấm để đóng</span>`; o.hidden=false; }
 async function cleanBills(){ if(!S.db||!staff()||S.billClean===today()) return; S.billClean=today(); const t=today(), cur=monthOf(t), day=+t.slice(8);
   for(const b of (S.bills||[])){ const keep=b.month>=cur||(day<=7&&b.month===monthOf(addDays(cur+"-01",-1))); if(keep) continue;
-    const c=cById(b.classId); const k=(c&&c._k)||b._k; try{ await S.db.doc(`t/${k}/bills/${b.id}`).delete(); }catch(err){} } }
+    try{ await S.db.doc(`t/${b._k}/lessons/${b.id}`).delete(); }catch(err){} } }
 async function saveLesson(){ const E=S.edit, c=cById(E.classId); if(!S.db) return toast("Chưa kết nối máy chủ. Tải lại trang.");
   if(dayLocked(E.date)) return toast("Chỉ điểm danh được trong ngày học. Báo lễ tân hoặc quản lý.");
   const ex=S.lessons.find(l=>l.id===lid(E.classId,E.date)), base={classId:E.classId,date:E.date,kind:E.kind,note:E.note||"",by:S.uid||"",at:Date.now(),video:(ex&&ex.video)||{}};
@@ -1733,7 +1733,7 @@ function subPay(){ if(S.paySub||!S.db) return; S.paySub=true;
 
 /* ---------- role, render, boot ---------- */
 S.byKey={}; const SUBS={};
-function flatten(){ const B=Object.values(S.byKey), C=B.flatMap(b=>b.classes); S.coverStubs=C.filter(c=>c.coverOnly); S.classes=staff()?C.filter(c=>!c.coverOnly):C; S.lessons=B.flatMap(b=>b.lessons); S.bills=B.flatMap(b=>b.bills||[]); }
+function flatten(){ const B=Object.values(S.byKey), C=B.flatMap(b=>b.classes), L=B.flatMap(b=>b.lessons); S.coverStubs=C.filter(c=>c.coverOnly); S.classes=staff()?C.filter(c=>!c.coverOnly):C; S.bills=L.filter(l=>l.kind==="bill"); S.lessons=L.filter(l=>l.kind!=="bill"); }
 /* classes live under their teacher's account key; when a teacher is linked outside the Roles screen, move them there */
 async function fixKeys(){ if(S.fixing||S.moving||!S.db||!staff()) return; const todo=S.classes.filter(c=>{ const k=keyOf(c.teacher); return k&&k!=="x_none"&&k!==c._k; }); if(!todo.length) return;
   S.fixing=true; let n=0; try{ for(const c of todo){ const to=keyOf(c.teacher); await S.db.doc(`t/${to}/classes/${c.id}`).set(strip(c));
@@ -1744,8 +1744,8 @@ function syncKeys(){ if(!S.db) return; let keys=[];
   else if(S.role==="teacher"&&S.uid) keys=[S.uid];
   keys=[...new Set(keys)];
   Object.keys(SUBS).forEach(k=>{ if(!keys.includes(k)){ SUBS[k].forEach(u=>u&&u()); delete SUBS[k]; delete S.byKey[k]; } });
-  keys.forEach(k=>{ if(SUBS[k]) return; S.byKey[k]={classes:[],lessons:[],bills:[]};
-    SUBS[k]=["classes","lessons","bills"].map(col=>S.db.collection(`t/${k}/${col}`).onSnapshot(q=>{ if(!S.byKey[k]) return; S.byKey[k][col]=q.docs.map(d=>Object.assign({},d.data(),{id:d.id,_k:k})); flatten(); if(!(col==="bills"&&(S.edit||S.tab==="mypay"))) render(); },()=>{})); });
+  keys.forEach(k=>{ if(SUBS[k]) return; S.byKey[k]={classes:[],lessons:[]};
+    SUBS[k]=["classes","lessons"].map(col=>S.db.collection(`t/${k}/${col}`).onSnapshot(q=>{ if(!S.byKey[k]) return; S.byKey[k][col]=q.docs.map(d=>Object.assign({},d.data(),{id:d.id,_k:k})); flatten(); if(col==="lessons"){ const sig=S.byKey[k].lessons.filter(l=>l.kind!=="bill").map(l=>l.id+(l.at||"")).join("|"), same=sig===S.byKey[k].sig; S.byKey[k].sig=sig; if(same&&(S.edit||S.tab==="mypay")) return; } render(); },()=>{})); });
   flatten(); }
 function decideRole(){ const prev=S.role; if(S.owner) S.role="ceo"; else { const p=S.meDoc; S.role=p&&p.role||"pending"; }
   $("#whoName").textContent=(S.names[S.uid]||"")+(S.role&&S.role!=="pending"?` · ${ROLES[S.role]}`:"")+(myTeacher()?` (${myTeacher()})`:"");
