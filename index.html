@@ -1697,7 +1697,7 @@ function renderMyBonus(){ const box=$("#myBonus"); if(!box) return; const me=myT
   // 6) outdoor
   R.push(["Bonus outdoor (refund drinks)","Hoàn tiền nước theo bill, tối đa 50.000đ / buổi outdoor",outL.length?`${outL.length} buổi outdoor trong tháng · ${outL.filter(l=>(billOf(l.id)||{}).img).length} đã up bill`:'<span class="note">Chưa có buổi outdoor trong tháng</span>',outPend?`Chờ duyệt ${fmt(outPend)}đ`:"",got("outdoor")]);
   // 7) star teacher
-  R.push(["Giáo viên ưu tú","500.000đ / quý (2–5 GV mỗi quý)","Chuyên cần, nội quy, “Giáo viên hiện diện”, dạy từ 2 lớp đông trở lên, feedback tích cực từ HV, đóng góp cho đội ngũ","",B.filter(b=>b.type==="star").reduce((a,b)=>a+(+b.amount||0),0)]);
+  R.push(["Giáo viên ưu tú","500.000đ / quý","Chuyên cần, nội quy, “Giáo viên hiện diện”, dạy từ 2 lớp đông trở lên, feedback tích cực từ HV, đóng góp cho đội ngũ","",B.filter(b=>b.type==="star").reduce((a,b)=>a+(+b.amount||0),0)]);
   const tot=R.reduce((a,r)=>a+(+r[4]||0),0);
   box.innerHTML=`<div class="bcards">${R.map(r=>`<div class="bcard"><div class="bc-top"><b>${r[0]}</b><span class="bc-amt">${money(r[4])}</span></div>${r[1]?`<div class="note"><b>Mức:</b> ${r[1]}</div>`:""}<div class="note">${r[2]}</div>${r[3]?`<div class="bc-exp">${r[3]}</div>`:""}</div>`).join("")}
     <div class="bcard bc-total"><div class="bc-top"><b>Tổng bonus & cover đã ghi nhận ${monthLabel(m)}</b><span class="bc-amt"><b>${fmt(tot)}đ</b></span></div></div></div>
