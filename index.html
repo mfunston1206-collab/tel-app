@@ -447,9 +447,9 @@ const curOf=c=>c&&CUR.find(x=>x.levels.includes(c.level));
 const planSplit=t=>{ const m=String(t||"").match(/^U(\d+)\s*[-/]?\s*(.+)$/i); return m?{unit:m[1],lname:m[2].trim()}:{unit:"",lname:String(t||"")}; };
 const planAt=(c,no)=>{ const k=curOf(c); return k&&no?k.days[no-1]||"":""; };
 const MARK_EXTRA=[
- {from:9,to:9,t:"Gửi list câu hỏi ôn test",d:"Gửi list câu hỏi ôn Final Test lên nhóm lớp và ghim tin nhắn."},
- {from:18,to:18,t:"Cập nhật list câu hỏi ôn test",d:"Gửi list câu hỏi ôn Final Test (cập nhật), ghim tin mới và bỏ ghim list cũ."},
- {from:22,to:22,t:"Cập nhật list câu hỏi ôn test",d:"Gửi list câu hỏi ôn Final Test (bản cuối), ghim tin mới và bỏ ghim list cũ."},
+ {from:9,to:9,t:"Gửi list câu hỏi ôn test",d:"Gửi list câu hỏi ôn Final Test lên nhóm lớp ngay sau khi gửi homework (đã note sẵn trong lesson plan phần homework), ghim tin nhắn."},
+ {from:18,to:18,t:"Cập nhật list câu hỏi ôn test",d:"Gửi list câu hỏi ôn Final Test (cập nhật) ngay sau khi gửi homework, ghim tin mới và bỏ ghim list cũ."},
+ {from:22,to:22,t:"Cập nhật list câu hỏi ôn test",d:"Gửi list câu hỏi ôn Final Test (bản cuối) ngay sau khi gửi homework, ghim tin mới và bỏ ghim list cũ."},
  {from:23,to:23,t:"Dặn làm test tự luận",d:"5 phút cuối buổi: hướng dẫn HV cách làm bài test tự luận và gửi file hướng dẫn lên nhóm. HV làm xong trước buổi 24."}];
 const MARK_INFO={"NX giữa kì":{d:"Nhập nhận xét giữa kì cho từng HV trong vòng 24h sau buổi học, kiểm tra kỹ rồi báo CS trong nhóm Chăm sóc HV.",after:1},
  "NX cuối kì":{d:"Test speaking 1:1 (3–5 phút/HV). Sau buổi: nhắn Lễ tân gửi điểm Final Test kèm mã lớp; hoàn thành nhận xét cuối khoá trong 48h rồi báo CS.",after:2}};
@@ -656,14 +656,14 @@ function buildTasks(){ const t=today(), T=[], t1=addDays(t,1), t3=addDays(t,3);
       add(Object.assign({},base,{key:`mk|${r.date}|${m.t}`,kind:"mk",from:r0?r0.date:addDays(r.date,-1),due,teacher:m.rec?"Lễ tân":(teacherOn(c,r.date)||who),rec:m.rec,
         txt:`${r0?`Buổi ${m.from}–${m.to} (${dm(r0.date)}–${dm(r.date)})`:`Buổi ${r.no} (${dm(r.date)})`}: <b>${esc(m.t)}</b>${m.d?" – "+esc(m.d):""}${m.after?` <span class="note">(hạn ${dm(due)})</span>`:""}`})); }); });
     (c.students||[]).filter(e=>stuActive(e,t)).forEach(e=>{ const L=taught.filter(l=>l.att&&l.att[e.id]), last=L.slice(-2);
-      if(last.length===2&&last.every(l=>l.att[e.id]==="A")) add(Object.assign({},base,{key:`abs2|${e.id}|${last[1].date}`,kind:"stu",from:last[1].date,due:addDays(last[1].date,1),
-        txt:`<b>${esc(e.name)}</b> vắng không phép 2 buổi liên tiếp (${last.map(l=>dm(l.date)).join(", ")}) → nhờ CS hỏi thăm trong nhóm Chăm sóc HV.`}));
-      const NH=L.filter(l=>l.att[e.id]==="x"&&l.hw&&l.hw[e.id]===false); if(NH.length>3){ const ld=NH[NH.length-1].date; add(Object.assign({},base,{key:`hw|${e.id}|${NH.length}`,kind:"stu",from:ld,due:addDays(ld,1),
-        txt:`<b>${esc(e.name)}</b> chưa làm bài tập ${NH.length} buổi → báo CS để trung tâm nhắc HV.`})); } });
-    if(!isTut(c)&&sc.done>=12){ const r18=sc.rows.find(r=>r.no===18), r20=sc.rows.find(r=>r.no===20);
-      if(!taught.some(l=>l.outdoor)) add(Object.assign({},base,{key:`outdoor`,kind:"act",from:t,due:r18?r18.date:"",auto:1,txt:`Chưa có buổi học <b>outdoor</b> (tối thiểu 1, tối đa 2 buổi/khoá). Chốt thời gian, địa điểm với lớp rồi báo CS.`}));
-      const need={g3:1,o3:1,g4:2,o4:2}[c.level]; if(need){ const fg=taught.filter(l=>l.foreign).length; if(fg<need) add(Object.assign({},base,{key:`gvnn|${fg}`,kind:"act",from:t,due:r20?r20.date:"",auto:1,
-        txt:`Mới có ${fg} buổi học với <b>GVNN</b> (Level ${c.level.slice(1)} cần ${need==1?"1–2":"2–3"} buổi/khoá). Nhắn QL xếp lịch, chuẩn bị teaching notes bằng tiếng Anh.`})); } }
+      if(last.length===2&&last.every(l=>l.att[e.id]==="A")) add(Object.assign({},base,{key:`abs2|${e.id}|${last[1].date}`,kind:"stu",from:last[1].date,due:last[1].date,
+        txt:`<b>${esc(e.name)}</b> vắng không phép 2 buổi liên tiếp (${last.map(l=>dm(l.date)).join(", ")}) → báo CS ngay trong ngày để hỏi thăm trong nhóm Chăm sóc HV.`}));
+      const NH=L.filter(l=>l.att[e.id]==="x"&&l.hw&&l.hw[e.id]===false); if(NH.length>3){ const ld=NH[NH.length-1].date; add(Object.assign({},base,{key:`hw|${e.id}|${NH.length}`,kind:"stu",from:ld,due:ld,
+        txt:`<b>${esc(e.name)}</b> chưa làm bài tập ${NH.length} buổi → báo CS ngay trong ngày để trung tâm nhắc HV.`})); } });
+    if(!isTut(c)&&sc.done>=12){ const r18=sc.rows.find(r=>r.no===18);
+      if(!taught.some(l=>l.outdoor)) add(Object.assign({},base,{key:`outdoor`,kind:"act",from:t,due:r18?r18.date:"",auto:1,txt:`Chưa có buổi học <b>outdoor</b> (tối thiểu 1, tối đa 2 buổi/khoá). Chốt thời gian, địa điểm với lớp trước buổi 18 rồi báo CS.`}));
+      const need={g3:1,o3:1,g4:2,o4:2}[c.level]; if(need){ const fg=taught.filter(l=>l.foreign).length; if(fg<need) add(Object.assign({},base,{key:`gvnn|${fg}`,kind:"act",from:t,due:r18?r18.date:"",auto:1,
+        txt:`Chốt trước buổi 18 · Mới có ${fg} buổi học với <b>GVNN</b> (Level ${c.level.slice(1)} cần ${need==1?"1–2":"2–3"} buổi/khoá). Nhắn QL xếp lịch, chuẩn bị teaching notes bằng tiếng Anh.`})); } }
     flexWarn(c).forEach((w,i)=>{ const w0=wkStart(t); add(Object.assign({},base,{key:`flex|${i?addDays(w0,7):w0}`,kind:"new",from:t,due:addDays(w0,i?13:6),auto:1,txt:"Lịch linh hoạt: "+w+" Bấm + Hẹn buổi học trong lớp."})); });
     if(c.start>t&&c.start<=t3) add(Object.assign({},base,{key:`new|${c.start}`,kind:"new",from:addDays(c.start,-3),due:c.start,
       txt:`Khai giảng ${dm(c.start)}: kiểm tra quyền truy cập link lesson plan, vào nhóm Zalo lớp, gửi script chào lớp, đặt nhắc hẹn "Deadline nộp homework" trên Zalo.`})); });
