@@ -732,7 +732,7 @@ function buildTasks(){ const t=today(), T=[], t1=addDays(t,1), t3=addDays(t,3);
       const need={g3:1,o3:1,g4:2,o4:2}[c.level]; if(need){ const fg=taught.filter(l=>l.foreign).length; if(fg<need) add(Object.assign({},base,{key:`gvnn|${fg}`,kind:"act",from:t,due:r18?r18.date:"",auto:1,
         txt:`Chốt trước buổi 18 · Mới có ${fg} buổi học với <b>GVNN</b> (Level ${c.level.slice(1)} cần ${need==1?"1–2":"2–3"} buổi/khoá). Nhắn QL xếp lịch, chuẩn bị teaching notes bằng tiếng Anh.`})); } }
     flexWarn(c).forEach((w,i)=>{ const w0=wkStart(t); add(Object.assign({},base,{key:`flex|${i?addDays(w0,7):w0}`,kind:"new",from:t,due:addDays(w0,i?13:6),auto:1,txt:"Lịch linh hoạt: "+w+" Bấm + Hẹn buổi học trong lớp."})); });
-    if(!isTut(c)&&!c.flex&&sc.done>=(+c.total||24)){ const lastD=taught.length?taught[taught.length-1].date:""; if(lastD&&lastD<t) add(Object.assign({},base,{key:`endcls|${lastD}`,kind:"adm",from:addDays(lastD,1),due:addDays(lastD,3),teacher:"Lễ tân",rec:true,
+    if(!isTut(c)&&!c.flex&&sc.done>=(+c.total||24)){ const lastD=taught.length?taught[taught.length-1].date:""; if(lastD&&lastD<t) add(Object.assign({},base,{key:`endcls|${lastD}`,kind:"new",from:addDays(lastD,1),due:addDays(lastD,3),teacher:"Lễ tân",rec:true,
       txt:`Lớp đã học đủ ${sc.done}/${+c.total||24} buổi (buổi cuối ${dm(lastD)}) → tab <b>Lớp học → Sửa → bỏ tick “Lớp đang học”</b> để chuyển sang Đã kết thúc. Nhập số HV tái phí để tính bonus.`})); }
     if(c.start>t&&c.start<=t3) add(Object.assign({},base,{key:`new|${c.start}`,kind:"new",from:addDays(c.start,-3),due:c.start,
       txt:`Khai giảng ${dm(c.start)}: kiểm tra quyền truy cập link lesson plan, vào nhóm Zalo lớp, gửi script chào lớp, đặt nhắc hẹn "Deadline nộp homework" trên Zalo.`})); });
@@ -758,7 +758,7 @@ const tStat=x=>x.done?"done":x.doing?"doing":x.over?"over":(x.from||today())>tod
 const T_LBL={done:'<span class="pill ok">Đã xử lý</span>',doing:'<span class="pill p">Đang xử lý</span>',over:'<span class="pill a">Quá hạn · Chờ xử lý</span>',up:'<span class="pill mut">Sắp tới</span>',open:'<span class="pill warn">Chờ xử lý</span>'};
 const T_SEG=[["open","Chờ xử lý"],["doing","Đang xử lý"],["done","Đã xử lý"]];
 function tSeg(x){ const cur=x.done?"done":x.doing?"doing":"open"; return `<span class="seg tseg" role="group" aria-label="Trạng thái">${T_SEG.map(([k,n])=>`<button type="button" class="ts-${k}" data-tset="${k}" data-tk="${esc(x.key)}" data-tc="${x.c?x.c.id:""}" data-tu="${x.uid||""}" aria-pressed="${cur===k}">${n}</button>`).join("")}</span>`; }
-function myTasks(){ const me=myTeacher(), all=buildTasks(); return S.role==="teacher"?all.filter(x=>x.teacher===me&&(x.store!=="person"||x.uid===S.uid)):all; }
+function myTasks(){ const me=myTeacher(), all=buildTasks(); return S.role==="teacher"?all.filter(x=>x.teacher===me&&(x.store!=="person"||x.uid===S.uid)):S.role==="reception"?all.filter(x=>x.store==="class"):all; } // reception: class & student matters only (no payroll, no peer observation)
 function renderRemind(){ const box=$("#remindCard"); if(!box) return; const L=myTasks().filter(x=>!x.done&&tStat(x)!=="up"), ov=L.filter(x=>x.over).length;
   box.hidden=!L.length; $("#remindN").textContent="";
   $("#remindList").innerHTML=L.length?`<div class="split"><span><b>${L.length}</b> việc cần xử lý${ov?` · <b style="color:var(--a)">${ov} quá hạn</b>`:""}${S.role==="teacher"?"":" (tất cả giáo viên)"}</span><button class="btn small" type="button" data-gotab="todo">Mở Việc cần làm</button></div>`:""; }
