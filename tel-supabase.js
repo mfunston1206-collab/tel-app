@@ -10,17 +10,25 @@ const waiters=[]; let readyVal=null;
 function whenReady(){ return readyVal?Promise.resolve(readyVal):new Promise(r=>waiters.push(r)); }
 
 /* ---------- sign-in screen ---------- */
-const css=`#telAuth{position:fixed;inset:0;z-index:50;background:var(--bg,#F5F4F7);display:grid;place-items:center;padding:16px;overflow:auto}
-#telAuth .box{width:100%;max-width:380px;background:var(--surface,#fff);border:1px solid var(--line,#DEDDE7);border-radius:14px;padding:22px;display:grid;gap:12px}
-#telAuth h1{font-size:22px;margin:0}#telAuth .sub{margin:0}#telAuth .tabsA{display:flex;gap:6px;flex-wrap:wrap}
+const css=`#telAuth{position:fixed;inset:0;z-index:50;background:linear-gradient(160deg,#1B2F86 0%,#2A4BA8 100%);display:grid;place-items:center;padding:16px;overflow:auto}
+#telAuth .box{width:100%;max-width:400px;background:#fff;color:#1E1F33;border-radius:16px;padding:26px 24px;display:grid;gap:12px;box-shadow:0 12px 40px rgba(10,20,70,.35)}
+#telAuth .alogo{display:block;width:100%;max-width:320px;height:auto;margin:0 auto 2px}
+#telAuth h1{font-size:19px;margin:0;color:#1B2F86;text-align:center}#telAuth .sub{margin:0;text-align:center;color:#5A6385}#telAuth .tabsA{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+#telAuth .atop{display:flex;justify-content:flex-end}
+#telAuth label{color:#1B2F86}
+#telAuth input{background:#EEF2FB;border:1.5px solid #1B2F86;color:#1E1F33;border-radius:10px;padding:11px 12px}
+#telAuth input:focus{outline:3px solid rgba(27,47,134,.25);outline-offset:0;border-color:#1B2F86;background:#fff}
+#telAuth .btn{background:#1B2F86;border-color:#1B2F86;color:#fff} #telAuth .btn.ghost{background:transparent;color:#1B2F86} #telAuth button[type=submit]{padding:12px;font-size:15px}
+#telAuth .lang{border-color:#C9D2EE} #telAuth .lang button[aria-pressed="true"]{background:#1B2F86;color:#fff}
 #telAuth .msg{font-size:14px;font-weight:600;border-radius:8px;padding:8px 12px;background:var(--warn-soft,#FBEBD3);color:var(--warn,#A9620A)}
 #telAuth .msg.ok{background:var(--ok-soft,#DDF2E5);color:var(--ok,#1F7A4D)}`;
 function authScreen(mode,note){ let el=document.getElementById("telAuth");
   if(!el){ const st=document.createElement("style"); st.textContent=css; document.head.appendChild(st); el=document.createElement("div"); el.id="telAuth"; document.body.appendChild(el); }
   const tab=(m,t)=>`<button type="button" class="btn small${mode===m?"":" ghost"}" data-am="${m}">${t}</button>`;
   el.innerHTML=`<form class="box" id="telAuthForm" autocomplete="on">
-    <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:start"><div><h1>TEL Điểm danh &amp; Lương</h1><p class="sub">The English Lovers · Nha Trang</p></div>
-      <div class="lang" role="group" aria-label="Ngôn ngữ / Language" data-noi18n><button type="button" data-lang="vi" aria-pressed="${lang()!=="en"}">VI</button><button type="button" data-lang="en" aria-pressed="${lang()==="en"}">EN</button></div></div>
+    <div class="atop"><div class="lang" role="group" aria-label="Ngôn ngữ / Language" data-noi18n><button type="button" data-lang="vi" aria-pressed="${lang()!=="en"}">VI</button><button type="button" data-lang="en" aria-pressed="${lang()==="en"}">EN</button></div></div>
+    <img class="alogo" src="logo.png" alt="The English Lovers">
+    <div><h1>Điểm danh &amp; Lương</h1><p class="sub">173 Lê Hồng Phong, Nha Trang</p></div>
     ${mode==="newpass"?"":`<div class="tabsA">${tab("in","Đăng nhập")}${tab("up","Tạo tài khoản")}${tab("reset","Quên mật khẩu")}</div>`}
     ${mode==="up"?`<div class="field"><label for="au-name">Họ tên</label><input id="au-name" autocomplete="name" required></div>`:""}
     ${mode==="newpass"?"":`<div class="field"><label for="au-email">Email</label><input id="au-email" type="email" autocomplete="email" required></div>`}
