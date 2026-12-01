@@ -28,7 +28,7 @@ function authScreen(mode,note){ let el=document.getElementById("telAuth");
   el.innerHTML=`<form class="box" id="telAuthForm" autocomplete="on">
     <div class="atop"><div class="lang" role="group" aria-label="Ngôn ngữ / Language" data-noi18n><button type="button" data-lang="vi" aria-pressed="${lang()!=="en"}">VI</button><button type="button" data-lang="en" aria-pressed="${lang()==="en"}">EN</button></div></div>
     <img class="around" src="logo-round.png" alt="" width="84" height="84"><img class="alogo" src="wordmark.png" alt="The English Lovers">
-    <div><h1>Điểm danh &amp; Lương</h1><p class="sub">173 Lê Hồng Phong, Nha Trang</p></div>
+    <div><h1>Điểm danh &amp; Lương</h1><p class="sub" data-noi18n style="font-style:italic">A team is a group of people who supports each other</p></div>
     ${mode==="newpass"?"":`<div class="tabsA">${tab("in","Đăng nhập")}${tab("up","Tạo tài khoản")}${tab("reset","Quên mật khẩu")}</div>`}
     ${mode==="up"?`<div class="field"><label for="au-name">Họ tên</label><input id="au-name" autocomplete="name" required></div>`:""}
     ${mode==="newpass"?"":`<div class="field"><label for="au-email">Email</label><input id="au-email" type="email" autocomplete="email" required></div>`}
