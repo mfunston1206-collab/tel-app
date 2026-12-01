@@ -150,8 +150,10 @@ nav.tabs button[aria-selected="true"]{background:var(--accent);color:var(--accen
 .kpi{all:unset;box-sizing:border-box;cursor:pointer;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--navy);border-radius:10px;padding:10px 14px;display:grid;gap:2px}
 .kpi .k{font-size:12px;color:var(--muted);font-weight:600} .kpi .v{font:700 22px var(--mono);color:var(--ink)} .kpi.bad{border-left-color:var(--alert)} .kpi.bad .v{color:var(--alert)} .kpi:hover{background:var(--bg)}
 .kpi:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.tgrp{display:none}
-@media (min-width:900px){ .tgrp{display:block;font:700 11px var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:12px 18px 6px;background:var(--bg);border-bottom:1px solid var(--line)} }
+.tgrp{display:none} nav.tabs button .ti2{display:none}
+@media (min-width:900px){ .tgrp{display:flex;align-items:center;gap:8px;font:700 12.5px var(--body);letter-spacing:.07em;text-transform:uppercase;color:#fff;padding:9px 16px;background:var(--navy);border-top:6px solid var(--surface)}
+  .tgrp:first-child{border-top:0} .tgrp .gi{font-size:14px;line-height:1;width:18px;text-align:center}
+  nav.tabs button .ti2{display:inline-block;width:22px;margin-right:8px;text-align:center;color:var(--accent)} }
 .t-red{background:#1B2F86} .t-navy{background:#2A4BA8} .t-orange{background:#C8102E} .t-teal{background:#1E6F9E} .t-navy2{background:#2D5BB3} .t-red2{background:#24407F} .t-green{background:#2F80B8} .t-gray{background:#4A5578}
 .paytop{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-top:6px} .paybig{font:700 26px var(--mono);letter-spacing:-.02em}
 details.fold>summary{cursor:pointer;list-style:none;padding:2px 0} details.fold>summary::-webkit-details-marker{display:none} details.fold>summary::before{content:"▸ ";color:var(--muted)} details.fold[open]>summary::before{content:"▾ "} details.fold[open]>summary{margin-bottom:8px}
@@ -764,12 +766,14 @@ function suggestions(m){ const out=[];
   return out.map(x=>Object.assign(x,{added:!!S.pay["b_"+x.key]})); }
 
 /* ---------- tabs ---------- */
+const GRP_IC={"Công việc":"✔","Lớp học":"📚","Báo cáo":"📊","Nhân sự & lương":"₫","Quản trị":"⚙"};
+const TAB_IC={home:"⌂",todo:"⏱",att:"✓",lop:"☰",vid:"▶",cls:"＋",stu:"👥",info:"ℹ",sum:"📊",tch:"🎓",pay:"₫",mypay:"₫",ppl:"🔑",set:"⚙"};
 const TAB_GROUP={info:"Lớp học",att:"Lớp học",lop:"Lớp học",vid:"Lớp học",cls:"Lớp học",stu:"Lớp học",todo:"Công việc",sum:"Nhân sự & lương",tch:"Nhân sự & lương",pay:"Nhân sự & lương",ppl:"Quản trị",set:"Quản trị"};
 const tabName=t=>S.role==="teacher"&&t==="lop"?"Lớp của tôi":TABS[t];
 function buildTabs(){ const list=ROLE_TABS[S.role]||[]; let g0="";
   document.body.dataset.role=S.role||"";
   { const m=$("#motto"), alina=/alina/i.test(myTeacher()+" "+((S.names||{})[S.uid]||"")); if(m) m.textContent=(S.role==="teacher"&&!alina?"Fun - Effective - No one is left behind":"A team is a group of people who supports each other"); }
-  $("#tabs").innerHTML=list.map(t=>{ const g=S.role==="teacher"?"":S.role==="reception"&&t==="sum"?"Báo cáo":TAB_GROUP[t]||""; const head=g&&g!==g0?`<div class="tgrp" aria-hidden="true">${g}</div>`:""; g0=g||g0; return head+`<button role="tab" data-tab="${t}" id="tab-${t}" aria-selected="false">${tabName(t)}</button>`; }).join("");
+  $("#tabs").innerHTML=list.map(t=>{ const g=S.role==="teacher"?"":S.role==="reception"&&t==="sum"?"Báo cáo":TAB_GROUP[t]||""; const head=g&&g!==g0?`<div class="tgrp" aria-hidden="true"><span class="gi">${GRP_IC[g]||"•"}</span>${g}</div>`:""; g0=g||g0; return head+`<button role="tab" data-tab="${t}" id="tab-${t}" aria-selected="false"><span class="ti2" aria-hidden="true">${TAB_IC[t]||""}</span>${tabName(t)}</button>`; }).join("");
   if(!list.includes(S.tab)) S.tab=list[0]; ["wait",...Object.keys(TABS)].forEach(t=>$("#panel-"+t).hidden=true);
   if(!list.length){ $("#panel-wait").hidden=!S.db||!S.role; return; } show(S.tab); }
 function goAtt(cid){ const c=cById(cid); if(!c) return;
@@ -1896,7 +1900,7 @@ $("#panel-stu").addEventListener("click",async e=>{ const q=a=>e.target.closest(
     try{ await setClassStudents(c,L=>L.concat([{id:uid(),name:s.name,sid:s.id,code:s.code||"",from:$("#p-addfrom").value||today()}])); toast("Đã thêm vào "+c.name); }catch(err){ toast("Không lưu được"); } return; }
   if(b=q("data-merge")){ const keep=sById(S.stuOpen), drop=sById(b.dataset.merge); if(!keep||!drop) return;
     try{ await mergeStu(keep,drop); toast("Đã gộp hồ sơ"); }catch(err){ toast("Không gộp được"); } return; } });
-function stuBadge(){ const b=$("#tab-stu"); if(!b||!staff()) return; SCM=new WeakMap(); let n=0; try{ n=remItems().length; }catch(e){} b.textContent=n?`Học viên (${n})`:"Học viên"; }
+function stuBadge(){ const b=$("#tab-stu"); if(!b||!staff()) return; SCM=new WeakMap(); let n=0; try{ n=remItems().length; }catch(e){} b.innerHTML=`<span class="ti2" aria-hidden="true">${TAB_IC.stu}</span>`+(n?`Học viên (${n})`:"Học viên"); }
 function subStaff(){ if(S.staffSub||!S.db||!staff()) return; S.staffSub=true;
   S.db.collection("students").onSnapshot(q=>{ S.students=q.docs.map(d=>Object.assign({},d.data(),{id:d.id})); render(); },()=>{ S.staffSub=false; });
   S.db.collection("fees").onSnapshot(q=>{ S.fees=q.docs.map(d=>Object.assign({},d.data(),{id:d.id})); render(); },()=>{}); }
@@ -2141,7 +2145,7 @@ function decideRole(){ const prev=S.role; if(S.owner) S.role="ceo"; else { const
   if(prev!==S.role) buildTabs(); syncKeys(); subStaff(); if(S.role==="manager") subPay(); if(S.role==="teacher") subPayMine(); }
 function videoBadge(){ const b=$("#tab-vid"); if(!b) return; let n=0;
   S.lessons.forEach(l=>{ if(l.kind!=="taught") return; Object.entries(l.att||{}).forEach(([sid,v])=>{ if((v==="P"||v==="A")&&!(l.video&&l.video[sid]&&l.video[sid].sent)) n++; }); });
-  b.textContent=n?`Video bù (${n})`:"Video bù"; }
+  b.innerHTML=`<span class="ti2" aria-hidden="true">${TAB_IC.vid}</span>`+(n?`Video bù (${n})`:"Video bù"); }
 function render(){ videoBadge(); stuBadge(); if(S.db&&staff()&&!S.fixing){ clearTimeout(S.fixT); S.fixT=setTimeout(()=>{ fixKeys(); moveCovers(); autoCovers(); autoEnd(); fixCodes(); },2500); } else if(S.db&&S.role==="teacher"){ clearTimeout(S.endT); S.endT=setTimeout(autoEnd,3000); } if(S.db&&S.payOK){ clearTimeout(S.estT); S.estT=setTimeout(pubEst,4000); } if(S.db&&staff()&&(S.bills||[]).length){ clearTimeout(S.billT); S.billT=setTimeout(cleanBills,6000); } if(!S.role||S.role==="pending"){ ["att","todo","vid","cls","stu","info","sum","tch","pay","mypay","ppl","set"].forEach(t=>$("#panel-"+t).hidden=true); $("#panel-wait").hidden=!(S.db&&S.role==="pending"); return; }
   $("#panel-wait").hidden=true; const t=S.tab; if(t==="att") renderAtt(); if(t==="todo") renderTodo(); if(t==="lop") renderLop(); if(t==="home") renderHome(); if(t==="vid") renderVid(); if(t==="cls"){ renderCls(); renderImp(); } if(t==="stu") renderStu(); if(t==="sum") renderSum(); if(t==="tch") renderTch(); if(t==="pay") renderPay(); if(t==="mypay") renderMyPay(); if(t==="ppl") renderPpl(); if(t==="set") renderSet(); if(t==="info") renderInfo(); }
 function subPeopleAll(){ if(S.peopleAll) return; S.peopleAll=true;
