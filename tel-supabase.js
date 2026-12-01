@@ -12,7 +12,7 @@ function whenReady(){ return readyVal?Promise.resolve(readyVal):new Promise(r=>w
 /* ---------- sign-in screen ---------- */
 const css=`#telAuth{position:fixed;inset:0;z-index:50;background:linear-gradient(160deg,#1B2F86 0%,#2A4BA8 100%);display:grid;place-items:center;padding:16px;overflow:auto}
 #telAuth .box{width:100%;max-width:400px;background:#fff;color:#1E1F33;border-radius:16px;padding:26px 24px;display:grid;gap:12px;box-shadow:0 12px 40px rgba(10,20,70,.35)}
-#telAuth .around{display:block;width:84px;height:84px;border-radius:50%;margin:0 auto;box-shadow:0 2px 10px rgba(27,47,134,.18)}#telAuth .alogo{display:block;width:100%;max-width:320px;height:auto;margin:0 auto 2px}
+#telAuth .around{display:block;width:84px;height:84px;border-radius:50%;margin:0 auto;box-shadow:0 2px 10px rgba(27,47,134,.18)}#telAuth .alogo{display:block;width:100%;max-width:280px;height:auto;margin:4px auto 2px}
 #telAuth h1{font-size:19px;margin:0;color:#1B2F86;text-align:center}#telAuth .sub{margin:0;text-align:center;color:#5A6385}#telAuth .tabsA{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
 #telAuth .atop{display:flex;justify-content:flex-end}
 #telAuth label{color:#1B2F86}
@@ -27,7 +27,7 @@ function authScreen(mode,note){ let el=document.getElementById("telAuth");
   const tab=(m,t)=>`<button type="button" class="btn small${mode===m?"":" ghost"}" data-am="${m}">${t}</button>`;
   el.innerHTML=`<form class="box" id="telAuthForm" autocomplete="on">
     <div class="atop"><div class="lang" role="group" aria-label="Ngôn ngữ / Language" data-noi18n><button type="button" data-lang="vi" aria-pressed="${lang()!=="en"}">VI</button><button type="button" data-lang="en" aria-pressed="${lang()==="en"}">EN</button></div></div>
-    <img class="alogo" src="logo.png" alt="The English Lovers">
+    <img class="around" src="logo-round.png" alt="" width="84" height="84"><img class="alogo" src="wordmark.png" alt="The English Lovers">
     <div><h1>Điểm danh &amp; Lương</h1><p class="sub" data-noi18n style="font-style:italic">A team is a group of people who supports each other</p></div>
     ${mode==="newpass"?"":`<div class="tabsA">${tab("in","Đăng nhập")}${tab("up","Tạo tài khoản")}${tab("reset","Quên mật khẩu")}</div>`}
     ${mode==="up"?`<div class="field"><label for="au-name">Họ tên</label><input id="au-name" autocomplete="name" required></div>`:""}
