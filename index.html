@@ -1232,6 +1232,7 @@ function renderEditor(){ const E=S.edit, c=E&&cById(E.classId), ed=$("#editor");
    ${tut?`<label class="chk" style="font-size:13.5px"><input type="checkbox" id="e-appr"${E.approved?" checked":""}> Đã báo TEL trước khi đổi thời lượng</label>`:""}
    <div class="split"><h3>Điểm danh (${stuOn(c,E.date).length})</h3>${S.role==="teacher"?"":`<span class="actions"><button class="btn ghost small" type="button" data-allx>Tất cả có mặt</button><button class="btn ghost small" type="button" data-allhw>Tất cả làm BT</button></span>`}</div>
    <p class="note" style="margin:0">✓ có mặt · P vắng có phép · A vắng không phép · mỗi học viên (kể cả vắng) phải chọn <b>Làm BT</b> hoặc <b>Chưa làm</b> (chưa chọn đủ thì không lưu được) · ô bên dưới mỗi tên: ghi chú riêng cho học viên trong buổi này.</p>
+   ${stuOn(c,E.date).length?"":`<div class="banner" style="background:var(--warn-soft)">Chưa có học viên nào học từ ngày ${dm(E.date)}. ${(c.students||[]).some(e=>!e.left)?`Lớp có ${(c.students||[]).filter(e=>!e.left).length} HV nhưng ngày bắt đầu học muộn hơn (${[...new Set((c.students||[]).filter(e=>!e.left).map(e=>e.from?dm(e.from):"—"))].join(", ")}).`:"Lớp chưa có danh sách học viên."} Báo lễ tân sửa trong tab Lớp học.</div>`}
    <div>${stuOn(c,E.date).map(s=>`<div class="stu"><span>${esc(s.name)}${E.mode==="hybrid"?` <button type="button" class="onlb" data-onl="${s.id}" aria-pressed="${!!E.onl[s.id]}">${E.onl[s.id]?"💻 Online":"🏫 Tại lớp"}</button>`:""}${(()=>{ const ex=S.lessons.find(l=>l.id===lid(E.classId,E.date)), v=ex&&ex.video&&ex.video[s.id]; return v&&v.sent?` <span class="pill ok" title="${esc([v.to,v.channel,v.link].filter(Boolean).join(" · "))}">${esc(E.att[s.id]||"")}: đã gửi video</span>`:""; })()}</span><span class="seg" role="group" aria-label="${esc(s.name)}">${["x","P","A"].map(v=>`<button type="button" class="${v}" data-att="${s.id}|${v}" aria-pressed="${E.att[s.id]===v}">${v==="x"?"✓":v}</button>`).join("")}</span><span class="seg hwseg" role="group" aria-label="Bài tập ${esc(s.name)}"><button type="button" class="hy" data-hwv="${s.id}|1" aria-pressed="${E.hw[s.id]===true}">Làm BT</button><button type="button" class="hn" data-hwv="${s.id}|0" aria-pressed="${E.hw[s.id]===false}">Chưa làm</button></span><input class="snote" data-snote="${s.id}" value="${esc(E.snote[s.id]||"")}" placeholder="Ghi chú cho ${esc(s.name)}…" aria-label="Ghi chú cho ${esc(s.name)}"></div>`).join("")||'<div class="empty">Lớp chưa có danh sách học viên.</div>'}</div>
    ${isTut(c)?`<div class="row"><div class="field sm" style="flex-basis:170px"><label for="e-late">HV vào trễ (phút)</label><input type="number" id="e-late" min="0" step="5" value="${esc(E.late||"")}" placeholder="0"></div><p class="note" style="flex:1 1 260px;margin:0">HV vào trễ sau 15 phút: GV quyết định dạy hay không (trễ từ 30 phút HV không được yêu cầu dạy). Nếu dạy: kết thúc đúng giờ theo lịch, hoặc GV sẵn lòng dạy đủ thời lượng. Lương buổi này vẫn tính 100%.</p></div>`:""}
    <div class="field"><label for="e-note">Ghi chú chung cho buổi học</label><input id="e-note" value="${esc(E.note)}" placeholder="Phát sách, NX giữa kì…"></div>
@@ -1291,7 +1292,7 @@ async function saveLesson(){ const E=S.edit, c=cById(E.classId); if(!S.db) retur
     if(wv&&!String(E.note||"").trim()) return toast("Ghi lý do hỗ trợ không trừ buổi vào ô Ghi chú"); doc=Object.assign(base,{teacher:c.teacher||"",absKind:E.absKind,waive:wv}); if(wv) doc.waiveBy=S.uid||""; }
   else { const sc=schedule(c); if(!E.exists&&sc.done>=sc.total) return toast(`Lớp đã đủ ${sc.total} buổi`); if(!E.teacher) return toast("Chọn người dạy");
     if(E.foreign&&!(+E.foreignMin>0)) return toast("Nhập số phút GV nước ngoài dạy");
-    { const L=stuOn(c,E.date), noA=L.filter(s=>!E.att[s.id]), noH=L.filter(s=>E.hw[s.id]!==true&&E.hw[s.id]!==false);
+    { const L=stuOn(c,E.date); if(!L.length) return toast("Buổi này chưa có học viên nào. Kiểm tra danh sách HV và ngày bắt đầu học của HV (tab Lớp học → Sửa)."); const noA=L.filter(s=>!E.att[s.id]), noH=L.filter(s=>E.hw[s.id]!==true&&E.hw[s.id]!==false);
       document.querySelectorAll("#editor .stu.need").forEach(x=>x.classList.remove("need"));
       if(noA.length||noH.length){ [...noA,...noH].forEach(s=>{ const r=document.querySelector(`#editor [data-att^="${s.id}|"]`); if(r) r.closest(".stu").classList.add("need"); });
         const f=document.querySelector("#editor .stu.need"); if(f) f.scrollIntoView({block:"center",behavior:"smooth"});
@@ -1408,12 +1409,13 @@ $("#clsForm").addEventListener("submit",async e=>{ e.preventDefault(); if(!S.db)
   if(codeClash().length&&!S.codeOk){ checkCode(); S.codeOk=true; $("#c-codeWarn").scrollIntoView({block:"center",behavior:"smooth"}); return toast("Mã lớp bị trùng"); } S.codeOk=false;
   const old=S.clsEditing?cById(S.clsEditing):null, prev=(old&&old.students)||[];
   const cid=old?old.id:uid(), used=new Set(), newP=[];
+  const hadStu=!!old&&(prev.some(s=>!s.left)||S.lessons.some(l=>l.classId===old.id&&l.kind==="taught"&&Object.keys(l.att||{}).length)), fromNew=hadStu?today():($("#c-start").value||(old&&old.start)||today());
   const lines=$("#c-students").value.split("\n").map(s=>s.trim()).filter(Boolean), bad=[];
   const students=lines.map(line=>{ const m=line.match(/^(HV\d{3,})\b[\s\-–:.]*(.*)$/i);
       if(m){ const st=sByCode(m[1]); if(!st){ bad.push(m[1]); return null; } const f=prev.find(s=>!s.left&&s.sid===st.id&&!used.has(s.id)); if(f){ used.add(f.id); return Object.assign({},f,{name:st.name,code:st.code}); }
-        return {id:uid(),name:st.name,sid:st.id,code:st.code,from:old?today():$("#c-start").value||today()}; }
+        return {id:uid(),name:st.name,sid:st.id,code:st.code,from:fromNew}; }
       const n=line, f=prev.find(s=>!s.left&&s.name===n&&!used.has(s.id)); if(f){ used.add(f.id); return Object.assign({},f,{name:n}); }
-      const id=uid(), sid=cid+"_"+id, code=staff()?nextCode():""; newP.push({sid,name:n,code}); return {id,name:n,sid,code,from:old?today():$("#c-start").value||today()}; });
+      const id=uid(), sid=cid+"_"+id, code=staff()?nextCode():""; newP.push({sid,name:n,code}); return {id,name:n,sid,code,from:fromNew}; });
   if(bad.length){ S.codeSeq=0; return toast("Không tìm thấy mã học viên: "+bad.join(", ")); }
   { const seen={}, twice=[]; students.forEach(x=>{ if(!x) return; const k=x.sid||"n:"+nkey(x.name); if(seen[k]) twice.push(x.code||x.name); seen[k]=1; });
     if(twice.length){ S.codeSeq=0; return toast("Bị nhập 2 lần trong lớp: "+[...new Set(twice)].join(", ")); }
