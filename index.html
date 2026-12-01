@@ -802,9 +802,6 @@ function buildTasks(){ const t=today(), T=[], t1=addDays(t,1), t3=addDays(t,3);
     sc.rows.forEach(r=>{ if(!r.no||r.date>addDays(t,7)||r.date<addDays(t,-30)) return; marksAll(c,r.no).forEach(m=>{ if(m.from!==m.to&&r.no!==m.to) return; if(m.since&&r.date<m.since) return; const f2=m.fee2?fee2Txt(c,t):""; if(m.fee2&&!f2) return; if(c.active===false&&r.no<(+c.total||24)) return; const r0=m.from!==m.to?sc.rows.find(x=>x.no===m.from):null, due=addDays(r.date,m.after||0);
       add(Object.assign({},base,{key:`mk|${r.date}|${m.t}`,kind:"mk",from:r0?r0.date:addDays(r.date,-1),due,teacher:m.rec?"Lễ tân":(teacherOn(c,r.date)||who),rec:m.rec,
         txt:`${r0?`Buổi ${m.from}–${m.to} (${dm(r0.date)}–${dm(r.date)})`:`Buổi ${r.no} (${dm(r.date)})`}: <b>${esc(m.t)}</b>${m.d?" – "+esc(m.d):""}${m.after?` <span class="note">(hạn ${dm(due)})</span>`:""}${m.cert?certTxt(c,taught,t):""}${f2}`})); }); });
-    // every lesson: reception uploads the class photos / videos to Drive at the end of the day
-    if(!isTut(c)) sc.rows.forEach(r=>{ if(!r.no||r.date<"2026-11-30"||r.date>t||r.status==="off") return;
-      add(Object.assign({},base,{key:`drive|${r.date}`,kind:"mk",from:r.date,due:r.date,teacher:"Lễ tân",rec:true,txt:`Buổi ${r.no} (${dm(r.date)}): <b>Cập nhật hình ảnh, video hoạt động lớp lên Drive</b> – cuối ngày.`})); });
     if(c.active===false) return; // ended class: only its last-lesson jobs above
     if(isKid(c)){ const U=taught.map(l=>({d:l.date,u:+(String(l.unit||"").match(/\d+/)||[0])[0]||+((String(l.content||"").match(/U\s*(\d+)/i)||[0,0])[1])})).filter(x=>x.u);
       if(U.length){ const maxU=Math.max(...U.map(x=>x.u)), nx=sc.rows.find(r=>r.status==="planned"&&r.date>=t);
@@ -831,6 +828,10 @@ function buildTasks(){ const t=today(), T=[], t1=addDays(t,1), t3=addDays(t,3);
     add({c,tag:c.code||c.name,teacher:"Lễ tân",store:"class",rec:true,key,kind:"stu",from:t,due,
       txt:low?`Nhắc ${isKid(c)?"phụ huynh":"học viên"} ${who}: ${tt.rem>0?`còn ${remTxt(tt)}, học đến ${dm(tt.until)}`:`đã hết ${tt.hours?"giờ":"buổi"} đã đóng`}${tt.owe>0?` · còn nợ ${fmt(tt.owe)}đ`:""}.${qBtns(e.sid,c.id)}`
         :`Nhắc ${isKid(c)?"phụ huynh":"học viên"} ${who}: học phí còn nợ <b>${fmt(tt.owe)}đ</b>${tt.dueDate?`, hẹn đóng nốt ${dm(tt.dueDate)}`:""}.${qBtns(e.sid,c.id)}`}); }));
+  // every day with lessons: one reminder to upload the centre's teaching photos / videos to Drive, due 22:00
+  if(staff()){ const DD={}; S.classes.filter(c=>!c.coverOnly&&!isTut(c)&&(c.active!==false||c.endedAuto)).forEach(c=>scOf(c).rows.forEach(r=>{ if(!r.no||r.status==="off"||r.date<"2026-12-01"||r.date>t||r.date<addDays(t,-7)) return; (DD[r.date]=DD[r.date]||[]).push(c); }));
+    Object.entries(DD).forEach(([d,L])=>{ L.sort((a,b)=>a.id.localeCompare(b.id)); const host=L[0];
+      add({c:host,tag:"Toàn trung tâm",teacher:"Lễ tân",store:"class",rec:true,key:`drivec|${d}`,kind:"mk",from:d,due:d,dueT:"22:00",txt:`<b>Up hình ảnh, video dạy học lên Drive trung tâm</b> – hạn 22:00 ${dm(d)}. Lớp có buổi học: ${L.map(c=>esc(c.code||c.name)).join(", ")}.`}); }); }
   // full-package gifts and reserve (bảo lưu) deadlines (reception)
   if(staff()) S.fees.filter(f=>f.full&&f.gift&&!f.void&&f.date>="2026-12-01").forEach(f=>{ const c=cById(f.classId); if(!c) return; const st=sById(f.sid)||{};
     add({c,tag:c.code||c.name,teacher:"Lễ tân",store:"class",rec:true,key:`gift|${f.id}`,kind:"stu",from:f.date,due:addDays(f.date,3),txt:`Phát quà đóng trọn gói cho <b>${esc(st.name||"")}</b>${st.code?` (${esc(st.code)})`:""}: ${esc(f.gift)}.`}); });
@@ -854,7 +855,8 @@ function buildTasks(){ const t=today(), T=[], t1=addDays(t,1), t3=addDays(t,3);
     if(S.role==="ceo"&&S.uid&&!boss.some(a=>a.uid===S.uid)) boss.push({uid:S.uid,teacher:S.names[S.uid]||"CEO"});
     boss.forEach(a=>add({store:"person",uid:a.uid,teacher:a.teacher,tag:"",key:`slip|${pm}`,kind:"adm",from:ym+"-01",due,
       txt:`<b>Gửi phiếu lương chính thức ${monthLabel(pm)} (hạn ${dm(due)}):</b> tab Lương → chọn ${monthLabel(pm)} → kiểm tra cảnh báo, thưởng, điều chỉnh → bấm Gửi phiếu lương.`})); }
-  return T.filter(x=>!x.due||x.due>=TASKS_FROM).map(x=>{ const st=x.store==="class"?((x.c.tasks||{})[x.key]):(((S.nameDocs||{})[x.uid]||{}).tasks||{})[x.key]; const dn=st&&st.st!=="doing"?st:null, dg=st&&st.st==="doing"?st:null; return Object.assign(x,{done:dn,doing:dg,over:!dn&&x.due&&x.due<t}); }); }
+  return T.filter(x=>!x.due||x.due>=TASKS_FROM).map(x=>{ const st=x.store==="class"?((x.c.tasks||{})[x.key]):(((S.nameDocs||{})[x.uid]||{}).tasks||{})[x.key]; const dn=st&&st.st!=="doing"?st:null, dg=st&&st.st==="doing"?st:null; return Object.assign(x,{done:dn,doing:dg,over:!dn&&x.due&&(x.due<t||(x.due===t&&x.dueT&&nowHM()>=x.dueT))}); }); }
+const nowHM=()=>{ const d=new Date(); return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"); };
 function taskLi(x,canTick){ const st=x.done;
   const pill=T_LBL[tStat(x)]+(x.doing&&x.over?' <span class="pill a">Quá hạn</span>':"");
   const btn=canTick?tSeg(x):"";
@@ -901,7 +903,7 @@ function renderTodo(){ const t=today(), boss=S.role==="ceo"||S.role==="manager",
   $("#todoN").innerHTML=`${cnt("over")?`<b style="color:var(--a)">${cnt("over")} quá hạn</b> · `:""}${cnt("open")} chờ xử lý · ${cnt("doing")} đang xử lý · ${cnt("up")} sắp tới · ${cnt("done")} đã xử lý (30 ngày)`;
   const when=x=>{ const v=x.done||x.doing; if(!v) return ""; const d=new Date(v.at); return `${x.doing?"Bắt đầu ":""}${dm(dstr(d))} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}${v.name?" · "+esc(v.name):""}`; };
   $("#todoTable").innerHTML=rows.length?`<table><thead><tr><th>Hạn</th>${S.role==="teacher"?"":"<th>Giáo viên</th>"}<th>Lớp</th><th>Việc cần làm</th><th>Trạng thái</th><th>Người xử lý</th>${tick?"<th></th>":""}</tr></thead><tbody>${rows.map(x=>{ const s2=tStat(x);
-    return `<tr${s2==="done"?' style="opacity:.7"':""}><td style="white-space:nowrap">${x.due?dm(x.due):"—"}</td>${S.role==="teacher"?"":`<td>${esc(x.teacher||"—")}</td>`}<td>${x.tag?`<span class="ccode" style="font-size:13.5px">${esc(x.tag)}</span>`:"—"}</td><td style="min-width:260px">${x.txt}${x.auto?' <span class="note">(tự hết khi đủ điều kiện)</span>':""}</td><td>${T_LBL[s2]}${x.doing&&x.over?' <span class="pill a">Quá hạn</span>':""}</td><td class="note">${when(x)}</td>${tick?`<td>${!canTick(x)||s2==="up"?"":tSeg(x)}</td>`:""}</tr>`; }).join("")}</tbody></table>`:`<div class="empty">Không có việc nào.</div>`;
+    return `<tr${s2==="done"?' style="opacity:.7"':""}><td style="white-space:nowrap">${x.due?dm(x.due)+(x.dueT?" "+x.dueT:""):"—"}</td>${S.role==="teacher"?"":`<td>${esc(x.teacher||"—")}</td>`}<td>${x.tag?`<span class="ccode" style="font-size:13.5px">${esc(x.tag)}</span>`:"—"}</td><td style="min-width:260px">${x.txt}${x.auto?' <span class="note">(tự hết khi đủ điều kiện)</span>':""}</td><td>${T_LBL[s2]}${x.doing&&x.over?' <span class="pill a">Quá hạn</span>':""}</td><td class="note">${when(x)}</td>${tick?`<td>${!canTick(x)||s2==="up"?"":tSeg(x)}</td>`:""}</tr>`; }).join("")}</tbody></table>`:`<div class="empty">Không có việc nào.</div>`;
   $("#todoHint").innerHTML=S.role==="teacher"?"Mỗi việc có 3 trạng thái: <b>Chờ xử lý</b> → <b>Đang xử lý</b> → <b>Đã xử lý</b>. QL và CEO thấy được trạng thái và việc quá hạn.":"Giáo viên chuyển trạng thái <b>Chờ xử lý → Đang xử lý → Đã xử lý</b> trong app."+(boss?" CEO/QL cũng có thể đổi trạng thái thay.":""); }
 ["#td-st","#td-t","#td-c"].forEach(s=>$(s).addEventListener("change",renderTodo));
 document.addEventListener("click",e=>{ const g=e.target.closest("[data-gotab]"); if(g) show(g.dataset.gotab); });
@@ -940,9 +942,9 @@ function renderHome(){ const t=today(), me=myTeacher(), role=S.role, kind=role==
     Object.entries(byT).sort((a,b)=>b[1]-a[1]).forEach(([n,c])=>items.push({imp:1,tag:"Quá hạn",txt:`<b>${esc(n)}</b>: ${c} việc quá hạn`,d:""}));
     act.map(c=>({c,n:schedule(c).rows.filter(r=>r.status==="planned"&&r.date<t).length})).filter(x=>x.n).sort((a,b)=>b.n-a.n).slice(0,4).forEach(x=>items.push({tag:"Điểm danh",txt:`<b>${esc(x.c.code||x.c.name)}</b> (${esc(x.c.teacher||"")}): ${x.n} buổi chưa điểm danh`,d:""}));
     if(+t.slice(8)<=3) items.push({imp:1,txt:`Gửi phiếu lương chính thức ${monthLabel(monthOf(addDays(m+"-01",-1)))} trước ngày 3`,d:m+"-03"}); }
-  else tasks.slice(0,6).forEach(x=>items.push({imp:x.over?1:0,txt:(x.tag?`<b>${esc(x.tag)}</b> · `:"")+x.txt,d:x.due,tag:x.over?"Quá hạn":x.doing?"Đang xử lý":"Cần làm"}));
+  else tasks.slice(0,6).forEach(x=>items.push({imp:x.over?1:0,txt:(x.tag?`<b>${esc(x.tag)}</b> · `:"")+x.txt,d:x.due,dt:x.dueT,tag:x.over?"Quá hạn":x.doing?"Đang xử lý":"Cần làm"}));
   if(kind!=="boss"&&tasks.length>6) items.push({txt:`Còn ${tasks.length-6} việc khác trong Việc cần làm`,d:""});
-  $("#homeNews").innerHTML=items.length?`<ul class="news">${items.slice(0,9).map(x=>`<li><span class="nt">${x.imp?`<b class="imp">${x.tag||"QUAN TRỌNG"}</b> `:x.tag?`<b class="nt-tag">${x.tag}</b> `:""}${x.txt}</span><span class="nd">${x.d?dm(x.d):""}</span></li>`).join("")}</ul>`:`<p class="note" style="margin:0;padding:14px 20px">Không có việc nào cần làm. 👍</p>`;
+  $("#homeNews").innerHTML=items.length?`<ul class="news">${items.slice(0,9).map(x=>`<li><span class="nt">${x.imp?`<b class="imp">${x.tag||"QUAN TRỌNG"}</b> `:x.tag?`<b class="nt-tag">${x.tag}</b> `:""}${x.txt}</span><span class="nd">${x.d?dm(x.d)+(x.dt?" "+x.dt:""):""}</span></li>`).join("")}</ul>`:`<p class="note" style="margin:0;padding:14px 20px">Không có việc nào cần làm. 👍</p>`;
   $("#homeNewsSub").textContent=kind==="boss"?"Tình hình toàn trung tâm: việc quá hạn, lớp chưa điểm danh, ngày nghỉ":kind==="reception"?"Việc của lễ tân, ngày nghỉ":"Việc của bạn, ngày nghỉ";
   const list=ROLE_TABS[role]||[];
   $("#homeTiles").innerHTML=HOME_TILES[kind].filter(([k])=>k==="guide"||list.includes(k)).map(([k,n,c])=>`<button type="button" class="tile ${c}" ${k==="guide"?'data-guide':`data-gotab="${k}"`}><span class="ti">${TILE_IC[k]||""}</span><span>${n}</span></button>`).join("");
