@@ -1134,15 +1134,15 @@ function flexWarn(c){ if(!c.flex) return []; const out=[], t=today(), w0=wkStart
   return out; }
 function bookForm(cid){ const c=cById(cid); if(!c) return ""; const last=S.lessons.filter(l=>l.classId===cid&&l.tstart).sort((a,b)=>b.date.localeCompare(a.date))[0];
   return `<div class="sub-card"><b>Hẹn buổi học · ${esc(c.code||c.name)}</b><div class="row">
-    <div class="field"><label for="bk-date">Ngày học</label><input type="date" id="bk-date" min="${today()}"></div>
+    <div class="field"><label for="bk-date">Ngày học</label><input type="date" id="bk-date"${S.role==="teacher"?` min="${today()}"`:""}></div>
     <div class="field sm"><label for="bk-time">Giờ bắt đầu</label><input type="time" id="bk-time" value="${esc(last?last.tstart:"")}"></div>
     <div class="field sm"><button class="btn" type="button" data-booksave="${esc(cid)}">Lưu lịch hẹn</button></div></div>
-    <p class="note" style="margin:0">Lớp học theo lịch linh hoạt: ${perWeek(c)} buổi/tuần. Hẹn trước từng buổi để lớp hiện trong lịch dạy và nhắc nhở; đến ngày học thì bấm Điểm danh như bình thường.</p></div>`; }
+    <p class="note" style="margin:0">Lớp học theo lịch linh hoạt: ${perWeek(c)} buổi/tuần. Hẹn trước từng buổi để lớp hiện trong lịch dạy và nhắc nhở; đến ngày học thì bấm Điểm danh như bình thường.${S.role==="teacher"?"":" <b>Nhập buổi cũ:</b> chọn ngày đã qua rồi bấm Lưu, app mở luôn bảng điểm danh của ngày đó."}</p></div>`; }
 document.addEventListener("click",async e=>{ let b=e.target.closest("[data-book]"); if(b){ const x=$("#chgBox"); x.innerHTML=x.innerHTML.includes("bk-date")?"":bookForm(b.dataset.book); return; }
   b=e.target.closest("[data-booksave]"); if(!b||!S.db) return; const c=cById(b.dataset.booksave), w=b.closest(".sub-card"), d=w.querySelector("#bk-date").value, tm=w.querySelector("#bk-time").value;
   if(!d) return toast("Chọn ngày học"); if(d<today()&&S.role==="teacher") return toast("Chọn ngày từ hôm nay trở đi");
   if(S.lessons.some(l=>l.classId===c.id&&l.date===d)) return toast("Ngày này đã có buổi học");
-  try{ await S.db.doc(lPath(c,lid(c.id,d))).set({classId:c.id,date:d,kind:"plan",tstart:tm||"",teacher:teacherOn(c,d)||c.teacher||"",by:S.uid||"",at:Date.now()}); $("#chgBox").innerHTML=""; toast(`Đã hẹn ${dm(d)}${tm?" "+tm:""}`); }catch(err){ toast("Không lưu được"); } });
+  try{ await S.db.doc(lPath(c,lid(c.id,d))).set({classId:c.id,date:d,kind:"plan",tstart:tm||"",teacher:teacherOn(c,d)||c.teacher||"",by:S.uid||"",at:Date.now()}); $("#chgBox").innerHTML=""; if(d<=today()){ toast(`Đã thêm buổi ${dm(d)} – điểm danh bên dưới`); setTimeout(()=>openEditor(c.id,d),300); } else toast(`Đã hẹn ${dm(d)}${tm?" "+tm:""}`); }catch(err){ toast("Không lưu được"); } });
 function offRangeForm(cid){ const c=cById(cid); if(!c) return ""; const tut=isTut(c), t=today(), lock=S.role==="teacher";
   return `<div class="sub-card"><b>Nghỉ nhiều buổi · ${esc(c.code||c.name)}</b><div class="row">
     <div class="field sm" style="flex-basis:160px"><label for="or-from">Từ ngày</label><input type="date" id="or-from" value="${t}"${lock?` min="${t}"`:""}></div>
