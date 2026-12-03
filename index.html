@@ -439,6 +439,7 @@ details summary{cursor:pointer;font-weight:600}
   <section class="panel" id="panel-sum" hidden>
     <div class="card">
       <div class="split"><h2 id="sumTitle">Tổng kết tháng</h2><select id="s-month" aria-label="Tháng" style="width:auto"></select></div>
+      <div class="banner" id="s-gvnn" hidden style="margin:0 0 10px"></div>
       <div class="tablewrap" id="s-table"></div>
       <div id="s-detail"></div>
     </div>
@@ -1491,9 +1492,9 @@ function renderSumCls(m){ const me=myTeacher(), onlyMe=S.role==="teacher", box=$
   const showPay=S.payOK||onlyMe; let slip=null, est=false; if(onlyMe){ subSlips(); slip=(S.slips||[]).find(x=>x.month===m)||null; if(!slip){ slip=estFor(m); est=!!slip; } }
   const G={}; const key=(tn,c)=>tn+"|"+(c?c.id:"?");
   const add=(tn,c,f)=>{ const k=key(tn,c); const g=G[k]||(G[k]={tn,c,n:0,cov:0,ns:0,min:0,pay:0,has:false,rates:{}}); f(g); };
-  if(S.payOK){ monthEntries(m).forEach(e=>add(e.t.name,e.c,g=>{ if(e.kind==="noshow") g.ns++; else { g.n++; if(e.kind==="cover") g.cov++; } g.min+=e.min; g.pay+=e.pay; g.has=true; if(!e.r||!e.r.rate) g.noRate=true; else g.rates[e.r.rate+"/"+e.r.per]=1; })); }
+  if(S.payOK){ monthEntries(m).forEach(e=>add(e.t.name,e.c,g=>{ if(e.kind==="noshow") g.ns++; else { g.n++; if(e.kind==="cover") g.cov++; } if(e.l.foreign&&+e.l.foreignMin>0){ if(e.kind==="part") g.part=(g.part||0)+1; else g.gv=(g.gv||0)+1; } g.min+=e.min; g.pay+=e.pay; g.has=true; if(!e.r||!e.r.rate) g.noRate=true; else g.rates[e.r.rate+"/"+e.r.per]=1; })); }
   else { S.lessons.filter(l=>monthOf(l.date)===m&&l.kind==="taught").forEach(l=>{ const c=cById(l.classId); if(!c) return; const tns=[l.teacher].concat(l.foreign&&+l.foreignMin>0?[l.foreign]:[]);
-      tns.forEach(tn=>{ if(!tn||(onlyMe&&tn!==me)) return; add(tn,c,g=>{ g.n++; if(tn===l.teacher&&isCoverL(c,l)) g.cov++; g.min+=tn===l.teacher?(+l.duration||+c.minutes||90):+l.foreignMin; }); }); });
+      tns.forEach(tn=>{ if(!tn||(onlyMe&&tn!==me)) return; add(tn,c,g=>{ g.n++; if(tn===l.teacher&&isCoverL(c,l)) g.cov++; if(tns.length>1){ if(tn===l.teacher) g.gv=(g.gv||0)+1; else g.part=(g.part||0)+1; } g.min+=tn===l.teacher?(+l.duration||+c.minutes||90):+l.foreignMin; }); }); });
     if(slip) (slip.rows||[]).forEach(r=>{ const c=r.classId?cById(r.classId):S.classes.find(x=>x.name===r.cls); const g=G[key(me,c)]; if(g){ g.pay+=+r.pay||0; g.has=true; if(!r.rate) g.noRate=true; else g.rates[r.rate+"/"+r.per]=1; } }); }
   const lab=g=>(g.c&&(g.c.code||g.c.name))||"";
   const R=Object.values(G).filter(g=>!onlyMe||g.tn===me).sort((a,b)=>a.tn.localeCompare(b.tn)||lab(a).localeCompare(lab(b)));
@@ -1505,9 +1506,9 @@ function renderSumCls(m){ const me=myTeacher(), onlyMe=S.role==="teacher", box=$
   R.forEach(g=>{ if(!onlyMe&&g.tn!==cur){ cur=g.tn; const st=sum(R.filter(x=>x.tn===cur));
       html+=`<tr class="grp"><td><b>${esc(cur)}</b></td>${showPay?"<td></td>":""}<td class="n"><b>${st.n}</b></td><td class="n">${st.ns||"—"}</td><td class="n">${hrs(st.min)}</td>${showPay?`<td class="n"><b>${fmt(st.pay)}</b></td>`:""}</tr>`; }
     const c=g.c||{};
-    html+=`<tr><td style="padding-left:${onlyMe?8:22}px">${c.code?`<button class="golink" type="button" data-goatt="${c.id}">${esc(c.code)}</button><div class="note">${esc(c.name)}</div>`:esc(c.name||"?")}${g.cov?`<div class="note">Dạy thay: ${g.cov} buổi</div>`:""}</td>${rateCell(g)}<td class="n">${g.n}</td><td class="n">${g.ns||"—"}</td><td class="n">${hrs(g.min)}</td>${payCell(g)}</tr>`; });
+    html+=`<tr><td style="padding-left:${onlyMe?8:22}px">${c.code?`<button class="golink" type="button" data-goatt="${c.id}">${esc(c.code)}</button><div class="note">${esc(c.name)}</div>`:esc(c.name||"?")}${g.cov?`<div class="note">Dạy thay: ${g.cov} buổi</div>`:""}${g.gv?`<div><span class="pill p">Có GVNN: ${g.gv} buổi · lương tính riêng</span></div>`:""}${g.part?`<div><span class="pill p">GVNN dạy cùng: ${g.part} buổi · lương tính riêng</span></div>`:""}</td>${rateCell(g)}<td class="n">${g.n}</td><td class="n">${g.ns||"—"}</td><td class="n">${hrs(g.min)}</td>${payCell(g)}</tr>`; });
   box.innerHTML=R.length?`<table><thead><tr><th>${onlyMe?"Lớp":"Giáo viên / lớp"}</th>${showPay?'<th class="n">Rate</th>':""}<th class="n">Buổi dạy</th><th class="n">HV nghỉ trừ buổi</th><th class="n">Giờ</th>${showPay?'<th class="n">Tổng lương</th>':""}</tr></thead><tbody>${html}<tr class="grp"><td><b>Tổng</b></td>${showPay?"<td></td>":""}<td class="n"><b>${T.n}</b></td><td class="n">${T.ns||"—"}</td><td class="n">${hrs(T.min)}</td>${showPay?`<td class="n"><b>${S.payOK||slip?fmt(T.pay):"—"}</b></td>`:""}</tr></tbody></table>`:`<div class="empty">Chưa có buổi dạy nào trong ${monthLabel(m)}.</div>`;
-  $("#s-clsNote").textContent=S.payOK?"Tổng lương = lương các buổi dạy, chưa gồm thưởng, điều chỉnh và khấu trừ (xem tab Lương). Buổi dạy cùng GVNN tính theo phút từng người.":onlyMe?(slip?(est?"Lương tạm tính theo các buổi đã điểm danh, cập nhật ngay khi điểm danh. Chưa gồm thưởng và khấu trừ. Phiếu lương chính thức gửi trước ngày 3 tháng sau.":"Lương theo phiếu lương đã gửi, chưa gồm thưởng và khấu trừ."):"Lương tạm tính sẽ hiện khi quản lý hoặc CEO mở app."):""; }
+  $("#s-clsNote").textContent=S.payOK?"Tổng lương = lương các buổi dạy, chưa gồm thưởng, điều chỉnh và khấu trừ (xem tab Lương). "+gvnnRule():onlyMe?(slip?(est?"Lương tạm tính theo các buổi đã điểm danh, cập nhật ngay khi điểm danh. Chưa gồm thưởng và khấu trừ. Phiếu lương chính thức gửi trước ngày 3 tháng sau.":"Lương theo phiếu lương đã gửi, chưa gồm thưởng và khấu trừ."):"Lương tạm tính sẽ hiện khi quản lý hoặc CEO mở app."):""; }
 $("#s-cls").addEventListener("click",e=>{ const b=e.target.closest("[data-goatt]"); if(b) goAtt(b.dataset.goatt); });
 function renderSum(){ const m0=monthSel($("#s-month")); archOpen(a=>monthOf(a.from)<=m0&&m0<=monthOf(a.to)); const m=m0, L=S.lessons.filter(l=>monthOf(l.date)===m), me=myTeacher(), onlyMe=S.role==="teacher";
   $("#sumTitle").textContent=onlyMe?`Tổng kết tháng của ${me||"tôi"}`:"Tổng kết tháng theo giáo viên";
@@ -1521,11 +1522,13 @@ function renderSum(){ const m0=monthSel($("#s-month")); archOpen(a=>monthOf(a.fr
     rows.map(r=>`<tr><td><b>${esc(r.n)}</b></td><td class="n"><b>${r.taught.length}</b></td><td class="n">${hrs(r.taught.reduce((a,l)=>a+(+l.duration||+(cById(l.classId)||{}).minutes||90),0))}</td><td class="n">${r.covers.length||"—"}</td><td class="n">${r.coveredBy.length?`<span class="pill warn">${r.coveredBy.length}</span>`:"—"}</td><td class="n">${r.withF.length||"—"}</td><td class="n">${r.asF.length||"—"}</td><td class="n">${r.off.length||"—"}</td><td class="n">${r.sa.length||"—"}</td><td class="n">${r.pend?`<span class="pill a">${r.pend}</span>`:"—"}</td></tr>`).join("")+`</tbody></table>`
     :`<div class="empty">${onlyMe&&!me?"Quản lý chưa nối tài khoản của bạn với tên giáo viên.":"Chưa có buổi học nào trong "+monthLabel(m)+"."}</div>`;
   const cn=l=>esc((cById(l.classId)||{}).name||"");
-  $("#s-detail").innerHTML=rows.map(r=>{ const det=[...r.taught.map(l=>`${dm(l.date)} · ${cn(l)}${l.cover?` · <b>dạy thay ${esc(teacherOn(cById(l.classId)||{},l.date))}</b>`:""}${l.foreign?` · có ${esc(l.foreign)} ${l.foreignMin}′`:""}`),
-      ...r.coveredBy.map(l=>`${dm(l.date)} · ${cn(l)} · <b>${esc(l.teacher)} dạy thay</b>`),...r.asF.map(l=>`${dm(l.date)} · ${cn(l)} · dạy cùng ${esc(l.teacher)} ${l.foreignMin}′`),
+  $("#s-detail").innerHTML=rows.map(r=>{ const det=[...r.taught.map(l=>`${dm(l.date)} · ${cn(l)}${l.cover?` · <b>dạy thay ${esc(teacherOn(cById(l.classId)||{},l.date))}</b>`:""}${l.foreign?` · có GVNN ${esc(l.foreign)} ${l.foreignMin}′ <b>(lương tính riêng)</b>`:""}`),
+      ...r.coveredBy.map(l=>`${dm(l.date)} · ${cn(l)} · <b>${esc(l.teacher)} dạy thay</b>`),...r.asF.map(l=>`${dm(l.date)} · ${cn(l)} · dạy cùng ${esc(l.teacher)} ${l.foreignMin}′ <b>(lương tính riêng)</b>`),
       ...r.off.map(l=>`${dm(l.date)} · ${cn(l)} · lớp nghỉ${l.note?" ("+esc(l.note)+")":""}`),...r.sa.map(l=>`${dm(l.date)} · ${cn(l)} · HV nghỉ ${l.absKind==="urgent"?"đột xuất":"báo trước"}`)].sort();
     return det.length?`<details${onlyMe?" open":""}><summary>${esc(r.n)}: chi tiết ${det.length} mục</summary><div class="note" style="line-height:1.8;padding:6px 0 0 12px">${det.join("<br>")}</div></details>`:""; }).join("");
+  { const nF=L.filter(l=>l.kind==="taught"&&l.foreign&&+l.foreignMin>0).length, b=$("#s-gvnn"); b.hidden=!nF; if(nF) b.innerHTML=`<b>Lưu ý: ${nF} buổi có GV nước ngoài (GVNN) dạy cùng trong ${monthLabel(m)} được tính lương riêng.</b> ${esc(gvnnRule())}`; }
   renderSumCls(m); }
+function gvnnRule(){ const known=S.payOK||!!(S.pay&&S.pay.settings&&S.pay.settings.tkPct!=null), pc=+PS().tkPct||0; return `Buổi có GVNN: GV Việt nhận lương đủ cho phần phút dạy một mình, phần phút dạy cùng GVNN chỉ tính ${known?pc+"%":"một phần (theo cài đặt lương)"}; GVNN nhận lương riêng theo mốc của GVNN cho số phút dạy cùng. Xem từng buổi ở tab Lương.`; }
 $("#s-month").addEventListener("change",renderSum);
 
 /* ---------- GIÁO VIÊN ---------- */
