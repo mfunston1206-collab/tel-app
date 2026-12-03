@@ -341,6 +341,7 @@ details summary{cursor:pointer;font-weight:600}
       <div class="row">
         <div class="field"><label for="c-start">Ngày khai giảng</label><input type="date" id="c-start" required></div>
         <div class="field sm"><label for="c-total">Số buổi khoá</label><input type="number" id="c-total" min="1" value="24" required></div>
+        <div class="field sm" id="c-kidHWrap" hidden><label for="c-kidH">Tổng giờ khoá (lớp kid)</label><input type="number" id="c-kidH" min="1" step="0.5" placeholder="Mặc định 108"><span class="note">Đổi khi lớp học thêm buổi trước khi lên khoá sau.</span></div>
         <div class="field sm"><label for="c-min">Phút/buổi</label><input type="number" id="c-min" min="15" step="5" value="90"></div>
         <div class="field"><label>Dự kiến kết khoá</label><div id="c-end" style="padding:9px 0;font-weight:600">—</div></div>
       </div>
@@ -1030,7 +1031,7 @@ function todayHtml(mineOnly){ const t=today(), me=myTeacher(), mine=mineOnly&&!!
 $("#a-today").addEventListener("click",e=>{ const b=e.target.closest("[data-goatt]"); if(b) goAtt(b.dataset.goatt); });
 $("#a-sched").addEventListener("toggle",e=>{ const d=e.target; if(d.dataset&&d.dataset.k==="past") S.pastOpen=d.open; if(d.dataset&&d.dataset.k==="up") S.upOpen=d.open; },true);
 /* Kid courses are counted in hours (Cambridge course = 72 lessons × 90′ = 108 hours) */
-function kidProg(c){ const co=courseOf(c.level); if(!isKid(c)||!co) return null; const T=co.les*co.min, sc=scOf(c), D=sc.rows.filter(r=>r.status==="done"||r.status==="extra"), m=D.reduce((a,r)=>a+(r.lesson&&r.lesson.kind==="taught"?(+r.lesson.duration||+c.minutes||90):(+c.minutes||90)),0);
+function kidProg(c){ const co=courseOf(c.level); if(!isKid(c)||!co) return null; const T=(+c.kidH>0?Math.round(+c.kidH*60):0)||co.les*co.min, sc=scOf(c), D=sc.rows.filter(r=>r.status==="done"||r.status==="extra"), m=D.reduce((a,r)=>a+(r.lesson&&r.lesson.kind==="taught"?(+r.lesson.duration||+c.minutes||90):(+c.minutes||90)),0);
   let left=T-m, end="", n=0; if(left>0){ const pr=scOf(c,Math.ceil(left/(+c.minutes||90))+4).rows.filter(r=>r.status==="planned"); let acc=0; for(const r of pr){ acc+=+c.minutes||90; n++; if(acc>=left){ end=r.date; break; } } }
   return {T,m,left,end,n,co}; }
 const kgOf=c=>{ const f=S.lessons.filter(l=>l.classId===c.id&&l.kind==="taught").map(l=>l.date).sort()[0]; return f&&c.start&&f<c.start?f:c.start; }; // real first lesson when history was entered before the start date
@@ -1435,8 +1436,8 @@ $("#c-code").addEventListener("input",()=>{ checkCode(); const m=$("#c-code").va
 function levelHint(){ const h=$("#c-levelHint"); if(!h) return; const lv=$("#c-level").value, k=CUR.find(x=>x.levels.includes(lv)), co=courseOf(lv);
   h.textContent=[co?(co.kid?`${co.n}: trọn gói ${co.les} buổi × ${co.min}′ ${fmt(co.fee)}đ · đóng lẻ ${fmt(co.month)}đ/tháng (${co.mLes} buổi)`:`${co.n}: ${co.les} buổi × ${co.min}′ · ${fmt(co.fee)}đ (gồm giáo trình) · ${co.wk} buổi/tuần`)+` · tối đa ${co.max} HV`+(co.gvnn?` · GVNN ${co.gvnn[0]}–${co.gvnn[1]} buổi`:""):"",k?`Có giáo trình ${k.n}: nội dung từng buổi tự hiện khi điểm danh.`:""].filter(Boolean).join(" · "); }
 function courseFill(){ const co=courseOf($("#c-level").value); if(!co||S.clsEditing) return; if(!co.kid){ $("#c-fee").value=co.fee; $("#c-feeL").value=co.les; } else { $("#c-fee").value=""; $("#c-feeL").value=""; } $("#c-total").value=co.les; $("#c-min").value=co.min; previewEnd(); }
-$("#c-level").addEventListener("change",()=>{ levelHint(); courseFill(); });
-function resetCls(){ S.clsEditing=null; S.stuOk=""; if($("#c-stuWarn")) $("#c-stuWarn").hidden=true; $("#clsForm").reset(); $("#c-total").value=24; $("#c-min").value=90; $("#c-active").checked=true; $("#clsTitle").textContent="Thêm lớp"; $("#clsCancel").hidden=true; syncPkg(); checkCode(); levelHint(); }
+$("#c-level").addEventListener("change",()=>{ levelHint(); courseFill(); $("#c-kidHWrap").hidden=($("#c-level").value||"")[0]!=="k"; });
+function resetCls(){ S.clsEditing=null; $("#c-kidHWrap").hidden=true; S.stuOk=""; if($("#c-stuWarn")) $("#c-stuWarn").hidden=true; $("#clsForm").reset(); $("#c-total").value=24; $("#c-min").value=90; $("#c-active").checked=true; $("#clsTitle").textContent="Thêm lớp"; $("#clsCancel").hidden=true; syncPkg(); checkCode(); levelHint(); }
 $("#clsCancel").addEventListener("click",resetCls);
 $("#clsTable").addEventListener("click",async e=>{ let b;
   if(b=e.target.closest("[data-goatt]")) return goAtt(b.dataset.goatt);
@@ -1445,7 +1446,7 @@ $("#clsTable").addEventListener("click",async e=>{ let b;
   if(b=e.target.closest("[data-cedit]")){ const c=cById(b.dataset.cedit); if(!c) return; S.clsEditing=c.id; $("#clsTitle").textContent="Sửa "+c.name; $("#clsCancel").hidden=false;
     $("#c-name").value=c.name; $("#c-teacher").value=c.teacher||""; $("#c-level").value=c.level||""; $("#c-start").value=c.start||""; $("#c-total").value=c.total||24; $("#c-min").value=c.minutes||90;
     { const cp=S.pay&&S.pay["c_"+c.id], bm=cp&&cp.byMin||{}, k2=Object.keys(bm).find(k=>+k!==(+c.minutes||90)); $("#c-crate").value=cp&&+cp.rate?+cp.rate:""; { const dt=Object.values(c.dayCover||{})[0]; $("#c-crate3").value=dt&&cp&&cp.byTeacher&&cp.byTeacher[dt]||""; } $("#c-crate2min").value=k2||90; $("#c-crate2").value=k2?bm[k2]:""; }
-    $("#c-special").checked=!!c.special; pkgOpts(c.pkg||""); $("#c-free12").value=c.free12??""; $("#c-note").value=c.note||""; $("#c-fee").value=c.fee||""; $("#c-feeMin").value=c.feeMin||""; $("#c-feeL").value=c.feeLessons||"";
+    $("#c-special").checked=!!c.special; pkgOpts(c.pkg||""); $("#c-kidH").value=c.kidH||""; $("#c-kidHWrap").hidden=!isKid(c); $("#c-free12").value=c.free12??""; $("#c-note").value=c.note||""; $("#c-fee").value=c.fee||""; $("#c-feeMin").value=c.feeMin||""; $("#c-feeL").value=c.feeLessons||"";
     $("#c-students").value=(c.students||[]).filter(s=>!s.left).map(s=>(s.code?s.code+" ":"")+s.name).join("\n"); $("#c-active").checked=c.active!==false; $("#c-noKick").checked=!!c.noKickoff; { const dc=Object.entries(c.dayCover||{})[0]||["",""]; $("#c-dcDay").value=dc[0]; $("#c-dcT").value=dc[1]; } $("#c-flex").checked=!!c.flex; $("#c-perWeek").value=c.perWeek||""; document.querySelectorAll("#c-days input[type=checkbox]").forEach(i=>i.checked=(c.days||[]).includes(+i.value)); document.querySelectorAll("#c-days input[type=time]").forEach(i=>i.value=(c.times||{})[i.dataset.time]||""); $("#c-code").value=c.code||""; syncPkg(); checkCode(); levelHint(); $("#clsForm").scrollIntoView({block:"start"}); return; }
   if(b=e.target.closest("[data-cdel]")){ b.closest("[data-cdelwrap]").innerHTML=`<span class="confirm">Xoá lớp? <button class="btn danger small" type="button" data-cdelyes="${b.dataset.cdel}">Xoá</button><button class="btn ghost small" type="button" data-cdelno>Không</button></span>`; return; }
   if(e.target.closest("[data-cdelno]")) return renderCls();
@@ -1480,7 +1481,7 @@ $("#clsForm").addEventListener("submit",async e=>{ e.preventDefault(); if(!S.db)
   const tut=LV[$("#c-level").value]&&LV[$("#c-level").value].t==="tutor";
   const times={}; document.querySelectorAll("#c-days input[type=time]").forEach(i=>{ if(i.value&&days.includes(+i.dataset.time)) times[i.dataset.time]=i.value; });
   const doc={code:$("#c-code").value.trim(),times,name:$("#c-name").value.trim(),teacher:$("#c-teacher").value,level:$("#c-level").value,start:$("#c-start").value,total:+$("#c-total").value||24,minutes:+$("#c-min").value||90,days,students,note:$("#c-note").value.trim(),fee:+$("#c-fee").value||0,feeMin:+$("#c-feeMin").value||"",feeLessons:+$("#c-feeL").value||0,
-    pkg:tut?$("#c-pkg").value:"",free12:tut&&$("#c-free12").value!==""?+$("#c-free12").value:"",special:tut&&$("#c-special").checked,flex,perWeek:+$("#c-perWeek").value||days.length||0,active:$("#c-active").checked,noKickoff:$("#c-noKick").checked,dayCover:$("#c-dcDay").value!==""&&$("#c-dcT").value&&$("#c-dcT").value!==$("#c-teacher").value?{[$("#c-dcDay").value]:$("#c-dcT").value}:{},keepOpen:$("#c-active").checked&&!!old&&(old.active===false||!!old.keepOpen),endedAuto:$("#c-active").checked?"":(old&&old.endedAuto||""),renewed:old?old.renewed??"":"",renewedOn:old?old.renewedOn||"":"",at:Date.now()};
+    pkg:tut?$("#c-pkg").value:"",free12:tut&&$("#c-free12").value!==""?+$("#c-free12").value:"",special:tut&&$("#c-special").checked,kidH:($("#c-level").value||"")[0]==="k"&&+$("#c-kidH").value>0?+$("#c-kidH").value:0,flex,perWeek:+$("#c-perWeek").value||days.length||0,active:$("#c-active").checked,noKickoff:$("#c-noKick").checked,dayCover:$("#c-dcDay").value!==""&&$("#c-dcT").value&&$("#c-dcT").value!==$("#c-teacher").value?{[$("#c-dcDay").value]:$("#c-dcT").value}:{},keepOpen:$("#c-active").checked&&!!old&&(old.active===false||!!old.keepOpen),endedAuto:$("#c-active").checked?"":(old&&old.endedAuto||""),renewed:old?old.renewed??"":"",renewedOn:old?old.renewedOn||"":"",at:Date.now()};
   if(!doc.name||!doc.teacher||!doc.level) return toast("Nhập tên lớp, giáo viên và loại lớp");
   try{ const nk=keyOf(doc.teacher);
     if(old&&old._k!==nk){ await moveClass(old,nk); await S.db.doc(`t/${nk}/classes/${old.id}`).set(doc); }
