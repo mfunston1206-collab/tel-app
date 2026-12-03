@@ -333,7 +333,9 @@ details summary{cursor:pointer;font-weight:600}
         <div class="field sm"><label for="c-feeL">cho số buổi</label><input type="number" id="c-feeL" min="1" placeholder="24"></div>
         <div class="field sm"><label for="c-feeMin">phút/buổi (Kid, kèm)</label><input type="number" id="c-feeMin" min="15" step="5" placeholder="90"></div>
         <div class="field" style="padding-bottom:10px"><span class="note">Dùng sẵn khi thu học phí và trong tin nhắn nhắc phụ huynh.</span></div>
-        <div class="field" id="c-crateWrap" hidden><label for="c-crate">Lương GV riêng cho lớp này (đồng/buổi)</label><input type="number" id="c-crate" min="0" step="1000" placeholder="Để trống = theo bảng lương của GV"><span class="note">Tính cho 1 buổi đủ số phút/buổi của lớp; buổi ngắn hơn tính theo tỉ lệ. Chỉ CEO thấy.</span></div>
+        <div class="field" id="c-crateWrap" hidden><label for="c-crate">Lương GV riêng cho lớp này (đồng/buổi)</label><input type="number" id="c-crate" min="0" step="1000" placeholder="Để trống = theo bảng lương của GV"><span class="note">Cho 1 buổi đủ số phút/buổi của lớp. Chỉ CEO thấy.</span></div>
+        <div class="field sm" id="c-crate2Wrap" hidden style="flex-basis:260px"><label for="c-crate2">Mức riêng cho buổi <input type="number" id="c-crate2min" min="15" step="5" value="90" aria-label="Số phút" style="width:64px;display:inline-block;padding:2px 6px"> phút</label><input type="number" id="c-crate2" min="0" step="1000" placeholder="Để trống = tính theo tỉ lệ"></div>
+        <div class="field sm" id="c-crate3Wrap" hidden style="flex-basis:260px"><label for="c-crate3">Lương GV dạy cố định theo thứ (nếu có, đ/buổi)</label><input type="number" id="c-crate3" min="0" step="1000" placeholder="Để trống = theo bảng lương của GV đó"></div>
       </div>
       <div class="row">
         <div class="field"><label for="c-start">Ngày khai giảng</label><input type="date" id="c-start" required></div>
@@ -711,7 +713,7 @@ const gridRate=(t,lv)=>+((tPay(t).rates||{})[lv])||scaleRate(t,lv);
 function rateOf(t,lv){ if(!t) return null; const b=lv&&lv[0]==="o"?"g"+lv.slice(1):lv; let r=b?gridRate(t,b):0;
   if(r){ if(b!==lv) r=Math.max(0,r-(+PS().onlineDiff||0)); return {rate:r,per:levelMin(b)}; }
   const p=tPay(t); if(+p.rate) return {rate:+p.rate,per:+p.per||90}; if(isForeign(t)) return {rate:550000,per:90}; return null; }
-function lessonRate(t,c,cover){ const own=rateOf(t,c.level), cp=S.pay["c_"+c.id], cr=cp&&+cp.rate?{rate:+cp.rate,per:+c.minutes||90}:null;
+function lessonRate(t,c,cover,dur){ const own=rateOf(t,c.level), cp=S.pay["c_"+c.id], own2=cp&&cp.byTeacher&&+cp.byTeacher[t.name]; if(own2) return {rate:own2,per:+c.minutes||90}; const alt=cp&&dur&&cp.byMin&&+cp.byMin[dur], cr=alt?{rate:alt,per:+dur}:cp&&+cp.rate?{rate:+cp.rate,per:+c.minutes||90}:null;
   let r=cover?(own||cr):(cr||own); if(r&&r!==cr&&c.special&&isTut(c)) r={rate:r.rate+(+PS().specialPlus||0),per:r.per}; return r; }
 /* ---------- lessons, absences, schedule ---------- */
 function absMap(c){ const m={}, cnt={}; S.lessons.filter(l=>l.classId===c.id&&l.kind==="stuabs").sort((a,b)=>a.date.localeCompare(b.date)).forEach(l=>{ const k=monthOf(l.date)+l.absKind, n=cnt[k]||0; m[l.id]=(l.absKind==="urgent"?n>=1:n>=2)&&!l.waive; cnt[k]=n+1; }); return m; }
@@ -752,7 +754,7 @@ function schedule(c){
 const attCount=l=>{ const v=Object.values(l.att||{}); return {x:v.filter(a=>a==="x").length,P:v.filter(a=>a==="P").length,A:v.filter(a=>a==="A").length,hw:Object.values(l.hw||{}).filter(Boolean).length}; };
 /* ---------- pay engine ---------- */
 function lessonEntries(l,am){ const c=cById(l.classId); if(!c) return []; const t=tByName(l.teacher); if(!t) return [];
-  const min=+c.minutes||90, cover=isCoverL(c,l), r=lessonRate(t,c,cover)||{rate:0,per:90}, full=rnd(r.rate*min/r.per,t);
+  const min0=+c.minutes||90, kdur=isKid(c)&&l.kind==="taught"&&+l.duration?+l.duration:0, min=kdur||min0, cover=isCoverL(c,l), r=lessonRate(t,c,cover,min)||{rate:0,per:90}, full=rnd(r.rate*min/r.per,t); // kid classes: pay by the lesson's real length
   if(l.kind==="stuabs"){ if(!(am||absMap(c))[l.id]) return []; return [{t,l,c,kind:"noshow",min:0,pay:Math.round(full*(+PS().noshowPct||0)/100),r,note:"HV nghỉ quá mức – trừ buổi"}]; }
   if(l.kind!=="taught") return [];
   const f=l.foreign&&+l.foreignMin>0?tByName(l.foreign):null;
@@ -1396,7 +1398,7 @@ $("#c-pkg").addEventListener("change",applyPkg);
 $("#c-special").addEventListener("change",()=>{ if($("#c-pkg").value) applyPkg(); else pkgOpts(); });
 ["#c-start","#c-total"].forEach(s=>$(s).addEventListener("input",previewEnd)); $("#c-days").addEventListener("change",previewEnd);
 document.addEventListener("click",e=>{ const b=e.target.closest("[data-cgo]"); if(!b) return; e.preventDefault(); const r=document.getElementById("cg-"+b.dataset.cgo); if(r) r.scrollIntoView({block:"start",behavior:"smooth"}); });
-function renderCls(){ $("#c-crateWrap").hidden=S.role!=="ceo"; const kt=$("#c-teacher").value, kl=$("#c-level").value;
+function renderCls(){ $("#c-crateWrap").hidden=$("#c-crate2Wrap").hidden=S.role!=="ceo"; $("#c-crate3Wrap").hidden=S.role!=="ceo"; const kt=$("#c-teacher").value, kl=$("#c-level").value;
   $("#c-teacher").innerHTML=tOpts(kt,"— Chọn —"); $("#c-teacher").value=kt; { const v=$("#c-dcT").value; $("#c-dcT").innerHTML=tOpts(v,"— Chọn —"); $("#c-dcT").value=v; }
   $("#c-level").innerHTML=`<option value="">— Chọn —</option>`+[["Lớp đông (offline)","g"],["Lớp đông (online)","o"],["Lớp kèm","t"],["Kids","k"],["Tiếng Việt cho người nước ngoài","v"]].map(([g,p])=>`<optgroup label="${g}">${LEVELS.filter(l=>l.k[0]===p).map(l=>`<option value="${l.k}">${l.n}</option>`).join("")}</optgroup>`).join(""); $("#c-level").value=kl;
   document.querySelectorAll(".specialPlus").forEach(x=>x.textContent=fmt(PS().specialPlus));
@@ -1435,7 +1437,7 @@ $("#clsTable").addEventListener("click",async e=>{ let b;
     row.insertAdjacentHTML("afterend",`<tr data-chgrow="1"><td colspan="6">${chgForm(b.dataset.chg2)}</td></tr>`); return; }
   if(b=e.target.closest("[data-cedit]")){ const c=cById(b.dataset.cedit); if(!c) return; S.clsEditing=c.id; $("#clsTitle").textContent="Sửa "+c.name; $("#clsCancel").hidden=false;
     $("#c-name").value=c.name; $("#c-teacher").value=c.teacher||""; $("#c-level").value=c.level||""; $("#c-start").value=c.start||""; $("#c-total").value=c.total||24; $("#c-min").value=c.minutes||90;
-    { const cp=S.pay&&S.pay["c_"+c.id]; $("#c-crate").value=cp&&+cp.rate?+cp.rate:""; }
+    { const cp=S.pay&&S.pay["c_"+c.id], bm=cp&&cp.byMin||{}, k2=Object.keys(bm).find(k=>+k!==(+c.minutes||90)); $("#c-crate").value=cp&&+cp.rate?+cp.rate:""; { const dt=Object.values(c.dayCover||{})[0]; $("#c-crate3").value=dt&&cp&&cp.byTeacher&&cp.byTeacher[dt]||""; } $("#c-crate2min").value=k2||90; $("#c-crate2").value=k2?bm[k2]:""; }
     $("#c-special").checked=!!c.special; pkgOpts(c.pkg||""); $("#c-free12").value=c.free12??""; $("#c-note").value=c.note||""; $("#c-fee").value=c.fee||""; $("#c-feeMin").value=c.feeMin||""; $("#c-feeL").value=c.feeLessons||"";
     $("#c-students").value=(c.students||[]).filter(s=>!s.left).map(s=>(s.code?s.code+" ":"")+s.name).join("\n"); $("#c-active").checked=c.active!==false; $("#c-noKick").checked=!!c.noKickoff; { const dc=Object.entries(c.dayCover||{})[0]||["",""]; $("#c-dcDay").value=dc[0]; $("#c-dcT").value=dc[1]; } $("#c-flex").checked=!!c.flex; $("#c-perWeek").value=c.perWeek||""; document.querySelectorAll("#c-days input[type=checkbox]").forEach(i=>i.checked=(c.days||[]).includes(+i.value)); document.querySelectorAll("#c-days input[type=time]").forEach(i=>i.value=(c.times||{})[i.dataset.time]||""); $("#c-code").value=c.code||""; syncPkg(); checkCode(); levelHint(); $("#clsForm").scrollIntoView({block:"start"}); return; }
   if(b=e.target.closest("[data-cdel]")){ b.closest("[data-cdelwrap]").innerHTML=`<span class="confirm">Xoá lớp? <button class="btn danger small" type="button" data-cdelyes="${b.dataset.cdel}">Xoá</button><button class="btn ghost small" type="button" data-cdelno>Không</button></span>`; return; }
@@ -1476,7 +1478,9 @@ $("#clsForm").addEventListener("submit",async e=>{ e.preventDefault(); if(!S.db)
   try{ const nk=keyOf(doc.teacher);
     if(old&&old._k!==nk){ await moveClass(old,nk); await S.db.doc(`t/${nk}/classes/${old.id}`).set(doc); }
     else if(old) await S.db.doc(cPath(old)).set(doc); else await S.db.doc(`t/${nk}/classes/${cid}`).set(doc);
-    if(S.role==="ceo"){ const id=old?old.id:cid, cr=+$("#c-crate").value||0, prev=S.pay&&S.pay["c_"+id]; if(cr) await S.db.doc("pay/c_"+id).set({rate:cr,at:Date.now()}); else if(prev) await S.db.doc("pay/c_"+id).delete(); }
+    if(S.role==="ceo"){ const id=old?old.id:cid, cr=+$("#c-crate").value||0, prev=S.pay&&S.pay["c_"+id]; const m2=+$("#c-crate2min").value||0, r2=+$("#c-crate2").value||0, bm=cr&&m2&&r2?{[m2]:r2,[+doc.minutes||90]:cr}:null;
+      const dt=Object.values(doc.dayCover||{})[0], r3=+$("#c-crate3").value||0, bt=dt&&r3?{[dt]:r3}:null;
+      if(cr||bt) await S.db.doc("pay/c_"+id).set(Object.assign({at:Date.now()},cr?{rate:cr}:{},bm?{byMin:bm}:{},bt?{byTeacher:bt}:{})); else if(prev) await S.db.doc("pay/c_"+id).delete(); }
     if(staff()) for(const p of newP) if(!sById(p.sid)) await S.db.doc("students/"+p.sid).set({code:p.code,name:p.name,phone:"",parent:"",zalo:"",birth:"",note:"",created:today(),at:Date.now(),by:S.uid||""}); toast(old?"Đã cập nhật lớp":"Đã thêm lớp "+doc.name); resetCls(); }catch(err){ toast("Không lưu được: "+(err&&err.message||"")); } });
 $("#hForm").addEventListener("submit",async e=>{ e.preventDefault(); if(!S.db) return; const f=$("#h-from").value, t=$("#h-to").value||f, name=$("#h-name").value.trim()||"Ngày lễ"; if(!f||t<f) return toast("Kiểm tra lại ngày");
   const d=pdate(f); let k=0; try{ while(dstr(d)<=t&&k<60){ const ds=dstr(d); if(!S.holidays.some(h=>h.date===ds)) await S.db.doc("holidays/"+ds).set({date:ds,name}); d.setDate(d.getDate()+1); k++; } $("#hForm").reset(); toast("Đã thêm "+name); }catch(err){ toast("Không lưu được"); } });
@@ -2386,7 +2390,7 @@ const timer=setTimeout(()=>{ if(!S.db){ $("#status").textContent="Ngoại tuyế
     decideRole(); render(); },()=>{ S.role="pending"; render(); });
 })();
 /* admin hook for bulk data entry (CEO only; database rules still apply) */
-window.TELadmin=()=>S.role==="ceo"?{S,cById,cPath,lPath,lid,keyOf,uid,strip,schedule,setClassStudents,today,stuActive,tuition}:null;
+window.TELadmin=()=>S.role==="ceo"?{S,cById,cPath,lPath,lid,keyOf,uid,strip,schedule,setClassStudents,today,stuActive,tuition,lessonEntries}:null;
 
 /* ---------- SAVE BUTTON: changes in these tables wait for "Lưu thay đổi" instead of saving on the spot ---------- */
 (function(){
