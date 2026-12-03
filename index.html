@@ -77,7 +77,7 @@ textarea{min-height:90px;resize:vertical}
 .pill{display:inline-block;font-size:12px;font-weight:600;border-radius:999px;padding:2px 9px;white-space:nowrap}
 .pill.ok{background:var(--ok-soft);color:var(--ok)} .pill.p{background:var(--p-soft);color:var(--p)} .pill.a{background:var(--a-soft);color:var(--a)}
 .pill.warn{background:var(--warn-soft);color:var(--warn)} .pill.mut{background:var(--bg);color:var(--muted);border:1px solid var(--line)}
-.tablewrap{overflow-x:auto;min-width:0} #feeList{min-width:0}
+.tablewrap{overflow-x:auto;min-width:0} #feeList,#regList{min-width:0}
 table{border-collapse:collapse;width:100%;font-size:14px}
 th{text-align:left;font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}
 td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
@@ -111,6 +111,8 @@ tr.grp td{background:var(--bg)}
 tr.tgh td{background:var(--navy);color:#fff;font-size:14.5px;padding:9px 12px;border-top:8px solid var(--surface)} tr.tgh .cnt{font-weight:500;opacity:.85}
 .tchips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px} .tchips a{text-decoration:none;cursor:pointer}
 details.offcls{margin-top:14px} details.offcls summary{cursor:pointer;font-weight:700;padding:8px 0;color:var(--muted)}
+.regchips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 12px} .regchips button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer} .regchips button[aria-pressed="true"]{background:var(--navy,#1f3a6d);color:#fff;border-color:transparent} .regchips b{margin-left:4px}
+.regtbl td{vertical-align:top} .regtbl tr.rdet td{background:var(--bg)} .regdl{display:grid;grid-template-columns:minmax(120px,max-content) 1fr;gap:4px 14px;font-size:13px;margin:0} .regdl dt{color:var(--muted)} .regdl dd{margin:0;overflow-wrap:anywhere} .regtbl .ph{white-space:nowrap} .regtbl .dupc{color:var(--a);font-size:12px}
 .feestats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:10px;margin:4px 0 12px} .feestats .st{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg)} .feestats .st b{display:block;font-size:20px} .feestats .st span{font-size:12px;color:var(--muted)}
 .feetbl tr.cg td{background:var(--bg);font-weight:700;border-top:2px solid var(--line)} .feetbl tr.cg .note{font-weight:500} .feetbl td.owe{color:var(--a);font-weight:700} .feetbl tr.hist td{background:var(--bg)} .feetbl .hl{display:grid;grid-template-columns:auto auto 1fr;gap:2px 14px;font-size:13px}
 .remtbl{--rc:var(--muted);--rs:var(--bg)} .remtbl tr.r0,.remtbl tr.r1{--rc:var(--a);--rs:var(--a-soft)} .remtbl tr.r2,.remtbl tr.r4{--rc:var(--warn);--rs:var(--warn-soft)} .remtbl tr.r3{--rc:var(--p);--rs:var(--p-soft)}
@@ -398,6 +400,22 @@ details summary{cursor:pointer;font-weight:600}
   </section>
 
   <!-- HỌC PHÍ TỪNG HỌC VIÊN -->
+  <!-- HỒ SƠ ĐĂNG KÝ (từ Google Sheet Checklist lễ tân) -->
+  <section class="panel" id="panel-reg" hidden>
+    <div class="card">
+      <h2>Hồ sơ học viên đã đăng ký</h2>
+      <p class="note" style="margin:0" id="regMeta"></p>
+      <div id="regStats" class="regchips" role="group" aria-label="Lọc theo trạng thái"></div>
+      <div class="row">
+        <div class="field" style="flex:2 1 240px"><label for="rg-q">Tìm</label><input id="rg-q" type="search" placeholder="Tên, mã GT/K, SĐT, mã lớp…" autocomplete="off"></div>
+        <div class="field sm" style="flex-basis:170px"><label for="rg-st">Trạng thái</label><select id="rg-st"></select></div>
+        <div class="field sm" style="flex-basis:160px"><label for="rg-src">Nguồn</label><select id="rg-src"></select></div>
+        <div class="field sm" style="flex-basis:200px"><label for="rg-need">Nhu cầu học</label><select id="rg-need"></select></div>
+      </div>
+      <div id="regList"></div>
+    </div>
+  </section>
+
   <section class="panel" id="panel-fee" hidden>
     <div class="card">
       <h2>Học phí từng học viên</h2><p class="note" style="margin:0">Mỗi dòng là một học viên trong một lớp. Bấm <b>Lịch sử</b> để xem các lần đóng; bấm <b>Thu học phí</b> để ghi phiếu thu.</p>
@@ -639,8 +657,8 @@ const REASONS=["Ốm","Việc riêng","Việc gia đình gấp","Nghỉ phép","
 const NOTICE=["Báo trước 24h+","Báo gấp (dưới 24h)","Không báo"];
 const ROLES={ceo:"CEO",manager:"Quản lý",teacher:"Giáo viên",reception:"Lễ tân"};
 const WD=["CN","T2","T3","T4","T5","T6","T7"];
-const TABS={info:"Khoá học & học phí",home:"Trang chủ",att:"Điểm danh",lop:"Danh sách lớp",todo:"Việc cần làm",vid:"Video bù",cls:"Lớp học",stu:"Học viên",fee:"Học phí",sum:"Tổng kết tháng",tch:"Giáo viên",pay:"Lương",mypay:"Lương của tôi",ppl:"Phân quyền",set:"Cài đặt"};
-const ROLE_TABS={ceo:["home","todo","att","lop","vid","cls","stu","fee","info","sum","tch","pay","ppl","set"],manager:["home","todo","att","lop","vid","cls","stu","fee","info","sum","tch","pay","ppl"],reception:["home","todo","att","lop","vid","cls","stu","fee","info","sum"],teacher:["home","att","lop","todo","mypay","sum"]};
+const TABS={info:"Khoá học & học phí",home:"Trang chủ",att:"Điểm danh",lop:"Danh sách lớp",todo:"Việc cần làm",vid:"Video bù",cls:"Lớp học",stu:"Học viên",fee:"Học phí",reg:"Hồ sơ đăng ký",sum:"Tổng kết tháng",tch:"Giáo viên",pay:"Lương",mypay:"Lương của tôi",ppl:"Phân quyền",set:"Cài đặt"};
+const ROLE_TABS={ceo:["home","todo","att","lop","vid","cls","stu","fee","reg","info","sum","tch","pay","ppl","set"],manager:["home","todo","att","lop","vid","cls","stu","fee","info","sum","tch","pay","ppl"],reception:["home","todo","att","lop","vid","cls","stu","fee","reg","info","sum"],teacher:["home","att","lop","todo","mypay","sum"]};
 /* ---------- helpers ---------- */
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=n=>new Intl.NumberFormat('vi-VN').format(Math.round(n||0));
@@ -791,8 +809,8 @@ function suggestions(m){ const out=[];
 
 /* ---------- tabs ---------- */
 const GRP_IC={"Công việc":"✔","Lớp học":"📚","Báo cáo":"📊","Nhân sự & lương":"₫","Quản trị":"⚙"};
-const TAB_IC={home:"⌂",todo:"⏱",att:"✓",lop:"☰",vid:"▶",cls:"＋",stu:"👥",fee:"🧾",info:"ℹ",sum:"📊",tch:"🎓",pay:"₫",mypay:"₫",ppl:"🔑",set:"⚙"};
-const TAB_GROUP={info:"Lớp học",att:"Lớp học",lop:"Lớp học",vid:"Lớp học",cls:"Lớp học",stu:"Lớp học",fee:"Lớp học",todo:"Công việc",sum:"Nhân sự & lương",tch:"Nhân sự & lương",pay:"Nhân sự & lương",ppl:"Quản trị",set:"Quản trị"};
+const TAB_IC={home:"⌂",todo:"⏱",att:"✓",lop:"☰",vid:"▶",cls:"＋",stu:"👥",fee:"🧾",reg:"🗂",info:"ℹ",sum:"📊",tch:"🎓",pay:"₫",mypay:"₫",ppl:"🔑",set:"⚙"};
+const TAB_GROUP={info:"Lớp học",att:"Lớp học",lop:"Lớp học",vid:"Lớp học",cls:"Lớp học",stu:"Lớp học",fee:"Lớp học",reg:"Lớp học",todo:"Công việc",sum:"Nhân sự & lương",tch:"Nhân sự & lương",pay:"Nhân sự & lương",ppl:"Quản trị",set:"Quản trị"};
 const tabName=t=>S.role==="teacher"&&t==="lop"?"Lớp của tôi":TABS[t];
 function buildTabs(){ const list=ROLE_TABS[S.role]||[]; let g0="";
   document.body.dataset.role=S.role||"";
@@ -1807,6 +1825,41 @@ function feeHist(x){ const K={pay:"Đóng học phí",opening:"Số dư đầu k
       P.map(p=>`<span></span><span>↳ ${dm(p.date)}: ${fmt(p.amount)}đ · ${esc(p.method||"")}</span><span class="note">${esc(p.byName||"")}</span>`).join(""); }).join("")+`</div>`; }
 ["fe-q","fe-cls","fe-f","fe-m"].forEach(id=>{ const el=$("#"+id); if(el) el.addEventListener(id==="fe-q"?"input":"change",()=>renderFee()); });
 $("#feeList").addEventListener("click",e=>{ const b=e.target.closest("[data-fhist]"); if(!b) return; S.feeOpen=S.feeOpen===b.dataset.fhist?null:b.dataset.fhist; renderFee(); });
+/* ---------- Hồ sơ đăng ký (danh sách HV đã chốt, chép từ Google Sheet "Checklist lễ tân") ---------- */
+const REG_ST=["Đang học","Chờ lớp","Bảo lưu","Nghỉ / Off"];
+function regRows(){ return (S.regDocs||[]).flatMap(d=>d.rows||[]).sort((a,b)=>b.n-a.n); } // newest registrations first
+function regMatch(r){ const tok=fold((r.cls||"").split(/[\s,;]+/)[0]); if(!tok) return null; const C=S.classes.filter(c=>!c.coverOnly&&fold(c.code||"").split(" ")[0]===tok); if(!C.length) return null;
+  const cand=[r.tv,r.full,(r.phone||"").replace(/[0-9\/+.\s-]{6,}/g," ")].map(fold).filter(Boolean);
+  for(const c of C) for(const e of (c.students||[])){ const n=fold(e.name); if(!n) continue; if(cand.some(x=>x===n||x.endsWith(" "+n)||n.endsWith(" "+x))) return {c,e,s:e.sid&&sById(e.sid)}; }
+  return {c:C[0]}; }
+function renderReg(){ if(!(S.role==="ceo"||S.role==="reception")) return; const box=$("#regList"); if(!box) return; const all=regRows();
+  const meta=(S.regDocs||[])[0]||{}; $("#regMeta").innerHTML=all.length?`Chép từ Google Sheet <b>Checklist lễ tân</b> (tab Danh sách học viên đã đăng ký) ngày ${esc(meta.asof?dmy(meta.asof):"—")} · ${all.length} hồ sơ. Sửa thông tin trong Google Sheet, rồi gửi lại file để cập nhật. Chỉ Lễ tân và CEO xem được mục này.`:"Chưa có dữ liệu.";
+  const fill=(id,arr,lbl)=>{ const el=$("#"+id), v=el.value; el.innerHTML=`<option value="">${lbl}</option>`+arr.map(x=>`<option${x===v?" selected":""}>${esc(x)}</option>`).join(""); };
+  const uniq=k=>[...new Set(all.map(r=>r[k]).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+  fill("rg-st",[...REG_ST,"Chưa ghi"],"Tất cả"); fill("rg-src",uniq("src"),"Tất cả"); fill("rg-need",uniq("need"),"Tất cả");
+  const cnt=k=>all.filter(r=>k==="Chưa ghi"?!r.st:r.st===k).length, stv=$("#rg-st").value;
+  $("#regStats").innerHTML=[["","Tất cả",all.length],...REG_ST.map(k=>[k,k,cnt(k)])].map(([v,l,n])=>`<button type="button" data-rgst="${esc(v)}" aria-pressed="${stv===v}">${esc(l)}<b>${n}</b></button>`).join("");
+  const q=fold($("#rg-q").value), src=$("#rg-src").value, need=$("#rg-need").value, dupc={}; all.forEach(r=>{ if(r.code) dupc[r.code]=(dupc[r.code]||0)+1; });
+  const R=all.filter(r=>(!stv||(stv==="Chưa ghi"?!r.st:r.st===stv))&&(!src||r.src===src)&&(!need||r.need===need)&&(!q||fold([r.code,r.tv,r.full,r.phone,r.cls,r.kid,r.note].join(" | ")).includes(q)));
+  if(!R.length){ box.innerHTML=`<div class="empty">Không có hồ sơ khớp bộ lọc.</div>`; return; }
+  const lim=S.regLim||60, V=R.slice(0,lim), stPill=st=>st==="Đang học"?"ok":st==="Nghỉ / Off"?"a":st?"p":"";
+  const F=[["code","Mã HV"],["tv","Tên trong Tư vấn"],["full","Họ tên đầy đủ"],["phone","SĐT / Zalo"],["kid","Kid: PH / tuổi bé"],["birth","Năm sinh"],["need","Nhu cầu học"],["src","Nguồn"],["addr","Địa chỉ"],["job","Công việc"],["goal","Mục đích học"],["cls","Lớp hiện tại"],["level","Level"],["mode","Online / Trực tiếp"],["start","Ngày bắt đầu học"],["dep","Ngày cọc"],["paid","Ngày đóng đủ HP"],["fee","Học phí thực thu"],["st","Trạng thái"],["note","Ghi chú"],["link","Link nhóm lớp"],["ncls","Số lớp đã đăng ký"],["prog","Chương trình tham gia"],["act","Hoạt động khác"]];
+  box.innerHTML=`<p class="note" style="margin:0 0 6px">${R.length} hồ sơ${R.length>lim?` · đang hiện ${lim}`:""}</p><div class="tablewrap"><table class="regtbl"><thead><tr><th>Mã</th><th>Tên</th><th>SĐT / Zalo</th><th>Lớp</th><th>Trạng thái</th><th>Trong app</th><th></th></tr></thead><tbody>`+
+    V.map(r=>{ const m=regMatch(r), open=S.regOpen===r.n, ph=r.phone||"";
+      return `<tr><td class="mono" style="white-space:nowrap">${esc(r.code||"—")}${r.code&&dupc[r.code]>1?`<div class="dupc">trùng mã</div>`:""}</td>
+        <td><b>${esc(r.full||r.tv||"")}</b>${r.full&&r.tv&&fold(r.full)!==fold(r.tv)?`<div class="note">${esc(r.tv)}</div>`:""}${r.kid?`<div class="note">Kid: ${esc(r.kid)}</div>`:""}</td>
+        <td class="ph">${/^https?:/.test(ph)?`<a href="${esc(ph)}" target="_blank" rel="noopener">Nhóm Zalo</a>`:esc(ph)||"—"}</td>
+        <td>${esc(r.cls||"—")}${r.level?`<div class="note">${esc(r.level)}${r.mode?" · "+esc(r.mode):""}</div>`:""}</td>
+        <td>${r.st?`<span class="pill ${stPill(r.st)}">${esc(r.st)}</span>`:'<span class="note">—</span>'}</td>
+        <td>${m&&m.e&&m.e.sid?`<button class="btn ghost small" type="button" data-regstu="${esc(m.e.sid)}">${esc((m.s&&m.s.code)||m.e.code||"Mở hồ sơ")}</button><div class="note">${esc(m.c.code||m.c.name)}</div>`:m&&m.c?`<span class="note">Lớp ${esc((m.c.code||"").split(" ")[0])} có trong app, chưa khớp tên</span>`:'<span class="note">—</span>'}</td>
+        <td><button class="btn ghost small" type="button" data-regdet="${r.n}" aria-expanded="${open}">${open?"Thu gọn":"Chi tiết"}</button></td></tr>`+
+        (open?`<tr class="rdet"><td colspan="7"><dl class="regdl">${F.filter(([k])=>r[k]).map(([k,l])=>`<dt>${l}</dt><dd>${/^https?:/.test(r[k])?`<a href="${esc(r[k])}" target="_blank" rel="noopener">${esc(r[k])}</a>`:esc(r[k])}</dd>`).join("")}</dl></td></tr>`:""); }).join("")+`</tbody></table></div>`+
+    (R.length>lim?`<div class="actions" style="margin-top:10px"><button class="btn ghost" type="button" data-regmore>Xem thêm ${Math.min(60,R.length-lim)} hồ sơ</button></div>`:""); }
+["rg-st","rg-src","rg-need"].forEach(id=>$("#"+id).addEventListener("change",()=>{ S.regLim=60; renderReg(); })); $("#rg-q").addEventListener("input",()=>{ S.regLim=60; renderReg(); });
+$("#panel-reg").addEventListener("click",e=>{ let b=e.target.closest("[data-rgst]"); if(b){ $("#rg-st").value=b.dataset.rgst; S.regLim=60; return renderReg(); }
+  if(b=e.target.closest("[data-regdet]")){ const n=+b.dataset.regdet; S.regOpen=S.regOpen===n?null:n; return renderReg(); }
+  if(e.target.closest("[data-regmore]")){ S.regLim=(S.regLim||60)+60; return renderReg(); }
+  if(b=e.target.closest("[data-regstu]")){ S.stuOpen=b.dataset.regstu; S.feeFor=""; show("stu"); setTimeout(()=>{ const p=$("#stuProfile"); if(p){ p.dataset.sid=""; renderProfile(); p.scrollIntoView({block:"start",behavior:"smooth"}); } },60); } });
 function renderStu(){ if(!staff()) return; SCM=new WeakMap();
   const miss=S.classes.reduce((a,c)=>a+(c.students||[]).filter(e=>!e.sid).length,0);
   const DG=dupGroups();
@@ -2038,7 +2091,7 @@ $("#panel-stu").addEventListener("click",async e=>{ const q=a=>e.target.closest(
     try{ await mergeStu(keep,drop); toast("Đã gộp hồ sơ"); }catch(err){ toast("Không gộp được"); } return; } });
 function stuBadge(){ const b=$("#tab-stu"); if(!b||!staff()) return; SCM=new WeakMap(); let n=0; try{ n=remItems().length; }catch(e){} b.innerHTML=`<span class="ti2" aria-hidden="true">${TAB_IC.stu}</span>`+(n?`Học viên (${n})`:"Học viên"); }
 function subStaff(){ if(S.staffSub||!S.db||!staff()) return; S.staffSub=true;
-  S.db.collection("students").onSnapshot(q=>{ S.students=q.docs.map(d=>Object.assign({},d.data(),{id:d.id})); render(); },()=>{ S.staffSub=false; });
+  S.db.collection("students").onSnapshot(q=>{ const A=q.docs.map(d=>Object.assign({},d.data(),{id:d.id})); S.students=A.filter(x=>!String(x.id).startsWith("_reg")); S.regDocs=A.filter(x=>String(x.id).startsWith("_reg")).sort((a,b)=>a.id.localeCompare(b.id)); render(); },()=>{ S.staffSub=false; });
   S.db.collection("fees").onSnapshot(q=>{ S.fees=q.docs.map(d=>Object.assign({},d.data(),{id:d.id})); render(); },()=>{}); }
 function buildTuition(m){ const out=[]; S.fees.forEach(f=>{ (f.payments||[]).forEach((p,i)=>{ if(monthOf(p.date)!==m) return; const s=sById(f.sid)||{}, c=cById(f.classId)||{};
     out.push({id:f.id+"_"+i,date:p.date,amount:+p.amount||0,method:p.method||"",void:!!f.void,student:s.name||"",cls:c.name||"",lessons:f.lessons,by:p.byName||""}); }); }); return out; }
@@ -2305,7 +2358,7 @@ function videoBadge(){ const b=$("#tab-vid"); if(!b) return; let n=0;
   S.lessons.forEach(l=>{ if(l.kind!=="taught") return; Object.entries(l.att||{}).forEach(([sid,v])=>{ if((v==="P"||v==="A")&&!(l.video&&l.video[sid]&&l.video[sid].sent)) n++; }); });
   b.innerHTML=`<span class="ti2" aria-hidden="true">${TAB_IC.vid}</span>`+(n?`Video bù (${n})`:"Video bù"); }
 function render(){ videoBadge(); stuBadge(); if(S.db&&staff()&&!S.fixing){ clearTimeout(S.fixT); S.fixT=setTimeout(()=>{ fixKeys(); moveCovers(); autoCovers(); autoEnd(); fixCodes(); setTimeout(autoArchive,4000); },2500); } else if(S.db&&S.role==="teacher"){ clearTimeout(S.endT); S.endT=setTimeout(autoEnd,3000); } if(S.db&&S.payOK){ clearTimeout(S.estT); S.estT=setTimeout(pubEst,4000); } if(S.db&&staff()&&(S.bills||[]).length){ clearTimeout(S.billT); S.billT=setTimeout(cleanBills,6000); } if(!S.role||S.role==="pending"){ ["att","todo","vid","cls","stu","info","sum","tch","pay","mypay","ppl","set"].forEach(t=>$("#panel-"+t).hidden=true); $("#panel-wait").hidden=!(S.db&&S.role==="pending"); return; }
-  $("#panel-wait").hidden=true; const t=S.tab; if(t==="att") renderAtt(); if(t==="todo") renderTodo(); if(t==="lop") renderLop(); if(t==="home") renderHome(); if(t==="vid") renderVid(); if(t==="cls"){ renderCls(); renderImp(); } if(t==="stu") renderStu(); if(t==="fee") renderFee(); if(t==="sum") renderSum(); if(t==="tch") renderTch(); if(t==="pay") renderPay(); if(t==="mypay") renderMyPay(); if(t==="ppl") renderPpl(); if(t==="set") renderSet(); if(t==="info") renderInfo(); }
+  $("#panel-wait").hidden=true; const t=S.tab; if(t==="att") renderAtt(); if(t==="todo") renderTodo(); if(t==="lop") renderLop(); if(t==="home") renderHome(); if(t==="vid") renderVid(); if(t==="cls"){ renderCls(); renderImp(); } if(t==="stu") renderStu(); if(t==="fee") renderFee(); if(t==="reg") renderReg(); if(t==="sum") renderSum(); if(t==="tch") renderTch(); if(t==="pay") renderPay(); if(t==="mypay") renderMyPay(); if(t==="ppl") renderPpl(); if(t==="set") renderSet(); if(t==="info") renderInfo(); }
 function subPeopleAll(){ if(S.peopleAll) return; S.peopleAll=true;
   S.db.collection("names").onSnapshot(q=>{ S.nameDocs=Object.fromEntries(q.docs.map(d=>[d.id,d.data()])); if(S.tab==="att") renderRemind(); if(S.tab==="todo") renderTodo(); },()=>{});
   S.db.collection("people").onSnapshot(q=>{ S.people=q.docs.map(d=>Object.assign({id:d.id},d.data())); decideRole(); render(); },()=>{ S.peopleAll=false; if(!S.owner){ S.people=S.meDoc?[S.meDoc]:[]; $("#status").textContent="Cần quyền chỉnh sửa (Editor) cho vai trò này"; } });
