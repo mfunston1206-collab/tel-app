@@ -393,7 +393,7 @@ details summary{cursor:pointer;font-weight:600}
     </div>
     <div class="card" id="stuProfile" hidden></div>
     <div class="card">
-      <div class="split"><h2>Học viên</h2><button class="btn ghost small" type="button" id="stuAddBtn">+ Thêm học viên</button></div>
+      <div class="split"><h2>Học viên</h2><span class="actions"><button class="btn ghost small" type="button" id="stuAddBtn">+ Thêm học viên</button><button class="btn ghost small" type="button" data-stuxlsx>Tải toàn bộ thông tin HV (Excel)</button></span></div>
       <div id="stuAddBox"></div>
       <div class="row">
         <div class="field"><label for="st-q">Tìm</label><input id="st-q" placeholder="Tên, mã HV, SĐT, phụ huynh…"></div>
@@ -407,7 +407,7 @@ details summary{cursor:pointer;font-weight:600}
   <!-- HỒ SƠ ĐĂNG KÝ (từ Google Sheet Checklist lễ tân) -->
   <section class="panel" id="panel-reg" hidden>
     <div class="card">
-      <div class="split"><h2>Hồ sơ học viên đã đăng ký</h2><button class="btn small" type="button" id="regAddBtn">+ Thêm hồ sơ học viên</button></div>
+      <div class="split"><h2>Hồ sơ học viên đã đăng ký</h2><span class="actions"><button class="btn small" type="button" id="regAddBtn">+ Thêm hồ sơ học viên</button><button class="btn ghost small" type="button" data-stuxlsx>Tải toàn bộ thông tin HV (Excel)</button></span></div>
       <p class="note" style="margin:0" id="regMeta"></p>
       <div id="regFormBox"></div>
       <div id="regStats" class="regchips" role="group" aria-label="Lọc theo trạng thái"></div>
@@ -1629,6 +1629,14 @@ const colL=i=>{let s="";i++;while(i){const m=(i-1)%26;s=String.fromCharCode(65+m
 function sheet(rows,w){ return XH+`<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${w.map((x,i)=>`<col min="${i+1}" max="${i+1}" width="${x}" customWidth="1"/>`).join("")}</cols><sheetData>`+
   rows.map((r,ri)=>`<row r="${ri+1}">`+r.map((c,ci)=>{ if(c==null||c==="") return ""; const ref=colL(ci)+(ri+1), o=typeof c==="object"?c:{v:c}, st=o.s!=null?` s="${o.s}"`:"";
     if(o.f) return `<c r="${ref}"${st}><f>${X(o.f)}</f><v>${+o.v||0}</v></c>`; if(typeof o.v==="number") return `<c r="${ref}"${st}><v>${o.v}</v></c>`; return `<c r="${ref}"${st} t="inlineStr"><is><t xml:space="preserve">${X(o.v)}</t></is></c>`; }).join("")+`</row>`).join("")+`</sheetData></worksheet>`; }
+function xlsxBlob(sheets){
+  const styles=XH+`<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="0"/><fonts count="2"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="11"/><name val="Arial"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF7E2E9"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="5"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="3" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="3" fontId="1" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1"/></cellXfs></styleSheet>`.replace('<numFmts count="0"/>',"");
+  const files=[{name:"[Content_Types].xml",text:XH+`<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>`+sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("")+`</Types>`},
+    {name:"_rels/.rels",text:XH+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`},
+    {name:"xl/workbook.xml",text:XH+`<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>`+sheets.map((x,i)=>`<sheet name="${x[0]}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join("")+`</sheets><calcPr calcId="0" fullCalcOnLoad="1"/></workbook>`},
+    {name:"xl/_rels/workbook.xml.rels",text:XH+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">`+sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join("")+`<Relationship Id="rIdS" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`},
+    {name:"xl/styles.xml",text:styles}].concat(sheets.map((x,i)=>({name:`xl/worksheets/sheet${i+1}.xml`,text:x[1]})));
+  return zip(files); }
 $("#p-xlsx").addEventListener("click",async()=>{ if(!S.dl) return toast("Không tải được file ở chế độ xem này"); const m=$("#p-month").value, R=payroll(m), s=PS(), H=v=>({v,s:1}), N=v=>({v,s:2});
   const pr=[[H("Giáo viên"),H("Cấp"),H("Buổi"),H("Giờ"),H("Lương buổi (VND)"),H("Thưởng (VND)"),H("Điều chỉnh (VND)"),H("Tổng (VND)"),H(`Khấu trừ ${s.pct}% (VND)`),H("Thực trả (VND)"),H("Đã trả")]];
   R.forEach((r,i)=>{ const k=i+2; pr.push([r.t.name,(GRADES[tPay(r.t).grade]||{}).n||"",r.lessons,Math.round(r.minutes/6)/10,N(r.base),N(r.bonus),N(r.adj),{f:`E${k}+F${k}+G${k}`,v:r.gross,s:2},N(r.ded),{f:`H${k}-I${k}`,v:r.net,s:2},r.paid?r.paidOn:""]); });
@@ -1889,7 +1897,7 @@ $("#panel-reg").addEventListener("click",e=>{ let b=e.target.closest("[data-rgst
   if(b=e.target.closest("[data-regedit]")) return regForm(regRows().find(r=>r.n===+b.dataset.regedit));
   if(e.target.id==="rf-cancel"){ $("#regFormBox").innerHTML=""; return; }
   if(e.target.id==="rf-save") return regSave();
-  if(b=e.target.closest("[data-regstu]")){ S.stuOpen=b.dataset.regstu; S.feeFor=""; show("stu"); setTimeout(()=>{ const p=$("#stuProfile"); if(p){ p.dataset.sid=""; renderProfile(); p.scrollIntoView({block:"start",behavior:"smooth"}); } },60); } });
+  if(b=e.target.closest("[data-regstu]")){ S.stuOpen=b.dataset.regstu; S.noteAll=false; S.feeFor=""; show("stu"); setTimeout(()=>{ const p=$("#stuProfile"); if(p){ p.dataset.sid=""; renderProfile(); p.scrollIntoView({block:"start",behavior:"smooth"}); } },60); } });
 /* add / edit a registration record (reception + CEO) */
 const RF=[["Học viên",[["full","Họ tên đầy đủ *","text"],["tv","Tên gọi / tên trong Tư vấn","text"],["phone","SĐT / Zalo *","tel"],["kid","Kid: tên PH / tuổi bé","text"],["birth","Năm sinh / ngày sinh","text"],["addr","Địa chỉ","text"],["job","Công việc","text"]]],
   ["Nhu cầu",[["need","Nhu cầu học","list"],["goal","Mục đích học","text"],["src","Nguồn","list"]]],
@@ -2005,15 +2013,15 @@ function renderProfile(){ const box=$("#stuProfile"), s=sById(S.stuOpen); if(!s)
       <div class="field"><label for="p-goal">Mục đích học</label><input id="p-goal" value="${esc(s.goal||"")}" placeholder="VD: giao tiếp công việc, du lịch, IELTS…"></div>
       <div class="field sm" style="flex:0 1 auto"><button class="btn ghost" type="button" data-psave="${esc(s.id)}">Lưu thông tin</button></div></div>
     <p class="note" style="margin:0">Ngày sinh, nghề nghiệp và mục đích học được chia sẻ với giáo viên của lớp (không kèm số điện thoại, học phí).</p>
-    <h3>Lớp học</h3>
+    ${profReg(s)}
+    <h3>Lớp học <span class="note" style="font-weight:400">· ${(()=>{ const st=X.T.map(t=>t.st); return `đã đăng ký ${X.T.length} lớp`+[["active","đang học"],["paused","bảo lưu"],["left","đã nghỉ / kết thúc"]].map(([k,l])=>{ const n=st.filter(x=>x===k).length; return n?` · ${n} ${l}`:""; }).join(""); })()}</span></h3>
     ${X.T.length?`<div class="tablewrap"><table><thead><tr><th>Lớp</th><th>Vào lớp</th><th class="n">Đã học / đã đóng</th><th class="n">Còn</th><th>Đóng đến</th><th class="n">Chuyên cần</th><th class="n">Làm BT</th><th></th></tr></thead><tbody>${X.T.map(t=>`<tr>
       <td><b>${esc(t.c.name)}</b> <span class="pill ${STATE[t.st][1]}">${STATE[t.st][0]}</span><div class="note">${esc(t.c.teacher||"")}${t.e.left?` · nghỉ từ ${dm(t.e.left)}`:""}${(t.e.pauses||[]).map(p=>` · bảo lưu ${dm(p.from)}${p.to?"–"+dm(p.to):p.until?" (hạn "+dm(p.until)+")":""}${p.free?" · miễn phí":""}`).join("")}</div></td>
       <td><div class="note" style="margin:0">Vào lớp</div><input type="date" data-efrom="${t.c.id}|${t.e.id}" value="${esc(t.e.from||t.c.start||"")}" aria-label="Ngày vào lớp ${esc(t.c.name)}" title="Ngày học viên bắt đầu học lớp này" style="width:auto;padding:4px 6px;font-size:13px">
         <div class="note" style="margin:4px 0 0">Tính học phí từ</div><input type="date" data-efee="${t.c.id}|${t.e.id}" value="${esc(t.e.feeFrom||"")}" aria-label="Tính học phí từ ngày, lớp ${esc(t.c.name)}" title="Để trống = tính từ ngày vào lớp. Dùng khi nhập lại lịch sử điểm danh và đã có số dư đầu kỳ." style="width:auto;padding:4px 6px;font-size:13px"></td><td class="n mono">${t.hours?`${hrs(t.usedMin)}h / ${t.boughtMin?hrs(t.boughtMin)+"h":"—"}`:`${t.used} / ${t.bought||"—"}`}</td><td class="n mono">${t.bought?(t.hours?`${hrs(t.remMin)}h<div class="note">≈ ${t.rem} buổi ${t.curMin}′</div>`:t.rem):"—"}</td><td>${t.until?dmy(t.until):"—"}</td>
       <td class="n mono">${t.attN?Math.round(100*t.pres/t.attN)+"%":"—"}</td><td class="n mono">${t.attN?Math.round(100*t.hw/t.attN)+"%":"—"}</td>
       <td><span class="actions">${t.st==="active"?`<button class="btn ghost small" type="button" data-pause="${t.c.id}|${t.e.id}">Bảo lưu</button><button class="btn ghost small" type="button" data-move="${t.c.id}|${t.e.id}">Chuyển lớp</button><button class="btn ghost small" type="button" data-leave="${t.c.id}|${t.e.id}">Nghỉ học</button>`:t.st==="paused"?`<button class="btn ghost small" type="button" data-resume="${t.c.id}|${t.e.id}">Học lại</button>`:`<button class="btn ghost small" type="button" data-rejoin="${t.c.id}|${t.e.id}">Học lại</button>`}</span></td></tr>`).join("")}</tbody></table></div>`:`<p class="note" style="margin:0">Chưa ở lớp nào.</p>`}
-    ${(()=>{ const N=X.T.flatMap(t=>S.lessons.filter(l=>l.classId===t.c.id&&l.snote&&l.snote[t.e.id]).map(l=>({d:l.date,c:t.c,who:l.teacher||"",n:l.snote[t.e.id]}))).sort((a,b)=>b.d.localeCompare(a.d));
-      return `<h3>Ghi chú của giáo viên</h3>`+(N.length?`<div class="tablewrap"><table><thead><tr><th>Ngày</th><th>Lớp</th><th>GV</th><th>Ghi chú</th></tr></thead><tbody>${N.slice(0,40).map(x=>`<tr><td style="white-space:nowrap">${dmy(x.d)}</td><td>${esc(x.c.code||x.c.name)}</td><td>${esc(x.who)}</td><td>${esc(x.n)}</td></tr>`).join("")}</tbody></table></div>`:`<p class="note" style="margin:0">Chưa có ghi chú. Giáo viên ghi ở ô dưới tên học viên khi điểm danh.</p>`); })()}
+    ${profAll(s,X)}
     <div id="pAct"></div>
     ${others.length?`<div class="row"><div class="field"><label for="p-addcls">Thêm vào lớp</label><select id="p-addcls">${others.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join("")}</select></div><div class="field sm"><label for="p-addfrom">Từ ngày</label><input type="date" id="p-addfrom" value="${today()}"></div><div class="field sm" style="flex:0 1 auto"><button class="btn ghost" type="button" data-addcls="${esc(s.id)}">Thêm vào lớp</button></div></div>`:""}
     <div class="split"><h3>Học phí</h3>${X.E.some(x=>stuState(x.e)!=="left")?`<button class="btn small" type="button" data-fnew>Thu học phí</button>`:""}</div>
@@ -2025,6 +2033,45 @@ function renderProfile(){ const box=$("#stuProfile"), s=sById(S.stuOpen); if(!s)
         <td><span class="actions">${!f.void&&f.kind!=="transfer"&&f.kind!=="opening"?`${o?`<button class="btn ghost small" type="button" data-fmore="${f.id}">Thu thêm</button>`:""}<button class="btn ghost small" type="button" data-receipt="${f.id}">Phiếu thu</button>${S.role==="ceo"?`<button class="btn danger small" type="button" data-fvoid="${f.id}">Huỷ</button>`:""}`:""}</span></td></tr><tr hidden data-frow="${f.id}"><td colspan="7"></td></tr>`; }).join("")}</tbody></table></div>`:`<p class="note" style="margin:0">Chưa có phiếu thu.</p>`}
     ${dup.length?`<div class="sub-card"><b>Có thể trùng người</b><span class="note">Hồ sơ cùng tên: ${dup.map(o=>`${esc(o.name)} (${esc(enrol(o.id).map(x=>x.c.name).join(", ")||"chưa có lớp")}) <button class="btn ghost small" type="button" data-merge="${esc(o.id)}">Gộp vào hồ sơ này</button>`).join(" ")}</span></div>`:""}`;
   feeSum(); }
+/* registration record(s) of this student (from Hồ sơ đăng ký) */
+function regsOf(s){ const dg=v=>String(v||"").replace(/\D/g,""), ph=[s.phone,s.zalo].map(dg).filter(x=>x.length>=9);
+  return regRows().filter(r=>{ if(r.sid) return r.sid===s.id; const m=regMatch(r); if(m&&m.e&&m.e.sid===s.id) return true; return ph.length&&ph.some(p=>dg(r.phone).includes(p)); }); }
+function profReg(s){ const R=regsOf(s); if(!R.length) return "";
+  const F=[["code","Mã hồ sơ"],["full","Họ tên đầy đủ"],["phone","SĐT / Zalo"],["kid","PH / tuổi bé"],["birth","Năm sinh"],["addr","Địa chỉ"],["job","Công việc"],["need","Nhu cầu học"],["goal","Mục đích học"],["src","Nguồn"],["cls","Lớp (hồ sơ)"],["level","Level"],["mode","Hình thức"],["start","Bắt đầu học"],["dep","Ngày cọc"],["paid","Đóng đủ HP"],["fee","Học phí thực thu"],["st","Trạng thái"],["ncls","Số lớp đã đăng ký"],["prog","Chương trình tham gia"],["act","Hoạt động khác"],["link","Link nhóm lớp"]];
+  return `<h3>Hồ sơ đăng ký</h3>`+R.map(r=>`<div class="sub-card" style="margin:0 0 8px"><dl class="regdl">${F.filter(([k])=>r[k]).map(([k,l])=>`<dt>${l}</dt><dd>${/^https?:/.test(r[k])?`<a href="${esc(r[k])}" target="_blank" rel="noopener">${esc(r[k])}</a>`:esc(r[k])}</dd>`).join("")}</dl></div>`).join(""); }
+/* every note about the student, newest first */
+function noteList(s,X){ const N=[], add=(d,src,where,who,txt)=>{ if(txt&&String(txt).trim()) N.push({d:d||"",src,where:where||"",who:who||"",txt:String(txt).trim()}); };
+  add(s.created||"","Hồ sơ học viên","","",s.note);
+  regsOf(s).forEach(r=>{ add(toISO(r.start)||"","Hồ sơ đăng ký",r.cls||"","",r.note); if(r.prog||r.act) add("","Hồ sơ đăng ký","","",[r.prog?"Chương trình: "+r.prog:"",r.act?"Hoạt động: "+r.act:""].filter(Boolean).join(" · ")); });
+  X.T.forEach(t=>{ const cn=t.c.code||t.c.name;
+    S.lessons.filter(l=>l.classId===t.c.id).forEach(l=>{ if(l.snote&&l.snote[t.e.id]) add(l.date,"GV ghi khi điểm danh",cn,l.teacher,l.snote[t.e.id]);
+      if(l.kind==="stuabs") add(l.date,"Học viên nghỉ",cn,"",[l.absKind==="urgent"?"Đột xuất":"Báo trước",l.waive?"hỗ trợ không trừ buổi":"",l.note].filter(Boolean).join(" · "));
+      if(l.kind==="taught"&&l.late&&l.att&&l.att[t.e.id]) add(l.date,"Vào trễ",cn,l.teacher,`Trễ ${l.late} phút`); });
+    (t.e.pauses||[]).forEach(pz=>add(pz.from,"Bảo lưu / tạm nghỉ",cn,"",[`Từ ${dm(pz.from)}${pEnd(pz)?" đến "+dm(pEnd(pz)):""}`,pz.free?"miễn phí":"",pz.freeWhy,pz.note].filter(Boolean).join(" · ")));
+    if(t.e.left) add(t.e.left,"Nghỉ học",cn,"",`Nghỉ lớp từ ${dm(t.e.left)}${t.e.leftWhy?" · "+t.e.leftWhy:""}`); });
+  S.fees.filter(f=>f.sid===s.id&&f.note).forEach(f=>add(f.date,"Học phí",(cById(f.classId)||{}).code||"","",f.note));
+  return N.sort((a,b)=>b.d.localeCompare(a.d)); }
+function profAll(s,X){ const N=noteList(s,X), lim=S.noteAll?N.length:30;
+  return `<h3>Tất cả ghi chú về học viên <span class="note" style="font-weight:400">· ${N.length} mục</span></h3>`+(N.length?`<div class="tablewrap"><table><thead><tr><th>Ngày</th><th>Loại</th><th>Lớp</th><th>Người ghi</th><th>Nội dung</th></tr></thead><tbody>${N.slice(0,lim).map(x=>`<tr><td style="white-space:nowrap">${x.d?dmy(x.d):"—"}</td><td><span class="pill p">${esc(x.src)}</span></td><td>${esc(x.where)}</td><td>${esc(x.who)}</td><td>${esc(x.txt)}</td></tr>`).join("")}</tbody></table></div>${N.length>lim?`<button class="btn ghost small" type="button" data-noteall>Xem tất cả ${N.length} ghi chú</button>`:""}`:`<p class="note" style="margin:0">Chưa có ghi chú. Giáo viên ghi ở ô dưới tên học viên khi điểm danh; lễ tân ghi ở ô Ghi chú phía trên.</p>`); }
+/* full student export (Excel) – backup readable without the app */
+async function exportStudents(){ if(!S.dl) return toast("Không tải được file ở chế độ xem này"); const H=v=>({v,s:1}), N=v=>({v:+v||0,s:2}), d2=v=>v?dmy(v):"";
+  const sh=[];
+  const R=regRows().slice().sort((a,b)=>a.n-b.n), RF2=[["n","STT"],["code","Mã HV"],["tv","Tên trong Tư vấn"],["full","Họ tên đầy đủ"],["phone","SĐT / Zalo"],["kid","Kid: PH / tuổi bé"],["birth","Năm sinh"],["need","Nhu cầu học"],["src","Nguồn"],["addr","Địa chỉ"],["job","Công việc"],["goal","Mục đích học"],["cls","Lớp hiện tại"],["level","Level"],["mode","Online / Trực tiếp"],["start","Ngày bắt đầu học"],["dep","Ngày cọc"],["paid","Ngày đóng đủ HP"],["fee","Học phí thực thu"],["st","Trạng thái"],["note","Ghi chú"],["link","Link nhóm lớp"],["ncls","Số lớp đã đăng ký"],["prog","Chương trình tham gia"],["act","Hoạt động khác"]];
+  if(S.role==="ceo"||S.role==="reception") sh.push(["Ho so dang ky",sheet([RF2.map(([,l])=>H(l))].concat(R.map(r=>RF2.map(([k])=>r[k]==null?"":r[k]))),RF2.map(([k])=>k==="note"||k==="addr"||k==="link"?36:k==="n"?6:16))]);
+  const st={active:"Đang học",paused:"Bảo lưu",left:"Đã nghỉ / kết thúc"}, prof=[[H("Mã HV"),H("Tên"),H("Họ tên đầy đủ"),H("SĐT"),H("Phụ huynh"),H("SĐT / Zalo PH"),H("Ngày sinh"),H("Nghề nghiệp"),H("Mục đích học"),H("Số lớp đã học"),H("Đang học"),H("Các lớp"),H("Còn nợ (VND)"),H("Ghi chú"),H("Mã hồ sơ đăng ký")]];
+  const enr=[[H("Mã HV"),H("Tên"),H("Lớp"),H("Giáo viên"),H("Loại lớp"),H("Vào lớp"),H("Trạng thái"),H("Nghỉ từ"),H("Bảo lưu"),H("Đã đóng (buổi/giờ)"),H("Đã học"),H("Còn lại"),H("Đóng đến"),H("Còn nợ (VND)")]];
+  S.students.slice().sort((a,b)=>String(a.code).localeCompare(String(b.code))).forEach(s=>{ const E=enrol(s.id), owe=E.reduce((a,x)=>a+tuition(x.c,x.e).owe,0);
+    prof.push([s.code||"",s.name||"",s.full||"",s.phone||"",s.parent||"",s.zalo||"",s.birth?dmy(s.birth):"",s.job||"",s.goal||"",E.length,E.filter(x=>stuState(x.e)==="active").length,E.map(x=>(x.c.code||x.c.name)+" ("+st[stuState(x.e)]+")").join("; "),N(owe),s.note||"",regsOf(s).map(r=>r.code).join(", ")]);
+    E.forEach(({c,e})=>{ const t=tuition(c,e), h=t.hours; enr.push([s.code||"",s.name||"",c.code||c.name,c.teacher||"",(LV[c.level]||{}).n||"",d2(e.from||c.start),st[stuState(e)],d2(e.left),(e.pauses||[]).map(p=>dm(p.from)+(pEnd(p)?"–"+dm(pEnd(p)):"")).join("; "),h?hrs(t.boughtMin)+"h":t.bought,h?hrs(t.usedMin)+"h":t.used,h?hrs(t.remMin)+"h":t.rem,d2(t.until),N(t.owe)]); }); });
+  sh.push(["Hoc vien",sheet(prof,[10,16,24,14,18,16,12,18,24,10,10,40,14,40,14])],["Lop da hoc",sheet(enr,[10,16,28,14,22,12,16,12,18,14,10,10,12,14])]);
+  const fees=[[H("Ngày"),H("Mã HV"),H("Tên"),H("Lớp"),H("Loại"),H("Buổi / giờ"),H("Phải đóng (VND)"),H("Đã đóng (VND)"),H("Còn nợ (VND)"),H("Các lần đóng"),H("Ghi chú")]], K={pay:"Học phí",opening:"Số dư đầu kỳ",transfer:"Chuyển lớp",pausefee:"Phí bảo lưu"};
+  S.fees.filter(f=>!f.void).slice().sort((a,b)=>(a.date||"").localeCompare(b.date||"")).forEach(f=>{ const s=sById(f.sid)||{}, c=cById(f.classId)||{}; fees.push([d2(f.date),s.code||"",s.name||"",c.code||c.name||"",K[f.kind]||"Học phí",f.mins!=null?hrs(f.mins)+"h":f.lessons||"",N(f.kind==="opening"||f.kind==="transfer"?0:feeDue(f)),N(feePaid(f)),N(feeOwe(f)),(f.payments||[]).map(p=>dmy(p.date)+": "+fmt(p.amount)+" "+(p.method||"")).join("; "),f.note||""]); });
+  sh.push(["Hoc phi",sheet(fees,[12,10,16,26,14,10,16,16,14,40,30])]);
+  const notes=[[H("Mã HV"),H("Tên"),H("Ngày"),H("Loại"),H("Lớp"),H("Người ghi"),H("Nội dung")]];
+  S.students.slice().sort((a,b)=>String(a.code).localeCompare(String(b.code))).forEach(s=>noteList(s,stuSummary(s)).forEach(x=>notes.push([s.code||"",s.name||"",x.d?dmy(x.d):"",x.src,x.where,x.who,x.txt])));
+  sh.push(["Ghi chu",sheet(notes,[10,16,12,22,22,14,70])]);
+  try{ await S.dl.save({filename:`TEL-hoc-vien-${today()}.xlsx`,data:xlsxBlob(sh)}); toast("Đã tải file thông tin học viên"); }catch(err){ if(!err||err.code!=="declined") toast("Không tải được file"); } }
+document.addEventListener("click",e=>{ if(e.target.closest("[data-stuxlsx]")) exportStudents(); });
 async function setClassStudents(c,fn){ const doc=strip(c); doc.students=fn((c.students||[]).map(e=>Object.assign({},e))); doc.at=Date.now(); await S.db.doc(cPath(c)).set(doc); }
 async function migrateStudents(){ if(!S.db) return; let n=0;
   try{ for(const c of S.classes){ const miss=(c.students||[]).filter(e=>!e.sid); if(!miss.length) continue;
@@ -2141,11 +2188,12 @@ $("#panel-stu").addEventListener("change",async e=>{ const f=e.target.dataset&&e
   if(e.target.id==="pa-date"&&$("#pa-until")) $("#pa-until").value=addDays(e.target.value,30);
   if(e.target.id==="pa-free"){ $("#pa-freeWhy").hidden=!e.target.checked; $("#pa-paid").closest("label").hidden=e.target.checked; } });
 $("#panel-stu").addEventListener("click",async e=>{ const q=a=>e.target.closest(`[${a}]`); let b;
+  if(q("data-noteall")){ S.noteAll=true; $("#stuProfile").dataset.sid=""; return renderProfile(); }
   if(e.target.id==="stuMig") return migrateStudents();
   if(b=q("data-dchk")){ openDup(b.dataset.dchk); return; }
   if(b=q("data-zalo")){ const x=$(`[data-zbox="${b.dataset.zalo}"]`); x.hidden=!x.hidden; return; }
   if(b=q("data-zcopy")){ const ta=$(`[data-ztext="${b.dataset.zcopy}"]`); try{ await navigator.clipboard.writeText(ta.value); toast("Đã chép. Dán vào Zalo phụ huynh"); }catch(err){ ta.select(); toast("Bấm Ctrl+C để chép"); } return; }
-  if(b=q("data-sopen")){ S.stuOpen=b.dataset.sopen; S.feeFor=b.dataset.sfee||""; $("#stuProfile").dataset.sid=""; renderProfile(); $("#stuProfile").scrollIntoView({block:"start",behavior:"smooth"}); return; }
+  if(b=q("data-sopen")){ S.stuOpen=b.dataset.sopen; S.noteAll=false; S.feeFor=b.dataset.sfee||""; $("#stuProfile").dataset.sid=""; renderProfile(); $("#stuProfile").scrollIntoView({block:"start",behavior:"smooth"}); return; }
   if(q("data-sclose")){ S.stuOpen=""; S.feeFor=""; renderProfile(); return; }
   if(b=q("data-psave")){ const s=sById(b.dataset.psave); if(!s) return; const name=$("#p-name").value.trim()||s.name;
     try{ await S.db.doc("students/"+s.id).set(Object.assign(strip(s),{name,phone:$("#p-phone").value.trim(),birth:$("#p-birth").value,parent:$("#p-parent").value.trim(),zalo:$("#p-zalo").value.trim(),note:$("#p-note").value.trim(),job:$("#p-job").value.trim(),goal:$("#p-goal").value.trim(),at:Date.now()}));
