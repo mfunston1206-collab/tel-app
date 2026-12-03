@@ -111,6 +111,7 @@ tr.grp td{background:var(--bg)}
 tr.tgh td{background:var(--navy);color:#fff;font-size:14.5px;padding:9px 12px;border-top:8px solid var(--surface)} tr.tgh .cnt{font-weight:500;opacity:.85}
 .tchips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px} .tchips a{text-decoration:none;cursor:pointer}
 details.offcls{margin-top:14px} details.offcls summary{cursor:pointer;font-weight:700;padding:8px 0;color:var(--muted)}
+.regform fieldset{border:1px solid var(--line);border-radius:12px;padding:10px 12px 4px;margin:0 0 10px} .regform legend{font-weight:700;padding:0 6px} .regform .row{margin:0}
 .regchips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 12px} .regchips button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer} .regchips button[aria-pressed="true"]{background:var(--navy,#1f3a6d);color:#fff;border-color:transparent} .regchips b{margin-left:4px}
 .regtbl td{vertical-align:top} .regtbl tr.rdet td{background:var(--bg)} .regdl{display:grid;grid-template-columns:minmax(120px,max-content) 1fr;gap:4px 14px;font-size:13px;margin:0} .regdl dt{color:var(--muted)} .regdl dd{margin:0;overflow-wrap:anywhere} .regtbl .ph{white-space:nowrap} .regtbl .dupc{color:var(--a);font-size:12px}
 .feestats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:10px;margin:4px 0 12px} .feestats .st{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg)} .feestats .st b{display:block;font-size:20px} .feestats .st span{font-size:12px;color:var(--muted)}
@@ -406,8 +407,9 @@ details summary{cursor:pointer;font-weight:600}
   <!-- HỒ SƠ ĐĂNG KÝ (từ Google Sheet Checklist lễ tân) -->
   <section class="panel" id="panel-reg" hidden>
     <div class="card">
-      <h2>Hồ sơ học viên đã đăng ký</h2>
+      <div class="split"><h2>Hồ sơ học viên đã đăng ký</h2><button class="btn small" type="button" id="regAddBtn">+ Thêm hồ sơ học viên</button></div>
       <p class="note" style="margin:0" id="regMeta"></p>
+      <div id="regFormBox"></div>
       <div id="regStats" class="regchips" role="group" aria-label="Lọc theo trạng thái"></div>
       <div class="row">
         <div class="field" style="flex:2 1 240px"><label for="rg-q">Tìm</label><input id="rg-q" type="search" placeholder="Tên, mã GT/K, SĐT, mã lớp…" autocomplete="off"></div>
@@ -1851,8 +1853,8 @@ function feeHist(x){ const K={pay:"Đóng học phí",opening:"Số dư đầu k
 $("#feeList").addEventListener("click",e=>{ const b=e.target.closest("[data-fhist]"); if(!b) return; S.feeOpen=S.feeOpen===b.dataset.fhist?null:b.dataset.fhist; renderFee(); });
 /* ---------- Hồ sơ đăng ký (danh sách HV đã chốt, chép từ Google Sheet "Checklist lễ tân") ---------- */
 const REG_ST=["Đang học","Chờ lớp","Bảo lưu","Nghỉ / Off"];
-function regRows(){ return (S.regDocs||[]).flatMap(d=>d.rows||[]).sort((a,b)=>b.n-a.n); } // newest registrations first
-function regMatch(r){ const tok=fold((r.cls||"").split(/[\s,;]+/)[0]); if(!tok) return null; const C=S.classes.filter(c=>!c.coverOnly&&fold(c.code||"").split(" ")[0]===tok); if(!C.length) return null;
+function regRows(){ return (S.regDocs||[]).flatMap(d=>(d.rows||[]).map(r=>Object.assign({},r,{_doc:d.id}))).sort((a,b)=>b.n-a.n); } // newest registrations first
+function regMatch(r){ if(r.sid){ const s=sById(r.sid); for(const c of S.classes) for(const e of (c.students||[])) if(e.sid===r.sid) return {c,e,s}; if(s) return {e:{sid:r.sid,code:s.code},s,c:{code:"chưa xếp lớp"}}; } const tok=fold((r.cls||"").split(/[\s,;]+/)[0]); if(!tok) return null; const C=S.classes.filter(c=>!c.coverOnly&&fold(c.code||"").split(" ")[0]===tok); if(!C.length) return null;
   const cand=[r.tv,r.full,(r.phone||"").replace(/[0-9\/+.\s-]{6,}/g," ")].map(fold).filter(Boolean);
   for(const c of C) for(const e of (c.students||[])){ const n=fold(e.name); if(!n) continue; if(cand.some(x=>x===n||x.endsWith(" "+n)||n.endsWith(" "+x))) return {c,e,s:e.sid&&sById(e.sid)}; }
   return {c:C[0]}; }
@@ -1876,14 +1878,68 @@ function renderReg(){ if(!(S.role==="ceo"||S.role==="reception")) return; const 
         <td>${esc(r.cls||"—")}${r.level?`<div class="note">${esc(r.level)}${r.mode?" · "+esc(r.mode):""}</div>`:""}</td>
         <td>${r.st?`<span class="pill ${stPill(r.st)}">${esc(r.st)}</span>`:'<span class="note">—</span>'}</td>
         <td>${m&&m.e&&m.e.sid?`<button class="btn ghost small" type="button" data-regstu="${esc(m.e.sid)}">${esc((m.s&&m.s.code)||m.e.code||"Mở hồ sơ")}</button><div class="note">${esc(m.c.code||m.c.name)}</div>`:m&&m.c?`<span class="note">Lớp ${esc((m.c.code||"").split(" ")[0])} có trong app, chưa khớp tên</span>`:'<span class="note">—</span>'}</td>
-        <td><button class="btn ghost small" type="button" data-regdet="${r.n}" aria-expanded="${open}">${open?"Thu gọn":"Chi tiết"}</button></td></tr>`+
+        <td style="white-space:nowrap"><button class="btn ghost small" type="button" data-regdet="${r.n}" aria-expanded="${open}">${open?"Thu gọn":"Chi tiết"}</button> <button class="btn ghost small" type="button" data-regedit="${r.n}">Sửa</button></td></tr>`+
         (open?`<tr class="rdet"><td colspan="7"><dl class="regdl">${F.filter(([k])=>r[k]).map(([k,l])=>`<dt>${l}</dt><dd>${/^https?:/.test(r[k])?`<a href="${esc(r[k])}" target="_blank" rel="noopener">${esc(r[k])}</a>`:esc(r[k])}</dd>`).join("")}</dl></td></tr>`:""); }).join("")+`</tbody></table></div>`+
     (R.length>lim?`<div class="actions" style="margin-top:10px"><button class="btn ghost" type="button" data-regmore>Xem thêm ${Math.min(60,R.length-lim)} hồ sơ</button></div>`:""); }
 ["rg-st","rg-src","rg-need"].forEach(id=>$("#"+id).addEventListener("change",()=>{ S.regLim=60; renderReg(); })); $("#rg-q").addEventListener("input",()=>{ S.regLim=60; renderReg(); });
 $("#panel-reg").addEventListener("click",e=>{ let b=e.target.closest("[data-rgst]"); if(b){ $("#rg-st").value=b.dataset.rgst; S.regLim=60; return renderReg(); }
   if(b=e.target.closest("[data-regdet]")){ const n=+b.dataset.regdet; S.regOpen=S.regOpen===n?null:n; return renderReg(); }
   if(e.target.closest("[data-regmore]")){ S.regLim=(S.regLim||60)+60; return renderReg(); }
+  if(e.target.id==="regAddBtn") return regForm(null);
+  if(b=e.target.closest("[data-regedit]")) return regForm(regRows().find(r=>r.n===+b.dataset.regedit));
+  if(e.target.id==="rf-cancel"){ $("#regFormBox").innerHTML=""; return; }
+  if(e.target.id==="rf-save") return regSave();
   if(b=e.target.closest("[data-regstu]")){ S.stuOpen=b.dataset.regstu; S.feeFor=""; show("stu"); setTimeout(()=>{ const p=$("#stuProfile"); if(p){ p.dataset.sid=""; renderProfile(); p.scrollIntoView({block:"start",behavior:"smooth"}); } },60); } });
+/* add / edit a registration record (reception + CEO) */
+const RF=[["Học viên",[["full","Họ tên đầy đủ *","text"],["tv","Tên gọi / tên trong Tư vấn","text"],["phone","SĐT / Zalo *","tel"],["kid","Kid: tên PH / tuổi bé","text"],["birth","Năm sinh / ngày sinh","text"],["addr","Địa chỉ","text"],["job","Công việc","text"]]],
+  ["Nhu cầu",[["need","Nhu cầu học","list"],["goal","Mục đích học","text"],["src","Nguồn","list"]]],
+  ["Lớp & học phí",[["cls","Lớp hiện tại","cls"],["level","Level","text"],["mode","Online / Trực tiếp","mode"],["start","Ngày bắt đầu học","date"],["dep","Ngày cọc","date"],["paid","Ngày đóng đủ HP","date"],["fee","Học phí thực thu","text"],["st","Trạng thái","st"],["prog","Chương trình tham gia","text"],["act","Hoạt động khác","text"],["link","Link nhóm lớp","text"],["note","Ghi chú","area"]]]];
+const toISO=v=>{ const m=String(v||"").match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/); return m?`${m[3]}-${m[2].padStart(2,"0")}-${m[1].padStart(2,"0")}`:/^\d{4}-\d{2}-\d{2}$/.test(v||"")?v:""; };
+const fromISO=v=>{ const m=String(v||"").match(/^(\d{4})-(\d{2})-(\d{2})$/); return m?`${m[3]}/${m[2]}/${m[1]}`:v||""; };
+function regNextCode(kid){ const pre=kid?"K":"GT", n=Math.max(0,...regRows().map(r=>+(String(r.code||"").match(new RegExp("^"+pre+"(\\d+)$"))||[0,0])[1])); return pre+(n+1); }
+function regForm(r){ const box=$("#regFormBox"), all=regRows(), edit=!!r, x=r||{}, uniq=k=>[...new Set(all.map(z=>z[k]).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+  S.regEdit=edit?{n:x.n,doc:x._doc}:null; S.regDupOk=false;
+  const CL=S.classes.filter(c=>!c.coverOnly&&c.active!==false).sort((a,b)=>(a.code||a.name).localeCompare(b.code||b.name));
+  const inp=([k,l,t])=>{ const v=x[k]||"", id="rf-"+k;
+    if(t==="list") return `<div class="field"><label for="${id}">${l}</label><input id="${id}" list="${id}-l" value="${esc(v)}"><datalist id="${id}-l">${uniq(k).map(o=>`<option value="${esc(o)}">`).join("")}</datalist></div>`;
+    if(t==="cls") return `<div class="field"><label for="${id}">${l}</label><input id="${id}" list="${id}-l" value="${esc(v)}" placeholder="Mã lớp, VD 24HaEE1L2"><datalist id="${id}-l">${CL.map(c=>`<option value="${esc((c.code||c.name).split(" ")[0])}">${esc(c.name)}</option>`).join("")}</datalist></div>`;
+    if(t==="mode") return `<div class="field sm"><label for="${id}">${l}</label><select id="${id}">${["","Trực tiếp","Online"].map(o=>`<option${o===v?" selected":""}>${o}</option>`).join("")}</select></div>`;
+    if(t==="st") return `<div class="field sm"><label for="${id}">${l}</label><select id="${id}">${["",...REG_ST].map(o=>`<option${o===v?" selected":""}>${o}</option>`).join("")}</select></div>`;
+    if(t==="date") return `<div class="field sm"><label for="${id}">${l}</label><input type="date" id="${id}" value="${toISO(v)}"></div>`;
+    if(t==="area") return `<div class="field" style="flex-basis:100%"><label for="${id}">${l}</label><textarea id="${id}" rows="2">${esc(v)}</textarea></div>`;
+    return `<div class="field"><label for="${id}">${l}</label><input id="${id}" type="${t==="tel"?"tel":"text"}" value="${esc(v)}"></div>`; };
+  box.innerHTML=`<div class="sub-card regform" style="margin-top:10px"><h3 style="margin:0 0 8px">${edit?`Sửa hồ sơ ${esc(x.code||"")}`:"Thêm hồ sơ học viên"}</h3>
+    <div class="row"><div class="field sm"><label for="rf-code">Mã HV</label><input id="rf-code" value="${esc(x.code||regNextCode(false))}"></div>
+      ${edit?"":`<div class="field sm" style="flex:0 1 auto;align-self:end"><label class="chk"><input type="checkbox" id="rf-kidchk"> Học viên kid (mã K)</label></div>`}</div>
+    ${RF.map(([g,F])=>`<fieldset><legend>${g}</legend><div class="row">${F.map(inp).join("")}</div></fieldset>`).join("")}
+    ${x.sid?"":`<fieldset><legend>Trong app</legend><div class="row"><div class="field"><label class="chk"><input type="checkbox" id="rf-app"> Thêm luôn vào lớp trong app (tạo hồ sơ học viên, tính học phí và điểm danh)</label></div>
+      <div class="field"><label for="rf-appcls">Lớp trong app</label><select id="rf-appcls"><option value="">— Chọn lớp —</option>${CL.map(c=>`<option value="${c.id}">${esc(c.code||c.name)}</option>`).join("")}</select></div>
+      <div class="field sm"><label for="rf-appfrom">Học từ ngày</label><input type="date" id="rf-appfrom" value="${toISO(x.start)||today()}"></div></div></fieldset>`}
+    <p class="note" id="rf-warn" style="margin:0 0 8px;color:var(--a)"></p>
+    <div class="actions"><button class="btn" type="button" id="rf-save">${edit?"Lưu thay đổi":"Lưu hồ sơ"}</button><button class="btn ghost" type="button" id="rf-cancel">Huỷ</button></div></div>`;
+  const kc=$("#rf-kidchk"); if(kc) kc.addEventListener("change",()=>{ $("#rf-code").value=regNextCode(kc.checked); });
+  const rc=$("#rf-cls"); if(rc&&$("#rf-appcls")) rc.addEventListener("change",()=>{ const t=fold(rc.value.split(" ")[0]), c=CL.find(c=>fold((c.code||"").split(" ")[0])===t); if(c){ $("#rf-appcls").value=c.id; $("#rf-app").checked=true; } });
+  box.scrollIntoView({block:"start",behavior:"smooth"}); $("#rf-full").focus(); }
+async function regSave(){ if(!S.db) return; const all=regRows(), E=S.regEdit, r={};
+  RF.forEach(([g,F])=>F.forEach(([k,l,t])=>{ const el=$("#rf-"+k); let v=(el.value||"").trim(); if(t==="date") v=fromISO(v); if(v) r[k]=v; }));
+  r.code=$("#rf-code").value.trim(); const w=$("#rf-warn");
+  if(!r.full&&!r.tv){ w.textContent="Nhập họ tên học viên."; return $("#rf-full").focus(); }
+  if(!r.phone){ w.textContent="Nhập SĐT / Zalo để lễ tân liên hệ được."; return $("#rf-phone").focus(); }
+  const digits=v=>String(v||"").replace(/\D/g,""), others=all.filter(z=>!E||z.n!==E.n);
+  const dupP=digits(r.phone).length>=9&&others.find(z=>digits(z.phone).includes(digits(r.phone))), dupC=r.code&&others.find(z=>z.code===r.code);
+  if(dupC){ w.textContent=`Mã ${r.code} đã có (${dupC.full||dupC.tv}). Đổi mã khác.`; return $("#rf-code").focus(); }
+  if(dupP&&!S.regDupOk){ S.regDupOk=true; w.textContent=`SĐT này đã có trong hồ sơ ${dupP.code||""} – ${dupP.full||dupP.tv} (${dupP.cls||"chưa có lớp"}). Nếu đúng là học viên khác (VD anh chị em), bấm Lưu lần nữa.`; return; }
+  try{ const old=E?all.find(z=>z.n===E.n):null; if(old&&old.sid) r.sid=old.sid;
+    const ac=$("#rf-app")&&$("#rf-app").checked?cById($("#rf-appcls").value):null;
+    if($("#rf-app")&&$("#rf-app").checked&&!ac){ w.textContent="Chọn lớp trong app, hoặc bỏ tick “Thêm luôn vào lớp”."; return; }
+    if(ac){ const name=r.tv||r.full.split(" ").slice(-2).join(" "), sid="s"+uid(), code=nextCode();
+      await S.db.doc("students/"+sid).set({code,name,full:r.full||"",phone:r.phone||"",parent:r.kid||"",zalo:/^https?:/.test(r.link||"")?r.link:"",birth:r.birth||"",job:r.job||"",goal:r.goal||"",note:[r.note,r.code?"Mã hồ sơ: "+r.code:""].filter(Boolean).join(" · "),created:today(),at:Date.now(),by:S.uid||""});
+      await setClassStudents(ac,L=>L.concat([{id:uid(),name,sid,code,from:$("#rf-appfrom").value||today()}])); r.sid=sid; if(!r.cls) r.cls=(ac.code||ac.name).split(" ")[0]; if(!r.st) r.st="Đang học"; }
+    r.by=S.uid||""; r.at=Date.now();
+    if(E){ const d=(S.regDocs||[]).find(d=>d.id===E.doc); if(!d) throw new Error("doc"); r.n=E.n; const rows=(d.rows||[]).map(z=>z.n===E.n?r:z); await S.db.doc("students/"+d.id).set(Object.assign({},d,{id:undefined,rows,at:Date.now()})); }
+    else { r.n=Math.max(0,...all.map(z=>+z.n||0))+1; r.created=today(); await S.db.doc("students/_reg_x"+uid()).set({rows:[r],at:Date.now()}); }
+    $("#regFormBox").innerHTML=""; S.regEdit=null; $("#rg-q").value=""; $("#rg-st").value=""; toast(E?"Đã lưu thay đổi":`Đã thêm hồ sơ ${r.code||""}${ac?" và xếp vào lớp "+(ac.code||ac.name):""}`); renderReg(); }
+  catch(err){ w.textContent="Không lưu được, thử lại."; } }
 function renderStu(){ if(!staff()) return; SCM=new WeakMap();
   const miss=S.classes.reduce((a,c)=>a+(c.students||[]).filter(e=>!e.sid).length,0);
   const DG=dupGroups();
