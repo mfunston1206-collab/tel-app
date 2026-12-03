@@ -1640,6 +1640,8 @@ $("#setForm").addEventListener("submit",async e=>{ e.preventDefault(); const doc
 S.students=[]; S.fees=[]; S.stuOpen=""; S.feeFor="";
 const METHODS=["Tiền mặt","Chuyển khoản","Quẹt thẻ"];
 const pEnd=p=>p.to||p.until||""; // a reserve with a deadline ends on its own (group classes continue from that day)
+// feeFrom: lessons before it are history only (not charged); used when importing past attendance with an opening balance
+const feeOn=(e,date)=>stuActive(e,date)&&(!e.feeFrom||e.feeFrom<=date);
 const stuActive=(e,date)=>(!e.from||e.from<=date)&&(!e.left||date<e.left)&&!(e.pauses||[]).some(p=>p.from<=date&&(!pEnd(p)||date<pEnd(p)));
 const stuOn=(c,date)=>(c.students||[]).filter(e=>stuActive(e,date));
 // editor list: also students already recorded in that lesson (history imported before their start date)
@@ -1672,7 +1674,7 @@ const feeMins=(f,c)=>f.mins!=null?+f.mins:(+f.lessons||0)*(+f.lmin||feeMinOf(c))
 const remTxt=t=>t.hours?`${hrs(t.remMin)} giờ (≈ ${t.rem} buổi ${t.curMin}′)`:`${t.rem} buổi`;
 let SCM=new WeakMap();
 function scOf(c,extra){ let m=SCM.get(c); if(!m){ m={}; SCM.set(c,m); } const k=extra||0; if(!m[k]) m[k]=extra?schedule(Object.assign({},c,{total:(+c.total||24)+extra})):schedule(c); return m[k]; }
-function tuition(c,e){ const sc=scOf(c), doneR=sc.rows.filter(r=>(r.status==="done"||r.status==="extra")&&stuActive(e,r.date));
+function tuition(c,e){ const sc=scOf(c), doneR=sc.rows.filter(r=>(r.status==="done"||r.status==="extra")&&feeOn(e,r.date));
   const F=feesOf(e.sid,c.id), owe=F.reduce((a,f)=>a+feeOwe(f),0), hours=byHours(c), curMin=+c.minutes||90;
   let used=doneR.length, bought=F.reduce((a,f)=>a+(+f.lessons||0),0), rem=bought-used, usedMin=0, boughtMin=0, remMin=0;
   if(hours){ usedMin=doneR.reduce((a,r)=>a+(r.lesson&&r.lesson.kind==="taught"?(+r.lesson.duration||curMin):curMin),0); boughtMin=F.reduce((a,f)=>a+feeMins(f,c),0); remMin=boughtMin-usedMin;
@@ -1873,7 +1875,8 @@ function renderProfile(){ const box=$("#stuProfile"), s=sById(S.stuOpen); if(!s)
     <h3>Lớp học</h3>
     ${X.T.length?`<div class="tablewrap"><table><thead><tr><th>Lớp</th><th>Vào lớp</th><th class="n">Đã học / đã đóng</th><th class="n">Còn</th><th>Đóng đến</th><th class="n">Chuyên cần</th><th class="n">Làm BT</th><th></th></tr></thead><tbody>${X.T.map(t=>`<tr>
       <td><b>${esc(t.c.name)}</b> <span class="pill ${STATE[t.st][1]}">${STATE[t.st][0]}</span><div class="note">${esc(t.c.teacher||"")}${t.e.left?` · nghỉ từ ${dm(t.e.left)}`:""}${(t.e.pauses||[]).map(p=>` · bảo lưu ${dm(p.from)}${p.to?"–"+dm(p.to):p.until?" (hạn "+dm(p.until)+")":""}${p.free?" · miễn phí":""}`).join("")}</div></td>
-      <td><input type="date" data-efrom="${t.c.id}|${t.e.id}" value="${esc(t.e.from||t.c.start||"")}" aria-label="Ngày vào lớp ${esc(t.c.name)}" title="Ngày học viên bắt đầu học lớp này" style="width:auto;padding:4px 6px;font-size:13px"></td><td class="n mono">${t.hours?`${hrs(t.usedMin)}h / ${t.boughtMin?hrs(t.boughtMin)+"h":"—"}`:`${t.used} / ${t.bought||"—"}`}</td><td class="n mono">${t.bought?(t.hours?`${hrs(t.remMin)}h<div class="note">≈ ${t.rem} buổi ${t.curMin}′</div>`:t.rem):"—"}</td><td>${t.until?dmy(t.until):"—"}</td>
+      <td><div class="note" style="margin:0">Vào lớp</div><input type="date" data-efrom="${t.c.id}|${t.e.id}" value="${esc(t.e.from||t.c.start||"")}" aria-label="Ngày vào lớp ${esc(t.c.name)}" title="Ngày học viên bắt đầu học lớp này" style="width:auto;padding:4px 6px;font-size:13px">
+        <div class="note" style="margin:4px 0 0">Tính học phí từ</div><input type="date" data-efee="${t.c.id}|${t.e.id}" value="${esc(t.e.feeFrom||"")}" aria-label="Tính học phí từ ngày, lớp ${esc(t.c.name)}" title="Để trống = tính từ ngày vào lớp. Dùng khi nhập lại lịch sử điểm danh và đã có số dư đầu kỳ." style="width:auto;padding:4px 6px;font-size:13px"></td><td class="n mono">${t.hours?`${hrs(t.usedMin)}h / ${t.boughtMin?hrs(t.boughtMin)+"h":"—"}`:`${t.used} / ${t.bought||"—"}`}</td><td class="n mono">${t.bought?(t.hours?`${hrs(t.remMin)}h<div class="note">≈ ${t.rem} buổi ${t.curMin}′</div>`:t.rem):"—"}</td><td>${t.until?dmy(t.until):"—"}</td>
       <td class="n mono">${t.attN?Math.round(100*t.pres/t.attN)+"%":"—"}</td><td class="n mono">${t.attN?Math.round(100*t.hw/t.attN)+"%":"—"}</td>
       <td><span class="actions">${t.st==="active"?`<button class="btn ghost small" type="button" data-pause="${t.c.id}|${t.e.id}">Bảo lưu</button><button class="btn ghost small" type="button" data-move="${t.c.id}|${t.e.id}">Chuyển lớp</button><button class="btn ghost small" type="button" data-leave="${t.c.id}|${t.e.id}">Nghỉ học</button>`:t.st==="paused"?`<button class="btn ghost small" type="button" data-resume="${t.c.id}|${t.e.id}">Học lại</button>`:`<button class="btn ghost small" type="button" data-rejoin="${t.c.id}|${t.e.id}">Học lại</button>`}</span></td></tr>`).join("")}</tbody></table></div>`:`<p class="note" style="margin:0">Chưa ở lớp nào.</p>`}
     ${(()=>{ const N=X.T.flatMap(t=>S.lessons.filter(l=>l.classId===t.c.id&&l.snote&&l.snote[t.e.id]).map(l=>({d:l.date,c:t.c,who:l.teacher||"",n:l.snote[t.e.id]}))).sort((a,b)=>b.d.localeCompare(a.d));
@@ -1997,6 +2000,9 @@ $("#panel-stu").addEventListener("input",e=>{ if(e.target.closest("#feeForm")) f
 $("#panel-stu").addEventListener("change",async e=>{ const f=e.target.dataset&&e.target.dataset.efrom;
   if(f){ const [cid,eid]=f.split("|"), c=cById(cid), v=e.target.value; if(!c||!v||!S.db) return; if(c.start&&v<c.start) toast("Lưu ý: ngày này trước ngày khai giảng");
     try{ await setClassStudents(c,L=>L.map(x=>x.id===eid?Object.assign(x,{from:v}):x)); toast("Đã đổi ngày vào lớp: "+dmy(v)); }catch(err){ toast("Không lưu được"); } return; }
+  const ff=e.target.dataset&&e.target.dataset.efee;
+  if(ff){ const [cid,eid]=ff.split("|"), c=cById(cid), v=e.target.value; if(!c||!S.db) return;
+    try{ await setClassStudents(c,L=>L.map(x=>{ if(x.id!==eid) return x; const y=Object.assign({},x); if(v) y.feeFrom=v; else delete y.feeFrom; return y; })); toast(v?"Học phí tính từ "+dmy(v)+" (các buổi trước chỉ là lịch sử)":"Học phí tính từ ngày vào lớp"); }catch(err){ toast("Không lưu được"); } return; }
   if(e.target.id==="f-class"){ const s=sById(S.stuOpen); S.feeFor=e.target.value; $("#feeBox").innerHTML=feeForm(s,S.feeFor); packFill(); feeSum(); }
   if(e.target.id==="f-pack") packFill();
   if(e.target.id==="pa-date"&&$("#pa-until")) $("#pa-until").value=addDays(e.target.value,30);
@@ -2324,7 +2330,7 @@ const timer=setTimeout(()=>{ if(!S.db){ $("#status").textContent="Ngoại tuyế
     decideRole(); render(); },()=>{ S.role="pending"; render(); });
 })();
 /* admin hook for bulk data entry (CEO only; database rules still apply) */
-window.TELadmin=()=>S.role==="ceo"?{S,cById,cPath,lPath,lid,keyOf,uid,strip,schedule,setClassStudents,today,stuActive}:null;
+window.TELadmin=()=>S.role==="ceo"?{S,cById,cPath,lPath,lid,keyOf,uid,strip,schedule,setClassStudents,today,stuActive,tuition}:null;
 
 /* ---------- SAVE BUTTON: changes in these tables wait for "Lưu thay đổi" instead of saving on the spot ---------- */
 (function(){
