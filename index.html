@@ -1866,6 +1866,15 @@ function regMatch(r){ if(r.sid){ const s=sById(r.sid); for(const c of S.classes)
   const cand=[r.tv,r.full,(r.phone||"").replace(/[0-9\/+.\s-]{6,}/g," ")].map(fold).filter(Boolean);
   for(const c of C) for(const e of (c.students||[])){ const n=fold(e.name); if(!n) continue; if(cand.some(x=>x===n||x.endsWith(" "+n)||n.endsWith(" "+x))) return {c,e,s:e.sid&&sById(e.sid)}; }
   return {c:C[0]}; }
+/* name-based link between a registration row and an app student – only when unique both ways */
+function regGuess(){ const key=S.students.length+"|"+regRows().length+"|"+(S.regDocs||[]).map(d=>d.at||"").join(); if(S._rg&&S._rg.key===key) return S._rg.map;
+  const words=n=>n.split(" ").filter(Boolean).length, map={}, bySid={}, R=regRows().filter(r=>!r.sid);
+  R.forEach(r=>{ const f=fold(r.full||""), t=fold(r.tv||""); const C=S.students.filter(s=>{ const n=fold(s.name||""), sf=fold(s.full||""); if(sf&&f&&sf===f) return true; if(!n||words(n)<2) return false; return f===n||t===n||f.endsWith(" "+n); });
+    if(C.length===1){ map[r.n]=C[0].id; (bySid[C[0].id]=bySid[C[0].id]||[]).push(r.n); } });
+  Object.values(bySid).forEach(L=>{ if(L.length>1) L.forEach(n=>delete map[n]); });
+  const linked=new Set(regRows().filter(r=>r.sid).map(r=>r.sid)); Object.keys(map).forEach(n=>{ if(linked.has(map[n])) delete map[n]; });
+  S._rg={key,map}; return map; }
+function regLink(r){ const m=regMatch(r); if(m&&m.e&&m.e.sid) return m; const sid=regGuess()[r.n]; if(!sid) return m; const s=sById(sid), E=enrol(sid); return {e:{sid,code:s&&s.code},s,c:E.length?E[E.length-1].c:{code:"chưa xếp lớp"},guess:true}; }
 function renderReg(){ if(!(S.role==="ceo"||S.role==="reception")) return; const box=$("#regList"); if(!box) return; const all=regRows();
   const meta=(S.regDocs||[])[0]||{}; $("#regMeta").innerHTML=all.length?`Chép từ Google Sheet <b>Checklist lễ tân</b> (tab Danh sách học viên đã đăng ký) ngày ${esc(meta.asof?dmy(meta.asof):"—")} · ${all.length} hồ sơ. Sửa thông tin trong Google Sheet, rồi gửi lại file để cập nhật. Chỉ Lễ tân và CEO xem được mục này.`:"Chưa có dữ liệu.";
   const fill=(id,arr,lbl)=>{ const el=$("#"+id), v=el.value; el.innerHTML=`<option value="">${lbl}</option>`+arr.map(x=>`<option${x===v?" selected":""}>${esc(x)}</option>`).join(""); };
@@ -1879,13 +1888,13 @@ function renderReg(){ if(!(S.role==="ceo"||S.role==="reception")) return; const 
   const lim=S.regLim||60, V=R.slice(0,lim), stPill=st=>st==="Đang học"?"ok":st==="Nghỉ / Off"?"a":st?"p":"";
   const F=[["code","Mã HV"],["tv","Tên trong Tư vấn"],["full","Họ tên đầy đủ"],["phone","SĐT / Zalo"],["kid","Kid: PH / tuổi bé"],["birth","Năm sinh"],["need","Nhu cầu học"],["src","Nguồn"],["addr","Địa chỉ"],["job","Công việc"],["goal","Mục đích học"],["cls","Lớp hiện tại"],["level","Level"],["mode","Online / Trực tiếp"],["start","Ngày bắt đầu học"],["dep","Ngày cọc"],["paid","Ngày đóng đủ HP"],["fee","Học phí thực thu"],["st","Trạng thái"],["note","Ghi chú"],["link","Link nhóm lớp"],["ncls","Số lớp đã đăng ký"],["prog","Chương trình tham gia"],["act","Hoạt động khác"]];
   box.innerHTML=`<p class="note" style="margin:0 0 6px">${R.length} hồ sơ${R.length>lim?` · đang hiện ${lim}`:""}</p><div class="tablewrap"><table class="regtbl"><thead><tr><th>Mã</th><th>Tên</th><th>SĐT / Zalo</th><th>Lớp</th><th>Trạng thái</th><th>Trong app</th><th></th></tr></thead><tbody>`+
-    V.map(r=>{ const m=regMatch(r), open=S.regOpen===r.n, ph=r.phone||"";
+    V.map(r=>{ const m=regLink(r), open=S.regOpen===r.n, ph=r.phone||"", live=m&&m.e&&m.e.sid?enrol(m.e.sid):[];
       return `<tr><td class="mono" style="white-space:nowrap">${esc(r.code||"—")}${r.code&&dupc[r.code]>1?`<div class="dupc">trùng mã</div>`:""}</td>
         <td><b>${esc(r.full||r.tv||"")}</b>${r.full&&r.tv&&fold(r.full)!==fold(r.tv)?`<div class="note">${esc(r.tv)}</div>`:""}${r.kid?`<div class="note">Kid: ${esc(r.kid)}</div>`:""}</td>
         <td class="ph">${/^https?:/.test(ph)?`<a href="${esc(ph)}" target="_blank" rel="noopener">Nhóm Zalo</a>`:esc(ph)||"—"}</td>
-        <td>${esc(r.cls||"—")}${r.level?`<div class="note">${esc(r.level)}${r.mode?" · "+esc(r.mode):""}</div>`:""}</td>
+        <td>${live.length?live.map(x=>`${esc((x.c.code||x.c.name).split(" ")[0])}${stuState(x.e)==="active"?"":` <span class="note">(${stuState(x.e)==="paused"?"bảo lưu":"đã xong"})</span>`}`).join("<br>")+`<div class="note">${live.length} lớp trong app${r.cls&&!live.some(x=>fold((x.c.code||"").split(" ")[0])===fold(r.cls.split(" ")[0]))?" · sheet: "+esc(r.cls):""}</div>`:esc(r.cls||"—")}${r.level?`<div class="note">${esc(r.level)}${r.mode?" · "+esc(r.mode):""}</div>`:""}</td>
         <td>${r.st?`<span class="pill ${stPill(r.st)}">${esc(r.st)}</span>`:'<span class="note">—</span>'}</td>
-        <td>${m&&m.e&&m.e.sid?`<button class="btn ghost small" type="button" data-regstu="${esc(m.e.sid)}">${esc((m.s&&m.s.code)||m.e.code||"Mở hồ sơ")}</button><div class="note">${esc(m.c.code||m.c.name)}${(()=>{ const n=enrol(m.e.sid).length; return n>1?` · ${n} lớp`:""; })()}</div>`:m&&m.c?`<span class="note">Lớp ${esc((m.c.code||"").split(" ")[0])} có trong app, chưa khớp tên</span>`:'<span class="note">—</span>'}</td>
+        <td>${m&&m.e&&m.e.sid?`<button class="btn ghost small" type="button" data-regstu="${esc(m.e.sid)}">${esc((m.s&&m.s.code)||m.e.code||"Mở hồ sơ")}</button><div class="note">${m.guess?"nối theo tên – kiểm tra":esc((m.c.code||m.c.name).split(" ")[0])}</div>`:m&&m.c?`<span class="note">Lớp ${esc((m.c.code||"").split(" ")[0])} có trong app, chưa khớp tên</span>`:'<span class="note">—</span>'}</td>
         <td style="white-space:nowrap"><button class="btn ghost small" type="button" data-regdet="${r.n}" aria-expanded="${open}">${open?"Thu gọn":"Chi tiết"}</button> <button class="btn ghost small" type="button" data-regedit="${r.n}">Sửa</button></td></tr>`+
         (open?`<tr class="rdet"><td colspan="7"><dl class="regdl">${F.filter(([k])=>r[k]).map(([k,l])=>`<dt>${l}</dt><dd>${/^https?:/.test(r[k])?`<a href="${esc(r[k])}" target="_blank" rel="noopener">${esc(r[k])}</a>`:esc(r[k])}</dd>`).join("")}</dl></td></tr>`:""); }).join("")+`</tbody></table></div>`+
     (R.length>lim?`<div class="actions" style="margin-top:10px"><button class="btn ghost" type="button" data-regmore>Xem thêm ${Math.min(60,R.length-lim)} hồ sơ</button></div>`:""); }
@@ -1920,6 +1929,7 @@ function regForm(r){ const box=$("#regFormBox"), all=regRows(), edit=!!r, x=r||{
     <div class="row"><div class="field sm"><label for="rf-code">Mã HV</label><input id="rf-code" value="${esc(x.code||regNextCode(false))}"></div>
       ${edit?"":`<div class="field sm" style="flex:0 1 auto;align-self:end"><label class="chk"><input type="checkbox" id="rf-kidchk"> Học viên kid (mã K)</label></div>`}</div>
     ${RF.map(([g,F])=>`<fieldset><legend>${g}</legend><div class="row">${F.map(inp).join("")}</div></fieldset>`).join("")}
+    <fieldset><legend>Nối với học viên trong app</legend><div class="row"><div class="field"><label for="rf-link">Học viên đã có trong app</label><select id="rf-link"><option value="">— Chưa nối —</option>${(()=>{ const cur=x.sid||(edit?regGuess()[x.n]:"")||""; return S.students.slice().sort((a,b)=>String(a.code).localeCompare(String(b.code))).map(s=>`<option value="${s.id}"${s.id===cur?" selected":""}>${esc(s.code||"")} · ${esc(s.name)}${(()=>{ const E=enrol(s.id); return E.length?" · "+E.map(z=>(z.c.code||z.c.name).split(" ")[0]).join(", "):""; })()}</option>`).join(""); })()}</select><span class="note">Nối đúng người thì hồ sơ này hiện số lớp, lớp đang học, học phí và ghi chú lấy thẳng từ app.</span></div></div></fieldset>
     ${x.sid?"":`<fieldset><legend>Trong app</legend><div class="row"><div class="field"><label class="chk"><input type="checkbox" id="rf-app"> Thêm luôn vào lớp trong app (tạo hồ sơ học viên, tính học phí và điểm danh)</label></div>
       <div class="field"><label for="rf-appcls">Lớp trong app</label><select id="rf-appcls"><option value="">— Chọn lớp —</option>${CL.map(c=>`<option value="${c.id}">${esc(c.code||c.name)}</option>`).join("")}</select></div>
       <div class="field sm"><label for="rf-appfrom">Học từ ngày</label><input type="date" id="rf-appfrom" value="${toISO(x.start)||today()}"></div></div></fieldset>`}
@@ -1937,8 +1947,8 @@ async function regSave(){ if(!S.db) return; const all=regRows(), E=S.regEdit, r=
   const dupP=digits(r.phone).length>=9&&others.find(z=>digits(z.phone).includes(digits(r.phone))), dupC=r.code&&others.find(z=>z.code===r.code);
   if(dupC){ w.textContent=`Mã ${r.code} đã có (${dupC.full||dupC.tv}). Đổi mã khác.`; return $("#rf-code").focus(); }
   if(dupP&&!S.regDupOk){ S.regDupOk=true; w.textContent=`SĐT này đã có trong hồ sơ ${dupP.code||""} – ${dupP.full||dupP.tv} (${dupP.cls||"chưa có lớp"}). Nếu đúng là học viên khác (VD anh chị em), bấm Lưu lần nữa.`; return; }
-  try{ const old=E?all.find(z=>z.n===E.n):null; if(old&&old.sid) r.sid=old.sid;
-    const ac=$("#rf-app")&&$("#rf-app").checked?cById($("#rf-appcls").value):null;
+  try{ const old=E?all.find(z=>z.n===E.n):null; const lk=$("#rf-link")&&$("#rf-link").value; if(lk) r.sid=lk; else if(old&&old.sid&&!$("#rf-link")) r.sid=old.sid;
+    const ac=!r.sid&&$("#rf-app")&&$("#rf-app").checked?cById($("#rf-appcls").value):null;
     if($("#rf-app")&&$("#rf-app").checked&&!ac){ w.textContent="Chọn lớp trong app, hoặc bỏ tick “Thêm luôn vào lớp”."; return; }
     if(ac){ const name=r.tv||r.full.split(" ").slice(-2).join(" "), sid="s"+uid(), code=nextCode();
       await S.db.doc("students/"+sid).set({code,name,full:r.full||"",phone:r.phone||"",parent:r.kid||"",zalo:/^https?:/.test(r.link||"")?r.link:"",birth:r.birth||"",job:r.job||"",goal:r.goal||"",note:[r.note,r.code?"Mã hồ sơ: "+r.code:""].filter(Boolean).join(" · "),created:today(),at:Date.now(),by:S.uid||""});
@@ -2035,7 +2045,7 @@ function renderProfile(){ const box=$("#stuProfile"), s=sById(S.stuOpen); if(!s)
   feeSum(); }
 /* registration record(s) of this student (from Hồ sơ đăng ký) */
 function regsOf(s){ const dg=v=>String(v||"").replace(/\D/g,""), ph=[s.phone,s.zalo].map(dg).filter(x=>x.length>=9);
-  return regRows().filter(r=>{ if(r.sid) return r.sid===s.id; const m=regMatch(r); if(m&&m.e&&m.e.sid===s.id) return true; return ph.length&&ph.some(p=>dg(r.phone).includes(p)); }); }
+  return regRows().filter(r=>{ if(r.sid) return r.sid===s.id; const m=regLink(r); if(m&&m.e&&m.e.sid===s.id) return true; return ph.length&&ph.some(p=>dg(r.phone).includes(p)); }); }
 function profReg(s){ const R=regsOf(s); if(!R.length) return "";
   const F=[["code","Mã hồ sơ"],["full","Họ tên đầy đủ"],["phone","SĐT / Zalo"],["kid","PH / tuổi bé"],["birth","Năm sinh"],["addr","Địa chỉ"],["job","Công việc"],["need","Nhu cầu học"],["goal","Mục đích học"],["src","Nguồn"],["cls","Lớp (hồ sơ)"],["level","Level"],["mode","Hình thức"],["start","Bắt đầu học"],["dep","Ngày cọc"],["paid","Đóng đủ HP"],["fee","Học phí thực thu"],["st","Trạng thái"],["ncls","Số lớp đã đăng ký (theo sheet cũ)"],["prog","Chương trình tham gia"],["act","Hoạt động khác"],["link","Link nhóm lớp"]];
   return `<h3>Hồ sơ đăng ký</h3>`+R.map(r=>`<div class="sub-card" style="margin:0 0 8px"><dl class="regdl">${F.filter(([k])=>r[k]).map(([k,l])=>`<dt>${l}</dt><dd>${/^https?:/.test(r[k])?`<a href="${esc(r[k])}" target="_blank" rel="noopener">${esc(r[k])}</a>`:esc(r[k])}</dd>`).join("")}</dl></div>`).join(""); }
