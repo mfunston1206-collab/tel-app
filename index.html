@@ -670,7 +670,7 @@ const NOTICE=["Báo trước 24h+","Báo gấp (dưới 24h)","Không báo"];
 const ROLES={ceo:"CEO",manager:"Quản lý",teacher:"Giáo viên",reception:"Lễ tân"};
 const WD=["CN","T2","T3","T4","T5","T6","T7"];
 const TABS={info:"Khoá học & học phí",home:"Trang chủ",att:"Điểm danh",lop:"Danh sách lớp",todo:"Việc cần làm",vid:"Video bù",cls:"Lớp học",stu:"Học viên",fee:"Học phí",reg:"Hồ sơ đăng ký",sum:"Tổng kết tháng",tch:"Giáo viên",pay:"Lương",mypay:"Lương của tôi",ppl:"Phân quyền",set:"Cài đặt"};
-const ROLE_TABS={ceo:["home","todo","att","lop","vid","cls","stu","fee","reg","info","sum","tch","pay","ppl","set"],manager:["home","todo","att","lop","vid","cls","stu","info","sum","tch","pay","ppl"],reception:["home","todo","att","lop","vid","cls","stu","fee","reg","info","sum"],teacher:["home","att","lop","todo","mypay","sum"]};
+const ROLE_TABS={ceo:["home","todo","att","lop","vid","cls","stu","fee","reg","info","sum","tch","pay","ppl","set"],manager:["home","todo","att","lop","vid","cls","sum","tch","pay","ppl"],reception:["home","todo","att","lop","vid","cls","stu","fee","reg","info","sum"],teacher:["home","att","lop","todo","mypay","sum"]};
 /* ---------- helpers ---------- */
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=n=>new Intl.NumberFormat('vi-VN').format(Math.round(n||0));
@@ -835,7 +835,7 @@ function goAtt(cid){ const c=cById(cid); if(!c) return;
   if(myTeacher()&&c.teacher!==myTeacher()) $("#a-mine").checked=false; S.cls=cid; S.edit=null; show("att");
   const rows=schedule(c).rows, r=rows.find(x=>x.date===today()&&(x.status==="planned"||x.status==="done"))||rows.find(x=>x.status==="planned"&&x.date<today());
   if(r&&!dayLocked(r.date)) openEditor(cid,r.date); else $("#a-head").scrollIntoView({block:"start",behavior:"smooth"}); }
-function show(t){ S.tab=t; Object.keys(TABS).forEach(x=>{ $("#panel-"+x).hidden=x!==t; const b=$("#tab-"+x); if(b) b.setAttribute("aria-selected",x===t?"true":"false"); }); render(); }
+function show(t){ { const al=ROLE_TABS[S.role]; if(al&&!al.includes(t)) return; } S.tab=t; Object.keys(TABS).forEach(x=>{ $("#panel-"+x).hidden=x!==t; const b=$("#tab-"+x); if(b) b.setAttribute("aria-selected",x===t?"true":"false"); }); render(); }
 $("#tabs").addEventListener("click",e=>{ const b=e.target.closest("[data-tab]"); if(b) show(b.dataset.tab); });
 function months(){ const s=new Set(S.lessons.map(l=>monthOf(l.date))); Object.values(S.archives||{}).forEach(a=>{ let m=monthOf(a.from); const e=monthOf(a.to); for(let i=0;m&&m<=e&&i<40;i++){ s.add(m); const [y,mm]=m.split("-").map(Number); m=mm===12?`${y+1}-01`:`${y}-${String(mm+1).padStart(2,"0")}`; } }); s.add(monthOf(today())); return [...s].sort().reverse(); }
 function monthSel(el){ const k=el.value; el.innerHTML=months().map(m=>`<option value="${m}">${monthLabel(m)}</option>`).join(""); el.value=k&&[...el.options].some(o=>o.value===k)?k:monthOf(today()); return el.value; }
