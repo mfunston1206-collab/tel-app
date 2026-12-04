@@ -816,13 +816,13 @@ const BTK=Object.fromEntries(BT.map(b=>[b.k,b])); const OUT_MAX=50000;
 function suggestions(m){ const out=[];
   S.classes.forEach(c=>{ const t=tByName(c.teacher); if(!t||!c.start) return; const cnt=counted(c), tot=+c.total||24;
     if(cnt.length>=tot&&monthOf(cnt[tot-1].date)===m&&!isTut(c)){ const bt=isKid(c)?((c.days||[]).length>=3?"kidHw3":"kidHw2"):"hwEnd";
-      out.push({key:"end_"+c.id,t,type:bt,classId:c.id,qty:1,unit:BTK[bt].u(t),why:`${c.name}: kết khoá ${tot}/${tot} ngày ${dm(cnt[tot-1].date)}`});
+      out.push({key:"end_"+c.id,t,type:bt,classId:c.id,qty:1,unit:BTK[bt].u(t),why:`${(c.code||c.name).split(" ")[0]}: kết khoá ${tot}/${tot} ngày ${dm(cnt[tot-1].date)}`});
     }
     if(cnt.length>=tot&&!isTut(c)&&isAdult(c)){ const lastM=monthOf(cnt[tot-1].date), R=renewOf(c), ns=R.base, rn=R.n;
       if(ns&&rn/ns>=.5&&(m===lastM||m===monthOf(addDays(lastM+"-01",32)))) out.push({key:"renew_"+c.id,t,type:rn/ns>=.8?"renew80":"renew50",classId:c.id,qty:1,unit:rn/ns>=.8?225000:115000,why:`${c.code||c.name}: ${rn}/${ns} HV lên lớp mới (${Math.round(100*rn/ns)}%)${R.auto?" · tự tính: "+R.names.join(", "):""}`}); }
-    if(isTut(c)&&c.renewedOn&&monthOf(c.renewedOn)===m) out.push({key:"renewT_"+c.id,t,type:"tutor",classId:c.id,qty:1,unit:BTK.tutor.u(t),why:`${c.name}: học viên tái phí ${dm(c.renewedOn)}`}); });
+    if(isTut(c)&&c.renewedOn&&monthOf(c.renewedOn)===m) out.push({key:"renewT_"+c.id,t,type:"tutor",classId:c.id,qty:1,unit:BTK.tutor.u(t),why:`${(c.code||c.name).split(" ")[0]}: học viên tái phí ${dm(c.renewedOn)}`}); });
   S.teachers.filter(isAS).forEach(t=>{ const ids=[...new Set(S.lessons.filter(l=>l.kind==="taught"&&monthOf(l.date)===m&&l.teacher===t.name).map(l=>l.classId))].filter(id=>{ const c=cById(id); return c&&isAdult(c)&&c.teacher===t.name; });
-    if(ids.length) out.push({key:`senior_${t.id}_${m}`,t,type:"senior",classId:"",qty:ids.length,unit:100000,warn:ids.length<2,why:`${ids.length} lớp đông người lớn: ${ids.map(i=>cById(i).name).join(", ")}${ids.length<2?". Cần ít nhất 2 lớp.":""}`}); });
+    if(ids.length) out.push({key:`senior_${t.id}_${m}`,t,type:"senior",classId:"",qty:ids.length,unit:100000,warn:ids.length<2,why:`${ids.length} lớp đông người lớn: ${ids.map(i=>{ const c=cById(i); return (c.code||c.name).split(" ")[0]; }).join(", ")}${ids.length<2?". Cần ít nhất 2 lớp.":""}`}); });
   S.lessons.filter(l=>l.kind==="taught"&&l.outdoor&&monthOf(l.date)===m).forEach(l=>{ const t=tByName(l.teacher), c=cById(l.classId); const b=billOf(l.id); if(t&&c) out.push({key:"out_"+l.id,t,type:"outdoor",classId:c.id,qty:1,unit:b&&+b.amount?Math.min(+b.amount,OUT_MAX):0,bill:b&&b.img?l.id:"",why:`Buổi outdoor ${dm(l.date)} · ${c.code||c.name}${b&&b.img?" · có ảnh bill":" · chưa có ảnh bill"}`}); });
   return out.map(x=>Object.assign(x,{added:!!S.pay["b_"+x.key]})); }
 
