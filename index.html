@@ -812,8 +812,9 @@ const BT=[
  {k:"star",n:"Giáo viên ưu tú (quý)",u:()=>500000,q:"Lần",h:"500.000/quý."},
  {k:"content",n:"Bonus content",u:()=>50000,q:"Lần",h:"50.000đ, tuỳ tháng có hoặc không."},
  {k:"outdoor",n:"Outdoor – hoàn tiền nước",u:()=>0,q:"Lần",h:"Theo bill, tối đa 50.000đ mỗi buổi outdoor."},
+ {k:"referral",n:"Giới thiệu học viên",u:()=>150000,q:"Số học viên",h:"150.000 cho mỗi học viên giới thiệu đăng ký học. Ghi tên học viên vào ghi chú."},
  {k:"other",n:"Thưởng khác",u:()=>0,q:"Số lượng",h:"Nhập số tiền."}];
-const BGRP=[["end","Bonus kết khoá",["hwEnd","kidHw2","kidHw3"]],["renew","Bonus tái phí",["renew50","renew80","tutor","kidRenew","kidRenew3"]],["content","Bonus content",["content","mfv"]],["cover","Cover",["cover"]],["rank","Bonus teacher rank",["senior","star"]],["outdoor","Bonus outdoor (refund drinks)",["outdoor"]],["other","Khác",["other"]]];
+const BGRP=[["end","Bonus kết khoá",["hwEnd","kidHw2","kidHw3"]],["renew","Bonus tái phí",["renew50","renew80","tutor","kidRenew","kidRenew3"]],["content","Bonus content",["content","mfv"]],["cover","Cover",["cover"]],["ref","Bonus giới thiệu học viên",["referral"]],["rank","Bonus teacher rank",["senior","star"]],["outdoor","Bonus outdoor (refund drinks)",["outdoor"]],["other","Khác",["other"]]];
 const bGroupOf=type=>(BGRP.find(g=>g[2].includes(type))||BGRP[BGRP.length-1])[0];
 const BTK=Object.fromEntries(BT.map(b=>[b.k,b])); const OUT_MAX=50000;
 function suggestions(m){ const out=[];
@@ -2466,6 +2467,7 @@ function renderMyBonus(){ const box=$("#myBonus"); if(!box) return; const me=myT
   // 5) teacher rank
   { const n=grp.filter(isAdult).length;
     R.push(["Bonus teacher rank (thâm niên)","200.000đ / lớp đông người lớn cho GV cấp A, S, tính 1 lần khi lớp kết khoá",AS?`<span class="pill ok">Đang dạy ${n} lớp đông</span>`:`<span class="note">${G?`Cấp ${esc(G.n)}: chưa áp dụng`:"Áp dụng từ cấp A, S"}</span>`,AS&&n?`Dự kiến ${fmt(n*200000)}đ khi các lớp này kết khoá`:"",got("rank")]); }
+  R.push(["Bonus giới thiệu học viên","150.000đ cho mỗi học viên bạn giới thiệu đăng ký học",`<span class="note">Báo quản lý tên học viên để ghi bonus</span>`,"",got("ref")]);
   // 6) outdoor
   R.push(["Bonus outdoor (refund drinks)","Hoàn tiền nước theo bill, tối đa 50.000đ / buổi outdoor",outL.length?`${outL.length} buổi outdoor trong tháng · ${outL.filter(l=>(billOf(l.id)||{}).img).length} đã up bill`:'<span class="note">Chưa có buổi outdoor trong tháng</span>',outPend?`Chờ duyệt ${fmt(outPend)}đ`:"",got("outdoor")]);
   // 7) star teacher
