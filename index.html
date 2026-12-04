@@ -113,6 +113,7 @@ tr.tgh td{background:var(--navy);color:#fff;font-size:14.5px;padding:9px 12px;bo
 details.offcls{margin-top:14px} details.offcls summary{cursor:pointer;font-weight:700;padding:8px 0;color:var(--muted)}
 .regform fieldset{border:1px solid var(--line);border-radius:12px;padding:10px 12px 4px;margin:0 0 10px} .regform legend{font-weight:700;padding:0 6px} .regform .row{margin:0}
 body.nofee .fc{display:none!important}
+.pblk tr.bsub td{background:var(--bg);font-size:13px;padding:4px 8px 4px 22px} .pblk tr.sug td{opacity:.9}
 .pblk{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 12px} .pblk h3{margin:0 0 8px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline} .pblk table td,.pblk table th{padding:6px 8px} .pblk tr.sub td{background:var(--bg);font-weight:700} .pblk tr.tot td{border-top:2px solid var(--ink);font-weight:800;font-size:15px}
 .pgrand{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:10px;margin:4px 0 12px} .pgrand div{border:1px solid var(--line);border-radius:12px;padding:10px 12px} .pgrand b{display:block;font-size:22px} .pgrand span{font-size:12px;color:var(--muted)} .pgrand .due{border-color:var(--a)} .pgrand .due b{color:var(--a)}
 .regchips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 12px} .regchips button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer} .regchips button[aria-pressed="true"]{background:var(--navy,#1f3a6d);color:#fff;border-color:transparent} .regchips b{margin-left:4px}
@@ -483,15 +484,16 @@ details summary{cursor:pointer;font-weight:600}
     <div class="card" id="p-warn" hidden></div>
     <div class="card"><h2>Chi tiết lương từng giáo viên</h2><p class="note" style="margin:0 0 8px">Rate từng lớp · thành tiền · bonus · tổng lương.</p><div id="p-detail"></div></div>
     <div class="card"><div class="split"><h2 id="p-totTitle">Tổng chi lương</h2><button class="btn small" type="button" id="p-send">Gửi phiếu lương cho giáo viên</button></div><div id="p-sendRes"></div><div id="p-grand"></div><div class="tablewrap" id="p-table"></div></div>
-    <div class="card"><h2>Thưởng</h2><div id="p-suggest"></div>
+    <div id="bHome" hidden><div id="p-suggest"></div>
       <form class="sub-card" id="bForm" autocomplete="off">
         <div class="row">
           <div class="field"><label for="b-teacher">Giáo viên</label><select id="b-teacher"></select></div>
+          <div class="field"><label for="b-class">Lớp</label><select id="b-class"></select></div>
           <div class="field" style="flex-basis:260px"><label for="b-type">Khoản thưởng</label><select id="b-type"></select></div>
           <div class="field sm"><label for="b-qty" id="b-qtyL">Số lớp</label><input type="number" id="b-qty" min="1" value="1"></div>
           <div class="field sm"><label for="b-unit">Mỗi khoản (VND)</label><input type="number" id="b-unit" min="0" step="1000"></div>
           <div class="field"><label for="b-note">Ghi chú</label><input id="b-note"></div>
-          <div class="field sm"><button class="btn" type="submit">Thêm thưởng</button></div>
+          <div class="field sm" style="flex:0 1 auto"><span class="actions"><button class="btn" type="submit">Thêm bonus</button><button class="btn ghost" type="button" id="b-close">Đóng</button></span></div>
         </div><p class="note" id="b-hint" style="margin:0"></p></form>
       <div class="tablewrap" id="b-list"></div>
     </div>
@@ -1589,11 +1591,13 @@ function renderPay(){ const m=monthSel($("#p-month")); archOpen(a=>monthOf(a.fro
       <td style="white-space:nowrap">${r.paid?`<span class="pill ok">Đã trả ${esc(r.paidOn)}</span>`:`<span class="pill warn">Chưa trả</span>`} <button class="btn ghost small" type="button" data-paid="${r.t.id}">${r.paid?"Bỏ":"Đã trả hôm nay"}</button></td></tr>`).join("")+
     `<tr class="total"><td>Tổng</td><td class="n">${T.l}</td><td></td><td class="n">${fmt(T.b)}</td><td class="n">${fmt(T.bo)}</td><td></td><td class="n">${fmt(T.n)}</td><td></td></tr></tbody></table>`
     :`<div class="empty">Chưa có buổi dạy nào trong ${monthLabel(m)}.</div>`;
+  SUG=suggestions(m); { const f=$("#bForm"); if(f&&f.closest("#p-detail")) $("#bHome").appendChild(f); }
   $("#p-detail").innerHTML=R.length?R.map(payBlock).join(""):`<div class="empty">Chưa có buổi dạy nào trong ${monthLabel(m)}.</div>`;
   { const paid=R.filter(r=>r.paid).reduce((a,r)=>a+r.net,0); $("#p-totTitle").textContent=`Tổng chi lương ${monthLabel(m)}`;
     $("#p-grand").innerHTML=`<div class="pgrand"><div><b>${fmt(T.n)}đ</b><span>Tổng phải chi · ${R.length} giáo viên</span></div><div><b>${fmt(T.b)}đ</b><span>Lương buổi dạy</span></div><div><b>${fmt(T.bo)}đ</b><span>Bonus</span></div><div><b>${fmt(paid)}đ</b><span>Đã trả · ${R.filter(r=>r.paid).length} GV</span></div><div class="due"><b>${fmt(T.n-paid)}đ</b><span>Còn phải chi · ${R.filter(r=>!r.paid).length} GV</span></div></div>`; }
-  renderBonus(m); }
-$("#p-month").addEventListener("change",renderPay);
+  renderBonus(m);
+  if(S.bFor){ const slot=$(`[data-bslot="${S.bFor.tid}"]`); if(slot){ slot.appendChild($("#bForm")); const bt=$("#b-teacher"); if(bt.value!==S.bFor.tid){ bt.value=S.bFor.tid; bPreset(); } bClassOpts(S.bFor.tid,S.bFor.cid); } } }
+$("#p-month").addEventListener("change",()=>{ S.bFor=null; renderPay(); });
 async function setPayment(tid,patch){ const m=$("#p-month").value, k=`p_${m}_${tid}`; try{ await S.db.doc("pay/"+k).set(Object.assign({month:m,teacherId:tid,paid:false,date:"",adj:0,adjNote:""},S.pay[k]||{},patch)); }catch(err){ toast("Không lưu được"); } }
 $("#p-table").addEventListener("change",e=>{ const i=e.target.closest("[data-adj]"); if(i) setPayment(i.dataset.adj,{adj:+i.value||0}); });
 $("#p-table").addEventListener("click",e=>{ const b=e.target.closest("[data-paid]"); if(!b) return; const k=`p_${$("#p-month").value}_${b.dataset.paid}`, cur=S.pay[k]||{}; setPayment(b.dataset.paid,cur.paid?{paid:false,date:""}:{paid:true,date:today()}); });
@@ -1613,7 +1617,15 @@ $("#b-type").addEventListener("change",bPreset); $("#b-teacher").addEventListene
 async function addBonus(rec,key){ try{ await S.db.doc("pay/b_"+(key||uid())).set(rec); }catch(err){ toast("Không lưu được"); } }
 $("#bForm").addEventListener("submit",async e=>{ e.preventDefault(); const b=BTK[$("#b-type").value], qty=+$("#b-qty").value||1; let unit=+$("#b-unit").value||0; if(!unit) return toast("Nhập số tiền");
   if(b.k==="outdoor"&&unit>OUT_MAX){ unit=OUT_MAX; $("#b-unit").value=unit; toast("Hoàn tiền outdoor tối đa 50.000đ mỗi buổi – đã tính 50.000đ"); }
-  await addBonus({month:$("#p-month").value,teacherId:$("#b-teacher").value,type:b.k,label:b.n,classId:"",qty,unit,amount:qty*unit,note:$("#b-note").value.trim()}); $("#b-note").value=""; $("#b-qty").value=1; toast("Đã thêm thưởng"); });
+  await addBonus({month:$("#p-month").value,teacherId:$("#b-teacher").value,type:b.k,label:b.n,classId:$("#b-class").value||"",qty,unit,amount:qty*unit,note:$("#b-note").value.trim()}); $("#b-note").value=""; $("#b-qty").value=1; toast("Đã thêm bonus"); });
+$("#b-close").addEventListener("click",()=>{ S.bFor=null; $("#bHome").appendChild($("#bForm")); renderPay(); });
+function bClassOpts(tid,cid){ const m=$("#p-month").value, t=tById(tid), C=[...new Map(monthEntries(m).filter(e=>t&&e.t.name===t.name).map(e=>[e.c.id,e.c])).values()]; $("#b-class").innerHTML=`<option value="">Không theo lớp</option>`+C.map(c=>`<option value="${c.id}"${c.id===cid?" selected":""}>${esc(c.code||c.name)}</option>`).join(""); }
+$("#p-detail").addEventListener("click",async e=>{ const m=$("#p-month").value; let b;
+  if(b=e.target.closest("[data-badd]")){ const [tid,cid]=b.dataset.badd.split("|"); S.bFor={tid,cid:cid||""}; renderPay(); return; }
+  if(b=e.target.closest("[data-bdel]")){ try{ await S.db.doc("pay/"+b.dataset.bdel).delete(); toast("Đã xoá"); }catch(err){ toast("Không xoá được"); } return; }
+  if(b=e.target.closest("[data-sbill]")){ const x=billOf(b.dataset.sbill); if(x&&x.img) showImg(x.img); return; }
+  if(b=e.target.closest("[data-sadd]")){ const x=SUG[+b.dataset.sadd]; if(!x) return; if(!x.unit){ S.bFor={tid:x.t.id,cid:x.classId||""}; renderPay(); setTimeout(()=>{ $("#b-type").value=x.type; bPreset(); $("#b-qty").value=x.qty; $("#b-note").value=x.why; $("#b-unit").focus(); toast("Nhập số tiền rồi bấm Thêm bonus"); },50); return; }
+    await addBonus({month:m,teacherId:x.t.id,type:x.type,label:BTK[x.type].n,classId:x.classId||"",qty:x.qty,unit:x.unit,amount:x.qty*x.unit,note:x.why},x.key); toast("Đã thêm bonus"); } });
 $("#p-suggest").addEventListener("click",e=>{ const v=e.target.closest("[data-sbill]"); if(v){ const b=billOf(v.dataset.sbill); if(b&&b.img) showImg(b.img); e.stopImmediatePropagation(); } },true);
 $("#p-suggest").addEventListener("click",async e=>{ const m=$("#p-month").value, add=x=>addBonus({month:m,teacherId:x.t.id,type:x.type,label:BTK[x.type].n,classId:x.classId,qty:x.qty,unit:x.unit,amount:x.qty*x.unit,note:x.why},x.key);
   const a=e.target.closest("[data-sadd]"); if(a){ const x=SUG[+a.dataset.sadd]; if(!x.unit){ $("#b-teacher").value=x.t.id; $("#b-type").value=x.type; bPreset(); $("#b-qty").value=x.qty; $("#b-note").value=x.why; $("#b-unit").focus(); $("#bForm").scrollIntoView({block:"center",behavior:"smooth"}); toast("Nhập số tiền rồi bấm Thêm thưởng"); return; } await add(x); toast("Đã thêm"); return; }
@@ -2383,20 +2395,27 @@ function clsPayTable(rows,bonuses){ const G={}, order=[];
   const days=(rows||[]).length?`<details style="margin-top:6px"><summary class="note" style="cursor:pointer">Xem từng buổi (${rows.length})</summary><div class="tablewrap"><table><thead><tr><th>Ngày</th><th>Lớp</th><th class="n">Phút</th><th class="n">Rate</th><th class="n">Lương</th><th>Ghi chú</th></tr></thead><tbody>${rows.map(e=>`<tr><td style="white-space:nowrap">${dm(e.date)}</td><td>${esc(((e.classId&&cById(e.classId))||{}).code||e.cls)}</td><td class="n">${e.min}</td><td class="n">${+e.rate?fmt(e.rate)+"/"+e.per+"′":"—"}</td><td class="n">${fmt(e.pay)}</td><td class="note">${esc(e.note||"")}</td></tr>`).join("")}</tbody></table></div></details>`:"";
   return `<div class="tablewrap"><table><thead><tr><th>Mã lớp</th><th class="n">Rate</th><th class="n">Số buổi</th><th class="n">Lương</th></tr></thead><tbody>${lines}${bl}<tr class="grp"><td colspan="2"><b>Tổng</b></td><td class="n"><b>${order.reduce((a,k)=>a+G[k].n,0)+covR.length}</b></td><td class="n"><b>${fmt(tot)}</b></td></tr></tbody></table></div>${days}`; }
 /* one teacher: every class with its rate(s) and amount, bonuses, adjustment, total */
+const bRow=b=>`<tr class="bsub"><td colspan="4">↳ <b>Bonus:</b> ${esc(b.label)}${+b.qty>1?` <span class="note">(${b.qty} × ${fmt(b.unit)})</span>`:""}${b.note?` <span class="note">– ${esc(b.note)}</span>`:""} <button class="btn danger small" type="button" data-bdel="${b.id}" style="margin-left:6px">Xoá</button></td><td class="n"><b>${fmt(+b.amount||0)}</b></td></tr>`;
+const sRow=x=>`<tr class="bsub sug"><td colspan="4">↳ <span class="pill p">Gợi ý</span> ${esc(BTK[x.type].n)} <span class="note">– ${esc(x.why)}</span>${x.bill?` <button type="button" class="btn ghost small" data-sbill="${x.bill}">🧾 Bill</button>`:""} <button class="btn small" type="button" data-sadd="${x.i}"${x.warn?' title="Kiểm tra trước khi thêm"':""}>${x.unit?"Thêm":"Nhập tiền"}</button></td><td class="n note">${x.unit?fmt(x.qty*x.unit):"—"}</td></tr>`;
 function payBlock(r){ const G={}, order=[];
   r.list.forEach(e=>{ const cov=e.kind==="cover", k=e.c.id+(cov?"|cv":""); if(!G[k]){ G[k]={c:e.c,cov,n:0,ns:0,gv:0,min:0,pay:0,rates:{}}; order.push(k); } const g=G[k];
-    if(e.kind==="noshow") g.ns++; else g.n++; if(e.l.foreign&&+e.l.foreignMin>0) g.gv++; g.min+=+e.min||0; g.pay+=+e.pay||0; if(e.r&&+e.r.rate) g.rates[`${fmt(e.r.rate)}/${e.r.per}′`]=(g.rates[`${fmt(e.r.rate)}/${e.r.per}′`]||0)+1; });
-  const cls=order.map(k=>{ const g=G[k], rk=Object.keys(g.rates);
+    if(!g.gvl) g.gvl=[]; if(e.kind==="noshow") g.ns++; else g.n++; if(e.l.foreign&&+e.l.foreignMin>0){ g.gv++; g.gvl.push(e); } g.min+=+e.min||0; g.pay+=+e.pay||0; if(e.r&&+e.r.rate) g.rates[`${fmt(e.r.rate)}/${e.r.per}′`]=(g.rates[`${fmt(e.r.rate)}/${e.r.per}′`]||0)+1; });
+  const sug=(SUG||[]).map((x,i)=>Object.assign({i},x)).filter(x=>x.t.id===r.t.id&&!x.added), usedB=new Set(), usedS=new Set();
+  const subRows=(cid,first)=>{ if(!first) return ""; const B=r.blist.filter(b=>b.classId===cid), X=sug.filter(x=>x.classId===cid); B.forEach(b=>usedB.add(b.id)); X.forEach(x=>usedS.add(x.i));
+    return B.map(bRow).join("")+X.map(sRow).join("")+`<tr class="bsub"><td colspan="5"><button class="btn ghost small" type="button" data-badd="${r.t.id}|${cid}">+ Bonus cho lớp này</button></td></tr>`; };
+  const gvRows=g=>g.gvl.map(e=>{ const fm=+e.l.foreignMin; return `<tr class="bsub"><td colspan="4">↳ ${dm(e.l.date)} · ${e.kind==="part"?`dạy cùng GV ${esc(e.l.teacher)} ${fm}′ (GVNN – lương tính riêng)`:`có GVNN ${esc(e.l.foreign)} ${fm}′: ${e.min-fm>0?`${e.min-fm}′ dạy một mình + `:""}${fm}′ dạy cùng tính ${+PS().tkPct||0}%`}</td><td class="n">${fmt(e.pay)}</td></tr>`; }).join("");
+  const seenC=new Set();
+  const cls=order.map(k=>{ const g=G[k], rk=Object.keys(g.rates), first=!seenC.has(g.c.id); seenC.add(g.c.id);
     return `<tr><td><b>${esc(g.c.code||g.c.name)}</b>${g.cov?' <span class="pill p">dạy thay</span>':""}<div class="note">${esc(g.c.name||"")}</div></td>
       <td class="n" style="white-space:nowrap">${rk.length?rk.map(x=>rk.length>1?`${x} <span class="note">× ${g.rates[x]}</span>`:x).join("<br>"):'<span class="pill a">chưa có mốc lương</span>'}</td>
-      <td class="n"><b>${g.n}</b>${g.ns?`<div class="note">+${g.ns} HV nghỉ trừ buổi</div>`:""}${g.gv?`<div class="note">${g.gv} buổi có GVNN</div>`:""}</td><td class="n">${hrs(g.min)}</td><td class="n"><b>${fmt(g.pay)}</b></td></tr>`; }).join("");
-  const bon=r.blist.map(b=>`<tr><td colspan="4">${esc(b.label)}${+b.qty>1?` <span class="note">(${b.qty} × ${fmt(b.unit)})</span>`:""}${b.note?`<div class="note">${esc(b.note)}</div>`:""}</td><td class="n"><b>${fmt(+b.amount||0)}</b></td></tr>`).join("");
+      <td class="n"><b>${g.n}</b>${g.ns?`<div class="note">+${g.ns} HV nghỉ trừ buổi</div>`:""}${g.gv?`<div class="note">${g.gv} buổi có GVNN</div>`:""}</td><td class="n">${hrs(g.min)}</td><td class="n"><b>${fmt(g.pay)}</b></td></tr>`+gvRows(g)+subRows(g.c.id,first); }).join("");
+  const bon=r.blist.filter(b=>!usedB.has(b.id)).map(b=>`<tr><td colspan="4">${esc(b.label)}${+b.qty>1?` <span class="note">(${b.qty} × ${fmt(b.unit)})</span>`:""}${b.note?`<div class="note">${esc(b.note)}</div>`:""}</td><td class="n"><b>${fmt(+b.amount||0)}</b></td></tr>`).join("");
   return `<div class="pblk"><h3>${esc(r.t.name)}${tPay(r.t).grade&&GRADES[tPay(r.t).grade]?`<span class="note" style="font-weight:400">${GRADES[tPay(r.t).grade].n}</span>`:""}<span class="note" style="font-weight:400;margin-left:auto">${r.paid?`<span class="pill ok">Đã trả ${esc(r.paidOn)}</span>`:'<span class="pill warn">Chưa trả</span>'}</span></h3>
     <div class="tablewrap"><table><thead><tr><th>Lớp</th><th class="n">Rate</th><th class="n">Số buổi</th><th class="n">Giờ</th><th class="n">Thành tiền</th></tr></thead><tbody>${cls}
       <tr class="sub"><td colspan="4">Cộng lương buổi dạy</td><td class="n">${fmt(r.base)}</td></tr>
-      <tr class="sub"><td colspan="5">Bonus</td></tr>${bon||'<tr><td colspan="5" class="note">Không có bonus</td></tr>'}${r.bonus?`<tr class="sub"><td colspan="4">Cộng bonus</td><td class="n">${fmt(r.bonus)}</td></tr>`:""}
+      <tr class="sub"><td colspan="5">Bonus khác (không theo lớp)</td></tr>${bon}${sug.filter(x=>!usedS.has(x.i)).map(sRow).join("")}<tr class="bsub"><td colspan="5"><button class="btn ghost small" type="button" data-badd="${r.t.id}|">+ Bonus khác</button></td></tr>${r.bonus?`<tr class="sub"><td colspan="4">Cộng bonus</td><td class="n">${fmt(r.bonus)}</td></tr>`:""}
       ${r.adj?`<tr><td colspan="4">Điều chỉnh${r.adjNote?` <span class="note">– ${esc(r.adjNote)}</span>`:""}</td><td class="n">${r.adj>0?"+":"−"}${fmt(Math.abs(r.adj))}</td></tr>`:""}
-      <tr class="tot"><td colspan="4">Tổng lương ${esc(r.t.name)}</td><td class="n">${fmt(r.net)}đ</td></tr></tbody></table></div>
+      <tr class="tot"><td colspan="4">Tổng lương ${esc(r.t.name)}</td><td class="n">${fmt(r.net)}đ</td></tr></tbody></table></div><div data-bslot="${r.t.id}"></div>
     <details style="margin-top:6px"><summary class="note" style="cursor:pointer">Xem từng buổi (${r.list.length})</summary><div class="tablewrap"><table><thead><tr><th>Ngày</th><th>Lớp</th><th class="n">Phút</th><th class="n">Rate</th><th class="n">Lương</th><th>Ghi chú</th></tr></thead><tbody>${r.list.map(e=>`<tr><td style="white-space:nowrap">${dm(e.l.date)}</td><td>${esc(e.c.code||e.c.name)}</td><td class="n">${e.min}</td><td class="n">${e.r&&+e.r.rate?fmt(e.r.rate)+"/"+e.r.per+"′":"—"}</td><td class="n">${fmt(e.pay)}</td><td class="note">${esc([e.kind==="cover"?"dạy thay":"",e.l.foreign?"có GVNN "+e.l.foreign+" "+e.l.foreignMin+"′":"",e.note].filter(Boolean).join(" · "))}</td></tr>`).join("")}</tbody></table></div></details></div>`; }
 /* Teacher's own bonus outlook, from "Cơ chế lương GV TEL 2026": what each class can earn and what is still needed. */
 function renderMyBonus(){ const box=$("#myBonus"); if(!box) return; const me=myTeacher(), t=tByName(me);
