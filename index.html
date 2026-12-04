@@ -800,7 +800,7 @@ const BT=[
  {k:"renew50",n:"Tái phí ≥ 50% – lớp giao tiếp",u:()=>115000,q:"Số lớp",h:"Từ 50% học viên tái phí lên level."},
  {k:"renew80",n:"Tái phí ≥ 80% – lớp giao tiếp",u:()=>225000,q:"Số lớp",h:"Từ 80% học viên tái phí lên level."},
  {k:"tutor",n:"Tái phí lớp kèm (1:1, 1:2)",u:t=>isAS(t)?70000:50000,q:"Số học viên",h:"50.000 GV newbie & tiêu chuẩn, 70.000 cấp A, S."},
- {k:"senior",n:"Thâm niên – cấp A, S",u:()=>100000,q:"Số lớp",h:"100.000 mỗi lớp đông người lớn mỗi tháng, cần ít nhất 2 lớp."},
+ {k:"senior",n:"Thâm niên – cấp A, S",u:()=>200000,q:"Số lớp",h:"200.000 mỗi lớp đông người lớn, tính 1 lần khi lớp kết khoá (giáo viên cấp A, S)."},
  {k:"kidHw2",n:"Kid kết khoá – sửa HW (2 buổi/tuần)",u:()=>200000,q:"Số lớp",h:"2 tháng/lần."},
  {k:"kidHw3",n:"Kid kết khoá – sửa HW (3 buổi/tuần)",u:()=>300000,q:"Số lớp",h:"2 tháng/lần."},
  {k:"kidRenew",n:"Kid tái phí theo tháng",u:()=>10000,q:"Số bé",h:"10.000/bé/tháng."},
@@ -817,12 +817,12 @@ function suggestions(m){ const out=[];
   S.classes.forEach(c=>{ const t=tByName(c.teacher); if(!t||!c.start) return; const cnt=counted(c), tot=+c.total||24;
     if(cnt.length>=tot&&monthOf(cnt[tot-1].date)===m&&!isTut(c)){ const bt=isKid(c)?((c.days||[]).length>=3?"kidHw3":"kidHw2"):"hwEnd";
       out.push({key:"end_"+c.id,t,type:bt,classId:c.id,qty:1,unit:BTK[bt].u(t),why:`${(c.code||c.name).split(" ")[0]}: kết khoá ${tot}/${tot} ngày ${dm(cnt[tot-1].date)}`});
+      if(isAdult(c)&&isAS(t)) out.push({key:"senior_"+c.id,t,type:"senior",classId:c.id,qty:1,unit:200000,why:`${(c.code||c.name).split(" ")[0]}: kết khoá ${dm(cnt[tot-1].date)} – thâm niên 200.000/lớp`});
     }
     if(cnt.length>=tot&&!isTut(c)&&isAdult(c)){ const lastM=monthOf(cnt[tot-1].date), R=renewOf(c), ns=R.base, rn=R.n;
       if(ns&&rn/ns>=.5&&(m===lastM||m===monthOf(addDays(lastM+"-01",32)))) out.push({key:"renew_"+c.id,t,type:rn/ns>=.8?"renew80":"renew50",classId:c.id,qty:1,unit:rn/ns>=.8?225000:115000,why:`${c.code||c.name}: ${rn}/${ns} HV lên lớp mới (${Math.round(100*rn/ns)}%)${R.auto?" · tự tính: "+R.names.join(", "):""}`}); }
     if(isTut(c)&&c.renewedOn&&monthOf(c.renewedOn)===m) out.push({key:"renewT_"+c.id,t,type:"tutor",classId:c.id,qty:1,unit:BTK.tutor.u(t),why:`${(c.code||c.name).split(" ")[0]}: học viên tái phí ${dm(c.renewedOn)}`}); });
-  S.teachers.filter(isAS).forEach(t=>{ const ids=[...new Set(S.lessons.filter(l=>l.kind==="taught"&&monthOf(l.date)===m&&l.teacher===t.name).map(l=>l.classId))].filter(id=>{ const c=cById(id); return c&&isAdult(c)&&c.teacher===t.name; });
-    if(ids.length) out.push({key:`senior_${t.id}_${m}`,t,type:"senior",classId:"",qty:ids.length,unit:100000,warn:ids.length<2,why:`${ids.length} lớp đông người lớn: ${ids.map(i=>{ const c=cById(i); return (c.code||c.name).split(" ")[0]; }).join(", ")}${ids.length<2?". Cần ít nhất 2 lớp.":""}`}); });
+  // thâm niên (cấp A, S): 200.000 / lớp đông người lớn, tính 1 lần khi lớp kết khoá – xem phần kết khoá ở trên
   S.lessons.filter(l=>l.kind==="taught"&&l.outdoor&&monthOf(l.date)===m).forEach(l=>{ const t=tByName(l.teacher), c=cById(l.classId); const b=billOf(l.id); if(t&&c) out.push({key:"out_"+l.id,t,type:"outdoor",classId:c.id,qty:1,unit:b&&+b.amount?Math.min(+b.amount,OUT_MAX):0,bill:b&&b.img?l.id:"",why:`Buổi outdoor ${dm(l.date)} · ${c.code||c.name}${b&&b.img?" · có ảnh bill":" · chưa có ảnh bill"}`}); });
   return out.map(x=>Object.assign(x,{added:!!S.pay["b_"+x.key]})); }
 
@@ -2447,7 +2447,7 @@ function renderMyBonus(){ const box=$("#myBonus"); if(!box) return; const me=myT
   R.push(["Cover","",covRows.length?`${covRows.length} buổi dạy thay trong ${monthLabel(m)}`:'<span class="note">Chưa có buổi dạy thay trong tháng</span>',"",covPay]);
   // 5) teacher rank
   { const n=grp.filter(isAdult).length;
-    R.push(["Bonus teacher rank (thâm niên)","100.000đ / lớp đông / tháng cho GV cấp A, S (dạy ít nhất 2 lớp đông)",AS?(n>=2?`<span class="pill ok">Đủ điều kiện: ${n} lớp đông</span>`:`<span class="pill a">Cần ít nhất 2 lớp đông (đang ${n})</span>`):`<span class="note">${G?`Cấp ${esc(G.n)}: chưa áp dụng`:"Áp dụng từ cấp A, S"}</span>`,AS&&n>=2?`Dự kiến ${fmt(n*100000)}đ/tháng`:"",got("rank")]); }
+    R.push(["Bonus teacher rank (thâm niên)","200.000đ / lớp đông người lớn cho GV cấp A, S, tính 1 lần khi lớp kết khoá",AS?`<span class="pill ok">Đang dạy ${n} lớp đông</span>`:`<span class="note">${G?`Cấp ${esc(G.n)}: chưa áp dụng`:"Áp dụng từ cấp A, S"}</span>`,AS&&n?`Dự kiến ${fmt(n*200000)}đ khi các lớp này kết khoá`:"",got("rank")]); }
   // 6) outdoor
   R.push(["Bonus outdoor (refund drinks)","Hoàn tiền nước theo bill, tối đa 50.000đ / buổi outdoor",outL.length?`${outL.length} buổi outdoor trong tháng · ${outL.filter(l=>(billOf(l.id)||{}).img).length} đã up bill`:'<span class="note">Chưa có buổi outdoor trong tháng</span>',outPend?`Chờ duyệt ${fmt(outPend)}đ`:"",got("outdoor")]);
   // 7) star teacher
