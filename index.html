@@ -742,6 +742,10 @@ function renewAuto(c){ const L=counted(c), last=L.length?L[L.length-1].date:""; 
   const same=(x,e)=>(x.sid&&e.sid&&x.sid===e.sid)||(x.code&&e.code?x.code===e.code:nkey(x.name)===nkey(e.name));
   const names=base.filter(e=>later.some(k=>(k.students||[]).some(x=>same(x,e)))).map(e=>e.name);
   return {n:names.length,base:base.length,names,last}; }
+/* group-class renewal bonus (cơ chế lương IIa): after the course ends, % of students moving up a level – manager can type the % */
+function renewInfo(c,m){ if(isTut(c)||isKid(c)||!isAdult(c)) return {show:false}; const cnt=counted(c), tot=+c.total||24; if(cnt.length<tot) return {show:false};
+  const lastM=monthOf(cnt[tot-1].date), show=m===lastM||m===monthOf(addDays(lastM+"-01",32)), R=renewOf(c), man=c.renewPct!==""&&c.renewPct!=null;
+  const pct=man?+c.renewPct:(R.base?Math.round(100*R.n/R.base):null); return {show,lastM,end:cnt[tot-1].date,pct,man,rn:R.n,ns:R.base,names:R.names||[]}; }
 function renewOf(c){ const a=renewAuto(c), man=c.renewed!==""&&c.renewed!=null; return {n:man?+c.renewed:a.n,base:a.base,auto:!man,names:a.names,last:a.last}; }
 function counted(c){ const am=absMap(c); return S.lessons.filter(l=>l.classId===c.id&&(l.kind==="taught"||(l.kind==="stuabs"&&am[l.id]))).sort((a,b)=>a.date.localeCompare(b.date)); }
 function schedOn(c,date){ if(c.flex) return {days:[],times:c.times||{}}; const h=(c.schedHist||[]).slice().sort((a,b)=>a.from.localeCompare(b.from)); let d={days:c.days||[],times:c.times||{}};
@@ -823,8 +827,7 @@ function suggestions(m){ const out=[];
       out.push({key:"end_"+c.id,t,type:bt,classId:c.id,qty:1,unit:BTK[bt].u(t),why:`${(c.code||c.name).split(" ")[0]}: kết khoá ${tot}/${tot} ngày ${dm(cnt[tot-1].date)}`});
       if(isAdult(c)&&isAS(t)&&seniorNew(c)) out.push({key:"senior_"+c.id,t,type:"senior",classId:c.id,qty:1,unit:200000,why:`${(c.code||c.name).split(" ")[0]}: kết khoá ${dm(cnt[tot-1].date)} – thâm niên 200.000/lớp`});
     }
-    if(cnt.length>=tot&&!isTut(c)&&isAdult(c)){ const lastM=monthOf(cnt[tot-1].date), R=renewOf(c), ns=R.base, rn=R.n;
-      if(ns&&rn/ns>=.5&&(m===lastM||m===monthOf(addDays(lastM+"-01",32)))) out.push({key:"renew_"+c.id,t,type:rn/ns>=.8?"renew80":"renew50",classId:c.id,qty:1,unit:rn/ns>=.8?225000:115000,why:`${c.code||c.name}: ${rn}/${ns} HV lên lớp mới (${Math.round(100*rn/ns)}%)${R.auto?" · tự tính: "+R.names.join(", "):""}`}); }
+    { const ri=renewInfo(c,m); if(ri.show&&ri.pct!=null&&ri.pct>=50) out.push({key:"renew_"+c.id,t,type:ri.pct>=80?"renew80":"renew50",classId:c.id,qty:1,unit:ri.pct>=80?225000:115000,why:`${(c.code||c.name).split(" ")[0]}: tái phí lên level ${ri.pct}%${ri.man?" (quản lý nhập)":` (app đếm ${ri.rn}/${ri.ns}${ri.names.length?": "+ri.names.join(", "):""})`}`}); }
     if(isTut(c)&&c.renewedOn&&monthOf(c.renewedOn)===m){ const k=c.renewType||"tutor"; out.push({key:"renewT_"+c.id,t,type:k,classId:c.id,qty:1,unit:BTK[k].u(t),why:`${(c.code||c.name).split(" ")[0]}: học viên tái phí ${dm(c.renewedOn)}${k==="kidRenew"?" (kid, dưới 3 tháng)":k==="kidRenew3"?" (kid, từ 3 tháng)":""}`}); }
     // kid group classes: renewals recorded by reception when collecting fees (Thu học phí)
     if(isKid(c)){ const R=(c.kidRen||[]).filter(x=>monthOf(x.d)===m); ["kidRenew","kidRenew3"].forEach(k=>{ const L=R.filter(x=>x.k===k); if(!L.length) return;
@@ -1634,6 +1637,10 @@ $("#bForm").addEventListener("submit",async e=>{ e.preventDefault(); const b=BTK
   await addBonus({month:$("#p-month").value,teacherId:$("#b-teacher").value,type:b.k,label:b.n,classId:$("#b-class").value||"",qty,unit,amount:qty*unit,note:$("#b-note").value.trim()}); $("#b-note").value=""; $("#b-qty").value=1; toast("Đã thêm bonus"); });
 $("#b-close").addEventListener("click",()=>{ S.bFor=null; $("#bHome").appendChild($("#bForm")); renderPay(); });
 function bClassOpts(tid,cid){ const m=$("#p-month").value, t=tById(tid), C=[...new Map(monthEntries(m).filter(e=>t&&e.t.name===t.name).map(e=>[e.c.id,e.c])).values()]; $("#b-class").innerHTML=`<option value="">Không theo lớp</option>`+C.map(c=>`<option value="${c.id}"${c.id===cid?" selected":""}>${esc(c.code||c.name)}</option>`).join(""); }
+$("#p-detail").addEventListener("change",async e=>{ const i=e.target.closest("[data-rpct]"); if(!i) return; const c=S.classes.find(x=>x.id===i.dataset.rpct&&!x.coverOnly); if(!c) return;
+  const v=i.value===""?"":Math.max(0,Math.min(100,+i.value)); try{ await S.db.doc(cPath(c)).update({renewPct:v});
+    const ob=S.pay["b_renew_"+c.id]; if(ob&&v!==""){ if(v<50) await S.db.doc("pay/b_renew_"+c.id).delete(); else { const k=v>=80?"renew80":"renew50", u=v>=80?225000:115000; await S.db.doc("pay/b_renew_"+c.id).set(Object.assign({},ob,{type:k,label:BTK[k].n,unit:u,amount:u,note:`${(c.code||c.name).split(" ")[0]}: tái phí lên level ${v}% (quản lý nhập)`})); } }
+    toast(v===""?"Đã bỏ % nhập tay, dùng số app đếm":`${(c.code||c.name).split(" ")[0]}: tái phí ${v}% → ${v>=80?"225.000":v>=50?"115.000":"chưa đạt bonus"}`); }catch(err){ toast("Không lưu được"); } });
 $("#p-detail").addEventListener("click",async e=>{ const m=$("#p-month").value; let b;
   if(b=e.target.closest("[data-badd]")){ const [tid,cid]=b.dataset.badd.split("|"); S.bFor={tid,cid:cid||""}; renderPay(); return; }
   if(b=e.target.closest("[data-bdel]")){ if(b.dataset.sure!=="1"){ b.dataset.sure="1"; b.textContent="Bấm lần nữa để xoá"; setTimeout(()=>{ if(b.isConnected){ b.dataset.sure=""; b.textContent="Xoá"; } },4000); return; }
@@ -2426,8 +2433,11 @@ function payBlock(r){ const G={}, order=[];
   r.list.forEach(e=>{ const cov=e.kind==="cover", k=e.c.id+(cov?"|cv":""); if(!G[k]){ G[k]={c:e.c,cov,n:0,ns:0,gv:0,min:0,pay:0,rates:{}}; order.push(k); } const g=G[k];
     if(!g.gvl) g.gvl=[]; if(e.kind==="noshow") g.ns++; else g.n++; if(e.l.foreign&&+e.l.foreignMin>0){ g.gv++; g.gvl.push(e); } g.min+=+e.min||0; g.pay+=+e.pay||0; if(e.r&&+e.r.rate) g.rates[`${fmt(e.r.rate)}/${e.r.per}′`]=(g.rates[`${fmt(e.r.rate)}/${e.r.per}′`]||0)+1; });
   const sug=(SUG||[]).map((x,i)=>Object.assign({i},x)).filter(x=>x.t.id===r.t.id&&!x.added), usedB=new Set(), usedS=new Set();
+  const renRow=cid=>{ const c=cById(cid); if(!c) return ""; const ri=renewInfo(c,$("#p-month").value); if(!ri.show) return ""; const amt=ri.pct==null?null:ri.pct>=80?225000:ri.pct>=50?115000:0;
+    return `<tr class="bsub"><td colspan="4">↳ <b>Tái phí lên level</b> (kết khoá ${dm(ri.end)}): <input type="number" min="0" max="100" step="1" data-rpct="${cid}" value="${ri.man?ri.pct:""}" placeholder="${ri.pct==null?"%":ri.pct}" aria-label="Phần trăm học viên tái phí lớp ${esc((c.code||c.name).split(" ")[0])}" style="width:70px;padding:3px 6px;display:inline-block"> %
+      <span class="note">${ri.man?"quản lý nhập":ri.ns?`app đếm ${ri.rn}/${ri.ns} HV`:"nhập % học viên lên lớp mới"} · ≥50%: 115.000 · ≥80%: 225.000</span></td><td class="n">${amt==null?"—":amt?`<b>${fmt(amt)}</b>`:'<span class="note">chưa đạt</span>'}</td></tr>`; };
   const subRows=(cid,first)=>{ if(!first) return ""; const B=r.blist.filter(b=>b.classId===cid), X=sug.filter(x=>x.classId===cid); B.forEach(b=>usedB.add(b.id)); X.forEach(x=>usedS.add(x.i));
-    return B.map(bRow).join("")+X.map(sRow).join("")+`<tr class="bsub"><td colspan="5"><button class="btn ghost small" type="button" data-badd="${r.t.id}|${cid}">+ Bonus cho lớp này</button></td></tr>`; };
+    return renRow(cid)+B.map(bRow).join("")+X.map(sRow).join("")+`<tr class="bsub"><td colspan="5"><button class="btn ghost small" type="button" data-badd="${r.t.id}|${cid}">+ Bonus cho lớp này</button></td></tr>`; };
   const gvRows=g=>g.gvl.map(e=>{ const fm=+e.l.foreignMin; return `<tr class="bsub"><td colspan="4">↳ ${dm(e.l.date)} · ${e.kind==="part"?`dạy cùng GV ${esc(e.l.teacher)} ${fm}′ (GVNN – lương tính riêng)`:`có GVNN ${esc(e.l.foreign)} ${fm}′: ${e.min-fm>0?`${e.min-fm}′ dạy một mình + `:""}${fm}′ dạy cùng tính ${+PS().tkPct||0}%`}</td><td class="n">${fmt(e.pay)}</td></tr>`; }).join("");
   const seenC=new Set();
   const cls=order.map(k=>{ const g=G[k], rk=Object.keys(g.rates), first=!seenC.has(g.c.id); seenC.add(g.c.id);
