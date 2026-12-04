@@ -1630,10 +1630,23 @@ function renderBonus(m){ SUG=suggestions(m);
   $("#b-list").innerHTML=L.length?`<table><thead><tr><th>Giáo viên</th><th>Khoản</th><th class="n">SL × mức</th><th class="n">Tổng</th><th>Ghi chú</th><th></th></tr></thead><tbody>`+
     L.map(b=>`<tr><td>${esc((tById(b.teacherId)||{}).name||"")}</td><td>${esc(b.label)}</td><td class="n">${b.qty} × ${fmt(b.unit)}</td><td class="n"><b>${fmt(b.amount)}</b></td><td class="note">${esc(b.note||"")}</td><td><button class="btn danger small" type="button" data-bdel="${b.id}">Xoá</button></td></tr>`).join("")+`</tbody></table>`
     :`<div class="empty">Chưa có thưởng trong ${monthLabel(m)}.</div>`; }
-function bPreset(){ const b=BTK[$("#b-type").value], t=tById($("#b-teacher").value); if(!b) return; $("#b-note").placeholder=BNOTE[b.k]||"Ghi chú"; $("#b-unit").value=b.u(t)||""; $("#b-qtyL").textContent=b.q; $("#b-hint").textContent=(b.k==="senior"&&!isAS(t)?"⚠ Giáo viên này không phải cấp A/S. ":"")+b.h; }
+function bPreset(){ const b=BTK[$("#b-type").value], t=tById($("#b-teacher").value); if(!b) return; $("#b-note").placeholder=BNOTE[b.k]||"Ghi chú"; $("#b-unit").value=b.u(t)||""; $("#b-qtyL").textContent=b.q; $("#b-hint").textContent=(b.k==="senior"&&!isAS(t)?"⚠ Giáo viên này không phải cấp A/S. ":"")+b.h;
+  const rn=b.k==="renew50"||b.k==="renew80", q=$("#b-qty"), u=$("#b-unit"); q.min=rn?0:1; q.max=rn?100:""; u.readOnly=rn;
+  if(rn){ $("#b-qtyL").textContent="% tái phí"; q.value=""; q.placeholder="%"; u.value=""; u.placeholder="app tự tính"; $("#b-hint").textContent="Chọn lớp và nhập % học viên tái phí lên level. Dưới 50%: không có bonus · ≥50%: 115.000 · ≥80%: 225.000."; }
+  else { q.placeholder=""; u.placeholder=""; if(!q.value) q.value=1; } }
+async function saveRenewPct(c,v,silent){ await S.db.doc(cPath(c)).update({renewPct:v}); const id="b_renew_"+c.id, ob=S.pay[id], code=(c.code||c.name).split(" ")[0];
+  if(v!=="") for(const k of Object.keys(S.pay).filter(k=>k!==id&&k.startsWith("b_")&&S.pay[k]&&(S.pay[k].type==="renew50"||S.pay[k].type==="renew80")&&S.pay[k].classId===c.id)){ try{ await S.db.doc("pay/"+k).delete(); }catch(err){} }
+  if(v!==""&&v<50){ if(ob) await S.db.doc("pay/"+id).delete(); }
+  else if(v!==""&&ob){ const k=v>=80?"renew80":"renew50", u=v>=80?225000:115000; await S.db.doc("pay/"+id).set(Object.assign({},ob,{type:k,label:BTK[k].n,qty:1,unit:u,amount:u,note:`${code}: tái phí lên level ${v}% (quản lý nhập)`})); }
+  if(!silent) toast(v===""?"Đã bỏ % nhập tay, dùng số app đếm":`${code}: tái phí ${v}% → ${v>=80?"225.000":v>=50?"115.000":"không có bonus (dưới 50%)"}`); }
 $("#b-type").addEventListener("change",bPreset); $("#b-teacher").addEventListener("change",bPreset);
 async function addBonus(rec,key){ try{ await S.db.doc("pay/b_"+(key||uid())).set(rec); }catch(err){ toast("Không lưu được"); } }
-$("#bForm").addEventListener("submit",async e=>{ e.preventDefault(); const b=BTK[$("#b-type").value], qty=+$("#b-qty").value||1; let unit=+$("#b-unit").value||0; if(!unit) return toast("Nhập số tiền");
+$("#bForm").addEventListener("submit",async e=>{ e.preventDefault(); const b=BTK[$("#b-type").value], qty=+$("#b-qty").value||1; let unit=+$("#b-unit").value||0;
+  if(b.k==="renew50"||b.k==="renew80"){ const cid=$("#b-class").value, c=S.classes.find(x=>x.id===cid&&!x.coverOnly), raw=$("#b-qty").value; if(!c) return toast("Chọn lớp tái phí"); if(raw==="") return toast("Nhập % tái phí");
+    const v=Math.max(0,Math.min(100,+raw)), code=(c.code||c.name).split(" ")[0]; try{ await saveRenewPct(c,v,true);
+      if(v>=50){ const k=v>=80?"renew80":"renew50", u=v>=80?225000:115000; await S.db.doc("pay/b_renew_"+c.id).set({month:$("#p-month").value,teacherId:$("#b-teacher").value,type:k,label:BTK[k].n,classId:c.id,qty:1,unit:u,amount:u,note:`${code}: tái phí lên level ${v}% (quản lý nhập)`}); }
+      toast(`${code}: tái phí ${v}% → ${v>=80?"225.000":v>=50?"115.000":"không có bonus (dưới 50%)"}`); $("#b-note").value=""; $("#b-qty").value=""; }catch(err){ toast("Không lưu được"); } return; }
+  if(!unit) return toast("Nhập số tiền");
   if(b.k==="outdoor"&&unit>OUT_MAX){ unit=OUT_MAX; $("#b-unit").value=unit; toast("Hoàn tiền outdoor tối đa 50.000đ mỗi buổi – đã tính 50.000đ"); }
   await addBonus({month:$("#p-month").value,teacherId:$("#b-teacher").value,type:b.k,label:b.n,classId:$("#b-class").value||"",qty,unit,amount:qty*unit,note:$("#b-note").value.trim()}); $("#b-note").value=""; $("#b-qty").value=1; toast("Đã thêm bonus"); });
 $("#b-close").addEventListener("click",()=>{ S.bFor=null; $("#bHome").appendChild($("#bForm")); renderPay(); });
@@ -1642,9 +1655,7 @@ $("#p-detail").addEventListener("change",async e=>{ const q=e.target.closest("[d
   if(q){ const id=q.dataset.bqty||q.dataset.bnote, b=S.pay[id]; if(!b) return; const patch=q.dataset.bqty?{qty:Math.max(1,+q.value||1)}:{note:q.value.trim()}; if(patch.qty) patch.amount=patch.qty*(+b.unit||0);
     try{ await S.db.doc("pay/"+id).set(Object.assign({},b,patch)); toast(patch.qty?`Số lượng ${patch.qty} → ${fmt(patch.amount)}đ`:"Đã lưu ghi chú"); }catch(err){ toast("Không lưu được"); } return; }
   const i=e.target.closest("[data-rpct]"); if(!i) return; const c=S.classes.find(x=>x.id===i.dataset.rpct&&!x.coverOnly); if(!c) return;
-  const v=i.value===""?"":Math.max(0,Math.min(100,+i.value)); try{ await S.db.doc(cPath(c)).update({renewPct:v});
-    const ob=S.pay["b_renew_"+c.id]; if(ob&&v!==""){ if(v<50) await S.db.doc("pay/b_renew_"+c.id).delete(); else { const k=v>=80?"renew80":"renew50", u=v>=80?225000:115000; await S.db.doc("pay/b_renew_"+c.id).set(Object.assign({},ob,{type:k,label:BTK[k].n,unit:u,amount:u,note:`${(c.code||c.name).split(" ")[0]}: tái phí lên level ${v}% (quản lý nhập)`})); } }
-    toast(v===""?"Đã bỏ % nhập tay, dùng số app đếm":`${(c.code||c.name).split(" ")[0]}: tái phí ${v}% → ${v>=80?"225.000":v>=50?"115.000":"chưa đạt bonus"}`); }catch(err){ toast("Không lưu được"); } });
+  const v=i.value===""?"":Math.max(0,Math.min(100,+i.value)); try{ await saveRenewPct(c,v); }catch(err){ toast("Không lưu được"); } });
 $("#p-detail").addEventListener("click",async e=>{ const m=$("#p-month").value; let b;
   if(b=e.target.closest("[data-bno]")){ const [tid,ks]=b.dataset.bno.split("|"), K=ks.split(","), m=$("#p-month").value, B=bonusesIn(m).filter(x=>x.teacherId===tid&&K.includes(x.type));
     if(B.length){ if(b.dataset.sure!=="1"){ b.dataset.sure="1"; b.textContent="Bấm lần nữa: xoá bonus"; setTimeout(()=>{ if(b.isConnected){ b.dataset.sure=""; b.textContent="Không"; } },4000); return; }
