@@ -114,7 +114,7 @@ details.offcls{margin-top:14px} details.offcls summary{cursor:pointer;font-weigh
 .regform fieldset{border:1px solid var(--line);border-radius:12px;padding:10px 12px 4px;margin:0 0 10px} .regform legend{font-weight:700;padding:0 6px} .regform .row{margin:0}
 body.nofee .fc{display:none!important}
 .pblk tr.bsub td{background:var(--bg);font-size:13px;padding:4px 8px 4px 22px} .pblk tr.sug td{opacity:.9}
-.bchips{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin:8px 0 0;font-size:13px} .bchips>b{flex:1 1 100%} .bchip{display:inline-flex;gap:4px;align-items:center;border:1px dashed var(--line);border-radius:999px;padding:2px 4px 2px 10px}
+.bchips{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin:8px 0 0;font-size:13px} .bchips>b{flex:1 1 100%} .bchip{display:inline-flex;gap:6px;align-items:center;border:1px dashed var(--line);border-radius:999px;padding:2px 3px 2px 10px} .bchip.yes{border:1px solid var(--ok,#2e7d32);background:var(--ok-soft,#e8f5e9)} .bchip.no{opacity:.65} .bchip .seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden} .bchip .seg button{border:0;background:transparent;font:inherit;font-size:12px;padding:3px 9px;cursor:pointer;color:var(--ink)} .bchip .seg button.on{background:var(--navy,#1f3a6d);color:#fff}
 .pblk{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 12px} .pblk h3{margin:0 0 8px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline} .pblk table td,.pblk table th{padding:6px 8px} .pblk tr.sub td{background:var(--bg);font-weight:700} .pblk tr.tot td{border-top:2px solid var(--ink);font-weight:800;font-size:15px}
 .pgrand{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:10px;margin:4px 0 12px} .pgrand div{border:1px solid var(--line);border-radius:12px;padding:10px 12px} .pgrand b{display:block;font-size:22px} .pgrand span{font-size:12px;color:var(--muted)} .pgrand .due{border-color:var(--a)} .pgrand .due b{color:var(--a)}
 .regchips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 12px} .regchips button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer} .regchips button[aria-pressed="true"]{background:var(--navy,#1f3a6d);color:#fff;border-color:transparent} .regchips b{margin-left:4px}
@@ -1646,7 +1646,11 @@ $("#p-detail").addEventListener("change",async e=>{ const q=e.target.closest("[d
     const ob=S.pay["b_renew_"+c.id]; if(ob&&v!==""){ if(v<50) await S.db.doc("pay/b_renew_"+c.id).delete(); else { const k=v>=80?"renew80":"renew50", u=v>=80?225000:115000; await S.db.doc("pay/b_renew_"+c.id).set(Object.assign({},ob,{type:k,label:BTK[k].n,unit:u,amount:u,note:`${(c.code||c.name).split(" ")[0]}: tái phí lên level ${v}% (quản lý nhập)`})); } }
     toast(v===""?"Đã bỏ % nhập tay, dùng số app đếm":`${(c.code||c.name).split(" ")[0]}: tái phí ${v}% → ${v>=80?"225.000":v>=50?"115.000":"chưa đạt bonus"}`); }catch(err){ toast("Không lưu được"); } });
 $("#p-detail").addEventListener("click",async e=>{ const m=$("#p-month").value; let b;
-  if(b=e.target.closest("[data-badd]")){ const [tid,cid,type]=b.dataset.badd.split("|"); S.bFor={tid,cid:cid||"",type:type||""}; renderPay(); return; }
+  if(b=e.target.closest("[data-bno]")){ const [tid,ks]=b.dataset.bno.split("|"), K=ks.split(","), m=$("#p-month").value, B=bonusesIn(m).filter(x=>x.teacherId===tid&&K.includes(x.type));
+    if(B.length){ if(b.dataset.sure!=="1"){ b.dataset.sure="1"; b.textContent="Bấm lần nữa: xoá bonus"; setTimeout(()=>{ if(b.isConnected){ b.dataset.sure=""; b.textContent="Không"; } },4000); return; }
+      for(const x of B){ try{ await S.db.doc("pay/"+x.id).delete(); }catch(err){} } }
+    const cur=bNo(tid); await setPayment(tid,{bno:[...new Set(cur.concat(K))]}); toast("Đã chọn: Không"); return; }
+  if(b=e.target.closest("[data-badd]")){ const [tid,cid,type]=b.dataset.badd.split("|"); if(type){ const cur=bNo(tid); if(cur.includes(type)){ const K=(BCHIP.find(c=>c[1].includes(type))||[0,[type]])[1]; await setPayment(tid,{bno:cur.filter(k=>!K.includes(k))}); } } S.bFor={tid,cid:cid||"",type:type||""}; renderPay(); return; }
   if(b=e.target.closest("[data-bdel]")){ if(b.dataset.sure!=="1"){ b.dataset.sure="1"; b.textContent="Bấm lần nữa để xoá"; setTimeout(()=>{ if(b.isConnected){ b.dataset.sure=""; b.textContent="Xoá"; } },4000); return; }
     try{ await S.db.doc("pay/"+b.dataset.bdel).delete(); toast("Đã xoá bonus"); }catch(err){ toast("Không xoá được"); } return; }
   if(b=e.target.closest("[data-sbill]")){ const x=billOf(b.dataset.sbill); if(x&&x.img) showImg(x.img); return; }
@@ -2441,14 +2445,17 @@ $("#p-senior").addEventListener("change",async e=>{ const i=e.target.closest("[d
 const BCHIP=[["Kết khoá – sửa HW",["hwEnd"],x=>x.adult],["Tái phí lớp giao tiếp",["renew50","renew80"],x=>x.adult],["Thâm niên (cấp A, S)",["senior"],x=>x.adult&&x.as],["Tái phí lớp kèm",["tutor"],x=>x.tut],
   ["Kid kết khoá – sửa HW",["kidHw2","kidHw3"],x=>x.kid],["Kid tái phí",["kidRenew","kidRenew3"],x=>x.kid||x.tut],["MFV – video nhận xét",["mfv"],x=>x.kid],["Giới thiệu học viên",["referral"],()=>true],
   ["Giáo viên ưu tú (quý)",["star"],()=>true],["Bonus content",["content"],()=>true],["Outdoor",["outdoor"],x=>x.adult||x.kid]];
+const bNo=tid=>((S.pay[`p_${$("#p-month").value}_${tid}`]||{}).bno)||[];
 function bChips(r){ const C=[...new Map(r.list.map(e=>[e.c.id,e.c])).values()], x={adult:C.some(c=>isAdult(c)&&!isTut(c)),tut:C.some(isTut),kid:C.some(isKid),as:isAS(r.t)};
-  const items=BCHIP.filter(([, ,f])=>f(x)).map(([l,ks])=>{ const B=r.blist.filter(b=>ks.includes(b.type)), amt=B.reduce((a,b)=>a+(+b.amount||0),0);
-    return B.length?`<span class="pill ok" title="${esc(B.map(b=>b.note||b.label).join(" · "))}">✓ ${esc(l)}: ${fmt(amt)}</span>`:`<span class="bchip"><span class="note">${esc(l)}: Không</span> <button class="btn ghost small" type="button" data-badd="${r.t.id}||${ks[0]}">Có</button></span>`; });
+  const no=bNo(r.t.id);
+  const items=BCHIP.filter(([, ,f])=>f(x)).map(([l,ks])=>{ const B=r.blist.filter(b=>ks.includes(b.type)), amt=B.reduce((a,b)=>a+(+b.amount||0),0), st=B.length?"yes":no.includes(ks[0])?"no":"";
+    return `<span class="bchip ${st}" title="${esc(B.map(b=>b.note||b.label).join(" · "))}"><span>${st==="yes"?"✓ ":""}${esc(l)}${st==="yes"?`: <b>${fmt(amt)}</b>`:""}</span>
+      <span class="seg"><button type="button" class="${st==="yes"?"on":""}" data-badd="${r.t.id}||${ks[0]}" aria-pressed="${st==="yes"}">Có</button><button type="button" class="${st==="no"?"on":""}" data-bno="${r.t.id}|${ks.join(",")}" aria-pressed="${st==="no"}">Không</button></span></span>`; });
   return `<div class="bchips"><b>Các mục bonus ${monthLabel($("#p-month").value)}</b>${items.join("")}</div>`; }
 function payBlock(r){ const G={}, order=[];
   r.list.forEach(e=>{ const cov=e.kind==="cover", k=e.c.id+(cov?"|cv":""); if(!G[k]){ G[k]={c:e.c,cov,n:0,ns:0,gv:0,min:0,pay:0,rates:{}}; order.push(k); } const g=G[k];
     if(!g.gvl) g.gvl=[]; if(e.kind==="noshow") g.ns++; else g.n++; if(e.l.foreign&&+e.l.foreignMin>0){ g.gv++; g.gvl.push(e); } g.min+=+e.min||0; g.pay+=+e.pay||0; if(e.r&&+e.r.rate) g.rates[`${fmt(e.r.rate)}/${e.r.per}′`]=(g.rates[`${fmt(e.r.rate)}/${e.r.per}′`]||0)+1; });
-  const sug=(SUG||[]).map((x,i)=>Object.assign({i},x)).filter(x=>x.t.id===r.t.id&&!x.added), usedB=new Set(), usedS=new Set();
+  const sug=(SUG||[]).map((x,i)=>Object.assign({i},x)).filter(x=>x.t.id===r.t.id&&!x.added&&!bNo(r.t.id).includes(x.type)&&!(BCHIP.find(c=>c[1].includes(x.type))||[0,[]])[1].some(k=>bNo(r.t.id).includes(k))), usedB=new Set(), usedS=new Set();
   const renRow=cid=>{ const c=cById(cid); if(!c) return ""; const ri=renewInfo(c,$("#p-month").value); if(!ri.show) return ""; const amt=ri.pct==null?null:ri.pct>=80?225000:ri.pct>=50?115000:0;
     return `<tr class="bsub"><td colspan="4">↳ <b>Tái phí lên level</b> (kết khoá ${dm(ri.end)}): <input type="number" min="0" max="100" step="1" data-rpct="${cid}" value="${ri.man?ri.pct:""}" placeholder="${ri.pct==null?"%":ri.pct}" aria-label="Phần trăm học viên tái phí lớp ${esc((c.code||c.name).split(" ")[0])}" style="width:70px;padding:3px 6px;display:inline-block"> %
       <span class="note">${ri.man?"quản lý nhập":ri.ns?`app đếm ${ri.rn}/${ri.ns} HV`:"nhập % học viên lên lớp mới"} · ≥50%: 115.000 · ≥80%: 225.000</span></td><td class="n">${amt==null?"—":amt?`<b>${fmt(amt)}</b>`:'<span class="note">chưa đạt</span>'}</td></tr>`; };
