@@ -114,7 +114,8 @@ details.offcls{margin-top:14px} details.offcls summary{cursor:pointer;font-weigh
 .regform fieldset{border:1px solid var(--line);border-radius:12px;padding:10px 12px 4px;margin:0 0 10px} .regform legend{font-weight:700;padding:0 6px} .regform .row{margin:0}
 body.nofee .fc{display:none!important}
 .pblk tr.bsub td{background:var(--bg);font-size:13px;padding:4px 8px 4px 22px} .pblk tr.sug td{opacity:.9}
-.bchips{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin:8px 0 0;font-size:13px} .bchips>b{flex:1 1 100%} .bchip{display:inline-flex;gap:6px;align-items:center;border:1px dashed var(--line);border-radius:999px;padding:2px 3px 2px 10px} .bchip.yes{border:1px solid var(--ok,#2e7d32);background:var(--ok-soft,#e8f5e9)} .bchip.no{opacity:.65} .bchip .seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden} .bchip .seg button{border:0;background:transparent;font:inherit;font-size:12px;padding:3px 9px;cursor:pointer;color:var(--ink)} .bchip .seg button.on{background:var(--navy,#1f3a6d);color:#fff}
+.bchips{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin:8px 0 0;font-size:13px} .bchips>b{flex:1 1 100%} .bchip{display:inline-flex;gap:6px;align-items:center;border:1px dashed var(--line);border-radius:999px;padding:2px 3px 2px 10px} .bchip.yes{border:1px solid var(--ok,#2e7d32);background:var(--ok-soft,#e8f5e9)} .bchip.no{opacity:.65} .bchip .seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden} .bchip .seg button{border:0;background:transparent;font:inherit;font-size:12px;padding:3px 9px;cursor:pointer;color:var(--ink)} .bchip .vform{background:var(--a-soft,#fdecec);border-radius:10px;padding:8px 10px}.vform .row{display:flex;flex-wrap:wrap;gap:8px}.vform .field{min-width:0;flex:1 1 150px}.vform .field.sm{flex:0 1 130px}
+.seg button.on{background:var(--navy,#1f3a6d);color:#fff}
 .pblk{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 12px} .pblk h3{margin:0 0 8px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline} .pblk table td,.pblk table th{padding:6px 8px} .pblk tr.sub td{background:var(--bg);font-weight:700} .pblk tr.tot td{border-top:2px solid var(--ink);font-weight:800;font-size:15px}
 .pgrand{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:10px;margin:4px 0 12px} .pgrand div{border:1px solid var(--line);border-radius:12px;padding:10px 12px} .pgrand b{display:block;font-size:22px} .pgrand span{font-size:12px;color:var(--muted)} .pgrand .due{border-color:var(--a)} .pgrand .due b{color:var(--a)}
 .regchips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 12px} .regchips button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer} .regchips button[aria-pressed="true"]{background:var(--navy,#1f3a6d);color:#fff;border-color:transparent} .regchips b{margin-left:4px}
@@ -791,13 +792,66 @@ function lessonEntries(l,am){ const c=cById(l.classId); if(!c) return []; const 
 }
 function monthEntries(m){ const out=[]; S.classes.forEach(c=>{ const am=absMap(c); S.lessons.filter(l=>l.classId===c.id&&monthOf(l.date)===m).forEach(l=>out.push(...lessonEntries(l,am))); }); return out.sort((a,b)=>a.l.date.localeCompare(b.l.date)); }
 const bonusesIn=m=>Object.entries(S.pay).filter(([k,v])=>k.startsWith("b_")&&v.month===m).map(([k,v])=>Object.assign({id:k},v));
+/* ---------- chế tài (Nội quy GV TEL 2026, Phần 8) ----------
+   how: fix = số tiền/lần · esc = lần 1 nhắc nhở, từ lần 2 số tiền · les = % lương 1 buổi (chọn buổi) · late = đi trễ theo phút · rec = record 3 tháng
+        cls = % lương tháng của 1 lớp · mon = % tổng lương tháng · bon = % tổng bonus · sec = bảo mật · warn = chỉ ghi nhận */
+const VR=[
+ ["0","Nhắc nhở lần 1 (vi phạm khác)","warn",0,"Trung tâm nhắc nhở lần 1 với các lỗi không ghi chế tài ngay trong bảng."],
+ ["1","Báo nghỉ / đổi lịch dưới 6 tiếng hoặc ngoài 7:00–22:00","fix",20000,""],
+ ["2","Nghỉ đột xuất quá số lần (kèm >1 lần/tháng, đông >2 lần/2 tháng)","les",100,"Dạy bù, không tính lương buổi bù. Từ lần 2: tính như lỗi 9 (200%)."],
+ ["3","Trả lớp khi chưa dạy hết khoá (báo dưới 1 tháng)","cls",30,"30% lương tháng của lớp, tối thiểu 100.000."],
+ ["4","Xin nghỉ hẳn, báo gấp dưới 1 tháng","mon",100,"Không nhận lương tháng đó."],
+ ["5","Xin nghỉ tạm thời, báo gấp dưới 1 tháng","mon",100,"Giữ lương tháng đó; khi GV quay lại, trả lại 30% (nhập ở Điều chỉnh)."],
+ ["6","Đi trễ không lý do chính đáng","late",0,"1–5′: cảnh cáo · 6–10′: 10% · 11–20′: 50% · trên 20′: 70% lương buổi. Vẫn dạy bù đủ giờ."],
+ ["7","Trang phục / bảng tên / ngôn từ, bị HV phản ánh","esc",50000,"Lần đầu nhắc nhở, từ lần 2: 50.000."],
+ ["8","Dạy thiếu giờ so với buổi học","les",100,"Dạy bù gấp đôi thời gian thiếu, buổi bù không tính lương."],
+ ["9","Tự ý bỏ lớp, cho nghỉ, tự xếp lịch bù không báo trung tâm","les",200,"200% lương buổi vi phạm. Nặng: tối đa 1.000.000 (sửa số tiền) hoặc dừng hợp tác."],
+ ["10","Không điểm danh / không gửi ảnh homework trước hết ngày","les",10,""],
+ ["11a","Không viết lesson comment trên nhóm lớp","fix",50000,"Lần 2 trong tháng (11a + 11b): không tính bonus chữa bài tháng đó."],
+ ["11b","Lesson comment thiếu / tự đổi phần homework","fix",50000,"Lần 2 trong tháng (11a + 11b): không tính bonus chữa bài tháng đó."],
+ ["12","Không hoàn thành nhận xét giữa kỳ, cuối kỳ (kid: định kỳ)","fix",50000,"50.000 mỗi lớp."],
+ ["13","Lớp kèm: dạy quá số buổi HV đăng ký","les",100,"Không tính lương buổi dạy quá."],
+ ["14","Lớp online: làm việc riêng trong giờ dạy","fix",50000,""],
+ ["15","Lớp online: không bật camera","fix",50000,""],
+ ["16","Lớp online: không quay record buổi học","rec",0,"Tính trong 3 tháng: lần 1 nhắc nhở · lần 2: 50% lương buổi · lần 3: 100%."],
+ ["17","Không soạn bài trước, dạy sai kiến thức / giáo trình","fix",50000,""],
+ ["18","Nhắn riêng HV, không phản hồi trên nhóm lớp","fix",100000,""],
+ ["19","Không chữa homework HV nộp đúng hạn","fix",50000,""],
+ ["20","Tự đổi tài liệu / không follow lesson plan","les",50,"Chỉ nhận 50% lương buổi vi phạm."],
+ ["21","Không xếp bàn ghế, lau bảng, trả phòng không ngăn nắp","fix",10000,""],
+ ["22","Họp / training / dự giờ chéo không đúng quy định","fix",50000,""],
+ ["23","Trễ deadline việc có bonus","bon",20,"Trừ 20% tổng bonus tháng."],
+ ["24","Vi phạm bảo mật thông tin, dữ liệu HV","sec",0,"Tài liệu nội bộ: 500.000 · thông tin HV/PH: 1.000.000 · dùng dữ liệu HV: 100% lương tháng."],
+ ["25","Dạy riêng / lôi kéo HV ra ngoài trung tâm","warn",0,"Chấm dứt hợp tác ngay (chỉ ghi nhận)."]];
+const VRK=Object.fromEntries(VR.map(v=>[v[0],v])), VSEC=[["a","Chia sẻ tài liệu nội bộ, lesson plan, biểu mẫu",500000],["b","Chia sẻ thông tin cá nhân HV, phụ huynh",1000000],["c","Dùng dữ liệu HV cho mục đích riêng / bên thứ ba",-100]];
+const vioOf=(m,tid)=>((S.pay[`p_${m}_${tid}`]||{}).vio)||[];
+const prevM=m=>monthOf(addDays(m+"-01",-1));
+// số tiền + giải thích cho 1 vi phạm, theo các lần trước trong tháng (lỗi 16: trong 3 tháng)
+function vioCalc(m,r,d,skipId){ const v=VRK[d.k]; if(!v) return {amt:0,txt:""}; const how=v[2], L=vioOf(m,r.t.id).filter(x=>x.id!==skipId);
+  const same=L.filter(x=>x.k===d.k||(d.k[0]==="1"&&d.k.length===3&&x.k.slice(0,2)===d.k.slice(0,2)&&x.k.length===3)).length, n=same+1;
+  const les=d.lid?r.list.filter(e=>e.l.id===d.lid&&e.t.id===r.t.id).reduce((a,e)=>a+e.pay,0):0, need=x=>x?"":"";
+  let amt=0, txt="";
+  if(how==="fix"){ amt=v[3]; txt=`${fmt(v[3])}/lần`; }
+  else if(how==="esc"){ amt=n>=2?v[3]:0; txt=n>=2?`lần ${n} trong tháng: ${fmt(v[3])}`:"lần 1 trong tháng: nhắc nhở"; }
+  else if(how==="les"){ const pc=d.k==="2"&&n>=2?200:v[3]; amt=Math.round(les*pc/100); txt=d.lid?`${pc}% × lương buổi ${fmt(les)}`:"chọn buổi vi phạm"; if(d.k==="2"&&n>=2) txt+=" (lần 2: tính như lỗi 9)"; }
+  else if(how==="late"){ const mn=+d.min||0, pc=mn>20?70:mn>10?50:mn>5?10:0; amt=Math.round(les*pc/100); txt=!mn?"nhập số phút trễ":pc?`trễ ${mn}′: ${pc}% × lương buổi ${fmt(les)}${d.lid?"":" (chọn buổi)"}`:`trễ ${mn}′: cảnh cáo, ghi vào hồ sơ`; }
+  else if(how==="rec"){ const M=[m,prevM(m),prevM(prevM(m))], k=M.reduce((a,mm)=>a+vioOf(mm,r.t.id).filter(x=>x.k==="16"&&x.id!==skipId&&(mm!==m||true)).length,0)+1, pc=k>=3?100:k===2?50:0; amt=Math.round(les*pc/100); txt=`lần ${k} trong 3 tháng: ${pc?`${pc}% × lương buổi ${fmt(les)}${d.lid?"":" (chọn buổi)"}`:"nhắc nhở"}`; }
+  else if(how==="cls"){ const cp=r.list.filter(e=>e.c.id===d.cid).reduce((a,e)=>a+e.pay,0); amt=d.cid?Math.max(100000,Math.round(cp*.3)):0; txt=d.cid?`30% × lương tháng của lớp ${fmt(cp)} (tối thiểu 100.000)`:"chọn lớp"; }
+  else if(how==="mon"){ amt=r.base+r.fixed+r.bonus+r.adj; txt=`100% lương tháng ${fmt(amt)}`; }
+  else if(how==="bon"){ amt=Math.round(r.bonus*.2); txt=`20% × tổng bonus ${fmt(r.bonus)}`; }
+  else if(how==="sec"){ const x=VSEC.find(y=>y[0]===(d.sub||"a")); amt=x[2]<0?r.base+r.fixed+r.bonus+r.adj:x[2]; txt=x[2]<0?`100% lương tháng ${fmt(amt)}`:`${fmt(x[2])}/lần`; }
+  else { amt=0; txt="ghi nhận, không trừ tiền"; }
+  return {amt,txt,n}; }
 function payroll(m){ const s=PS(), rows={};
   const mk=t=>rows[t.id]||(rows[t.id]={t,lessons:0,minutes:0,base:0,bonus:0,adj:0,list:[],blist:[]});
   monthEntries(m).forEach(e=>{ const r=mk(e.t); r.lessons++; r.minutes+=e.min; r.base+=e.pay; r.list.push(e); });
   bonusesIn(m).forEach(b=>{ const t=tById(b.teacherId); if(!t) return; const r=mk(t); r.bonus+=+b.amount||0; r.blist.push(b); });
   S.teachers.filter(t=>t.active!==false&&+tPay(t).fixed>0).forEach(t=>mk(t)); // fixed monthly salary (e.g. manager)
   Object.values(rows).forEach(r=>{ const p=S.pay[`p_${m}_${r.t.id}`]||{}; r.adj=+p.adj||0; r.adjNote=p.adjNote||""; r.paid=!!p.paid; r.paidOn=p.date||"";
-    r.fixed=+tPay(r.t).fixed||0; r.fixedLabel=tPay(r.t).fixedLabel||"Lương quản lý"; r.gross=r.base+r.fixed+r.bonus+r.adj; r.ded=0; r.net=r.gross; }); // trung tâm không khấu trừ % lương
+    r.fixed=+tPay(r.t).fixed||0; r.fixedLabel=tPay(r.t).fixedLabel||"Lương quản lý"; r.gross=r.base+r.fixed+r.bonus+r.adj;
+    r.vio=(p.vio||[]).slice().sort((a,b)=>(a.d||"").localeCompare(b.d||"")); r.hwLost=0;
+    if(r.vio.filter(x=>x.k==="11a"||x.k==="11b").length>=2) r.hwLost=r.blist.filter(b=>["hwEnd","kidHw2","kidHw3"].includes(b.type)).reduce((a,b)=>a+(+b.amount||0),0);
+    r.ded=r.vio.reduce((a,x)=>a+(+x.amount||0),0)+r.hwLost; r.net=r.gross-r.ded; }); // không khấu trừ % lương; chỉ trừ chế tài theo nội quy
   return Object.values(rows).sort((a,b)=>a.t.name.localeCompare(b.t.name)); }
 /* ---------- bonuses ---------- */
 const isAS=t=>["NA","SS"].includes(tPay(t).grade);
@@ -1606,16 +1660,16 @@ function renderPay(){ const m=monthSel($("#p-month")); archOpen(a=>monthOf(a.fro
   if(!S.payOK){ $("#p-table").innerHTML=`<div class="banner">Chỉ CEO xem được lương.</div>`; $("#p-stats").innerHTML=""; return; }
   const R=payroll(m), T=R.reduce((a,r)=>({l:a.l+r.lessons,b:a.b+r.base,fx:a.fx+(r.fixed||0),bo:a.bo+r.bonus,g:a.g+r.gross,d:a.d+r.ded,n:a.n+r.net}),{l:0,b:0,fx:0,bo:0,g:0,d:0,n:0}), s=PS();
   const tile=(k,v)=>`<div class="stat"><span class="k">${k}</span><span class="v">${v}</span></div>`;
-  $("#p-stats").innerHTML=tile("Buổi tính lương",T.l)+tile("Lương buổi dạy",fmt(T.b))+(T.fx?tile("Lương cố định",fmt(T.fx)):"")+tile("Thưởng",fmt(T.bo))+tile("Thực trả",fmt(T.n));
+  $("#p-stats").innerHTML=tile("Buổi tính lương",T.l)+tile("Lương buổi dạy",fmt(T.b))+(T.fx?tile("Lương cố định",fmt(T.fx)):"")+tile("Thưởng",fmt(T.bo))+(T.d?tile("Chế tài",`−${fmt(T.d)}`):"")+tile("Thực trả",fmt(T.n));
   const noLv=S.classes.filter(c=>!c.level&&S.lessons.some(l=>l.classId===c.id&&monthOf(l.date)===m)), noRate=[...new Set(monthEntries(m).filter(e=>!e.r||!e.r.rate).map(e=>e.t.name))];
   const pend=S.classes.filter(c=>c.active!==false).map(c=>({c,n:schedule(c).rows.filter(r=>r.status==="planned"&&r.date<today()&&monthOf(r.date)===m).length})).filter(x=>x.n);
   const w=[noLv.length?`Lớp chưa chọn loại lớp: ${noLv.map(c=>esc(c.name)).join(", ")}.`:"",noRate.length?`Chưa có mốc lương: ${noRate.map(esc).join(", ")}. ${(()=>{ const nc=[...new Set(monthEntries(m).filter(e=>(!e.r||!e.r.rate)&&(isKid(e.c)||isTut(e.c))).map(e=>e.c.code||e.c.name))]; return nc.length?`Lớp kid / kèm chưa có mức: ${nc.map(esc).join(", ")} (CEO hoặc Quản lý nhập ở Lớp học → Sửa lớp → “Lương GV riêng cho lớp này”). `:""; })()}Lớp đông: chọn cấp ở tab Giáo viên.`:"",pend.length?`Còn buổi chưa điểm danh: ${pend.map(x=>`${esc(x.c.name)} (${x.n})`).join(", ")}.`:"",(()=>{ const nd={}; S.lessons.filter(l=>l.kind==="taught"&&l.done===false&&monthOf(l.date)===m).forEach(l=>{ const c=cById(l.classId); const k=c?c.name:"?"; nd[k]=(nd[k]||0)+1; }); const a=Object.entries(nd); return a.length?`Buổi chưa đánh dấu hoàn thành: ${a.map(([k,n])=>`${esc(k)} (${n})`).join(", ")}.`:""; })()].filter(Boolean);
   $("#p-warn").hidden=!w.length; $("#p-warn").innerHTML=w.map(x=>`<div class="banner">${x}</div>`).join("");
-  $("#p-table").innerHTML=R.length?`<table><thead><tr><th>Giáo viên</th><th class="n">Buổi</th><th class="n">Giờ</th><th class="n">Lương buổi</th><th class="n">Cố định</th><th class="n">Thưởng</th><th class="n">Điều chỉnh</th><th class="n">Thực trả</th><th>Trạng thái</th></tr></thead><tbody>`+
+  $("#p-table").innerHTML=R.length?`<table><thead><tr><th>Giáo viên</th><th class="n">Buổi</th><th class="n">Giờ</th><th class="n">Lương buổi</th><th class="n">Cố định</th><th class="n">Thưởng</th><th class="n">Điều chỉnh</th><th class="n">Chế tài</th><th class="n">Thực trả</th><th>Trạng thái</th></tr></thead><tbody>`+
     R.map(r=>`<tr><td><b>${esc(r.t.name)}</b>${tPay(r.t).grade?`<div class="note">${GRADES[tPay(r.t).grade].n}</div>`:""}</td><td class="n">${r.lessons}</td><td class="n">${Math.round(r.minutes/6)/10}</td><td class="n">${fmt(r.base)}</td><td class="n">${r.fixed?fmt(r.fixed):"—"}</td><td class="n">${r.bonus?fmt(r.bonus):"—"}</td>
-      <td class="n"><input type="number" step="10000" style="width:110px;text-align:right;padding:5px 6px" data-adj="${r.t.id}" value="${r.adj||""}" placeholder="0" aria-label="Điều chỉnh ${esc(r.t.name)}"></td><td class="n"><b>${fmt(r.net)}</b></td>
+      <td class="n"><input type="number" step="10000" style="width:110px;text-align:right;padding:5px 6px" data-adj="${r.t.id}" value="${r.adj||""}" placeholder="0" aria-label="Điều chỉnh ${esc(r.t.name)}"></td><td class="n">${r.ded?`<span style="color:var(--a)">−${fmt(r.ded)}</span>`:"—"}</td><td class="n"><b>${fmt(r.net)}</b></td>
       <td style="white-space:nowrap">${r.paid?`<span class="pill ok">Đã trả ${esc(r.paidOn)}</span>`:`<span class="pill warn">Chưa trả</span>`} <button class="btn ghost small" type="button" data-paid="${r.t.id}">${r.paid?"Bỏ":"Đã trả hôm nay"}</button></td></tr>`).join("")+
-    `<tr class="total"><td>Tổng</td><td class="n">${T.l}</td><td></td><td class="n">${fmt(T.b)}</td><td class="n">${fmt(T.fx)}</td><td class="n">${fmt(T.bo)}</td><td></td><td class="n">${fmt(T.n)}</td><td></td></tr></tbody></table>`
+    `<tr class="total"><td>Tổng</td><td class="n">${T.l}</td><td></td><td class="n">${fmt(T.b)}</td><td class="n">${fmt(T.fx)}</td><td class="n">${fmt(T.bo)}</td><td></td><td class="n">${T.d?"−"+fmt(T.d):""}</td><td class="n">${fmt(T.n)}</td><td></td></tr></tbody></table>`
     :`<div class="empty">Chưa có buổi dạy nào trong ${monthLabel(m)}.</div>`;
   SUG=suggestions(m); { const f=$("#bForm"); if(f&&f.closest("#p-detail")) $("#bHome").appendChild(f); }
   $("#p-detail").innerHTML=R.length?R.map(payBlock).join(""):`<div class="empty">Chưa có buổi dạy nào trong ${monthLabel(m)}.</div>`;
@@ -1664,6 +1718,22 @@ $("#p-detail").addEventListener("change",async e=>{ const q=e.target.closest("[d
     try{ await S.db.doc("pay/"+id).set(Object.assign({},b,patch)); toast(patch.qty?`Số lượng ${patch.qty} → ${fmt(patch.amount)}đ`:"Đã lưu ghi chú"); }catch(err){ toast("Không lưu được"); } return; }
   const i=e.target.closest("[data-rpct]"); if(!i) return; const c=S.classes.find(x=>x.id===i.dataset.rpct&&!x.coverOnly); if(!c) return;
   const v=i.value===""?"":Math.max(0,Math.min(100,+i.value)); try{ await saveRenewPct(c,v); }catch(err){ toast("Không lưu được"); } });
+const vRowOf=tid=>payroll($("#p-month").value).find(x=>x.t.id===tid);
+$("#p-detail").addEventListener("input",e=>{ const i=e.target.closest("[data-v]"); if(!i||!S.vDraft) return; const f=i.dataset.v;
+  if(f==="note"){ S.vDraft.note=i.value; return; } if(f==="amt"){ S.vDraft.amt=+i.value||0; S.vDraft.amtMan=i.value!==""; return; }
+  if(f==="min"){ S.vDraft.min=i.value; const r=vRowOf(S.vFor), cr=r?vioCalc($("#p-month").value,r,S.vDraft):{amt:0,txt:""}; if(!S.vDraft.amtMan){ const a=$('[data-v="amt"]'); if(a) a.value=cr.amt; } const h=$("[data-vhint] b"); if(h) h.textContent=cr.txt; } });
+$("#p-detail").addEventListener("change",e=>{ const i=e.target.closest("[data-v]"); if(!i||!S.vDraft) return; const f=i.dataset.v; if(["note","amt","min"].includes(f)) return;
+  S.vDraft[f]=i.value; if(f==="k"){ S.vDraft.amtMan=false; S.vDraft.lid=""; S.vDraft.cid=""; S.vDraft.min=""; } else if(f!=="d") S.vDraft.amtMan=false; renderPay(); });
+$("#p-detail").addEventListener("click",async e=>{ let b;
+  if(b=e.target.closest("[data-vadd]")){ const m=$("#p-month").value, t=today(); S.vFor=b.dataset.vadd; S.vDraft={k:"1",d:monthOf(t)===m?t:m+"-01"}; renderPay(); return; }
+  if(e.target.closest("[data-vcancel]")){ S.vFor=null; S.vDraft=null; renderPay(); return; }
+  if(b=e.target.closest("[data-vsave]")){ const tid=b.dataset.vsave, m=$("#p-month").value, r=vRowOf(tid), d=S.vDraft; if(!r||!d) return; const v=VRK[d.k];
+    if(["les","rec"].includes(v[2])&&!d.lid&&!d.amtMan) return toast("Chọn buổi vi phạm");
+    if(v[2]==="late"&&!+d.min) return toast("Nhập số phút trễ"); if(v[2]==="cls"&&!d.cid) return toast("Chọn lớp");
+    const cr=vioCalc(m,r,d), it={id:uid(),k:d.k,d:d.d||"",cid:d.cid||(d.lid?(S.lessons.find(l=>l.id===d.lid)||{}).classId||"":""),lid:d.lid||"",min:+d.min||0,sub:d.sub||"",note:(d.note||"").trim(),amount:d.amtMan?Math.max(0,+d.amt||0):cr.amt,txt:d.amtMan?`quản lý nhập ${fmt(+d.amt||0)}`:cr.txt,n:cr.n,at:Date.now(),by:S.names[S.uid]||""};
+    await setPayment(tid,{vio:vioOf(m,tid).concat(it)}); S.vFor=null; S.vDraft=null; toast(it.amount?`Đã ghi lỗi ${it.k}: −${fmt(it.amount)}`:`Đã ghi lỗi ${it.k}: nhắc nhở`); renderPay(); return; }
+  if(b=e.target.closest("[data-vdel]")){ if(b.dataset.sure!=="1"){ b.dataset.sure="1"; b.textContent="Bấm lần nữa để xoá"; setTimeout(()=>{ if(b.isConnected){ b.dataset.sure=""; b.textContent="Xoá"; } },4000); return; }
+    const [tid,id]=b.dataset.vdel.split("|"), m=$("#p-month").value; await setPayment(tid,{vio:vioOf(m,tid).filter(x=>x.id!==id)}); toast("Đã xoá vi phạm"); return; } });
 $("#p-detail").addEventListener("click",async e=>{ const m=$("#p-month").value; let b;
   if(b=e.target.closest("[data-bno]")){ const [tid,ks]=b.dataset.bno.split("|"), K=ks.split(","), m=$("#p-month").value, B=bonusesIn(m).filter(x=>x.teacherId===tid&&K.includes(x.type));
     if(B.length){ if(b.dataset.sure!=="1"){ b.dataset.sure="1"; b.textContent="Bấm lần nữa: xoá bonus"; setTimeout(()=>{ if(b.isConnected){ b.dataset.sure=""; b.textContent="Không"; } },4000); return; }
@@ -1706,13 +1776,14 @@ function xlsxBlob(sheets){
     {name:"xl/styles.xml",text:styles}].concat(sheets.map((x,i)=>({name:`xl/worksheets/sheet${i+1}.xml`,text:x[1]})));
   return zip(files); }
 $("#p-xlsx").addEventListener("click",async()=>{ if(!S.dl) return toast("Không tải được file ở chế độ xem này"); const m=$("#p-month").value, R=payroll(m), s=PS(), H=v=>({v,s:1}), N=v=>({v,s:2});
-  const pr=[[H("Giáo viên"),H("Cấp"),H("Buổi"),H("Giờ"),H("Lương buổi (VND)"),H("Lương cố định (VND)"),H("Thưởng (VND)"),H("Điều chỉnh (VND)"),H("Thực trả (VND)"),H("Đã trả")]];
-  R.forEach((r,i)=>{ const k=i+2; pr.push([r.t.name,(GRADES[tPay(r.t).grade]||{}).n||"",r.lessons,Math.round(r.minutes/6)/10,N(r.base),N(r.fixed||0),N(r.bonus),N(r.adj),{f:`E${k}+F${k}+G${k}+H${k}`,v:r.net,s:2},r.paid?r.paidOn:""]); });
-  const n=R.length+1; pr.push([{v:"TỔNG",s:3},"",{f:`SUM(C2:C${n})`,v:0,s:3},"",...["E","F","G","H","I"].map(c=>({f:`SUM(${c}2:${c}${n})`,v:0,s:4}))]);
+  const pr=[[H("Giáo viên"),H("Cấp"),H("Buổi"),H("Giờ"),H("Lương buổi (VND)"),H("Lương cố định (VND)"),H("Thưởng (VND)"),H("Điều chỉnh (VND)"),H("Chế tài (VND)"),H("Thực trả (VND)"),H("Đã trả")]];
+  R.forEach((r,i)=>{ const k=i+2; pr.push([r.t.name,(GRADES[tPay(r.t).grade]||{}).n||"",r.lessons,Math.round(r.minutes/6)/10,N(r.base),N(r.fixed||0),N(r.bonus),N(r.adj),N(r.ded||0),{f:`E${k}+F${k}+G${k}+H${k}-I${k}`,v:r.net,s:2},r.paid?r.paidOn:""]); });
+  const n=R.length+1; pr.push([{v:"TỔNG",s:3},"",{f:`SUM(C2:C${n})`,v:0,s:3},"",...["E","F","G","H","I","J"].map(c=>({f:`SUM(${c}2:${c}${n})`,v:0,s:4}))]);
   const ls=[[H("Ngày"),H("Giáo viên"),H("Lớp"),H("Loại lớp"),H("Phút"),H("Rate (VND)"),H("Rate phút"),H("Lương (VND)"),H("Ghi chú")]];
   monthEntries(m).forEach(e=>ls.push([e.l.date,e.t.name,e.c.name,(LV[e.c.level]||{}).n||"",e.min,N(e.r?e.r.rate:0),e.r?e.r.per:"",N(e.pay),e.note]));
   const bs=[[H("Giáo viên"),H("Khoản"),H("SL"),H("Mức (VND)"),H("Tổng (VND)"),H("Ghi chú")]]; bonusesIn(m).forEach(b=>bs.push([(tById(b.teacherId)||{}).name||"",b.label,b.qty,N(b.unit),N(b.amount),b.note||""]));
-  const sheets=[["Bang luong",sheet(pr,[22,14,8,8,18,18,15,16,16,12])],["Buoi day",sheet(ls,[12,18,30,26,8,14,10,14,40])],["Thuong",sheet(bs,[18,34,6,14,14,40])]];
+  const vs=[[H("Giáo viên"),H("Ngày"),H("Lỗi"),H("Nội dung"),H("Cách tính"),H("Trừ (VND)"),H("Ghi chú")]]; R.forEach(r=>{ r.vio.forEach(x=>vs.push([r.t.name,x.d||"",x.k,(VRK[x.k]||[0,""])[1],x.txt||"",N(+x.amount||0),x.note||""])); if(r.hwLost) vs.push([r.t.name,"","11","Lỗi 11 lần 2: không tính bonus chữa bài","",N(r.hwLost),""]); });
+  const sheets=[["Bang luong",sheet(pr,[22,14,8,8,18,18,15,16,14,16,12])],["Buoi day",sheet(ls,[12,18,30,26,8,14,10,14,40])],["Thuong",sheet(bs,[18,34,6,14,14,40])],["Che tai",sheet(vs,[18,12,6,48,34,14,40])]];
   const styles=XH+`<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="0"/><fonts count="2"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="11"/><name val="Arial"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF7E2E9"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="5"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="3" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="3" fontId="1" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1"/></cellXfs></styleSheet>`.replace('<numFmts count="0"/>',"");
   const files=[{name:"[Content_Types].xml",text:XH+`<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>`+sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("")+`</Types>`},
     {name:"_rels/.rels",text:XH+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`},
@@ -2401,7 +2472,7 @@ S.slips=[];
 const uidOfTeacher=name=>{ const p=S.people.find(x=>x.role&&x.teacher===name); return p?p.id:""; };
 $("#p-send").addEventListener("click",async()=>{ if(!S.db||!S.payOK) return; const m=$("#p-month").value, R=payroll(m), sent=[], skip=[];
   try{ for(const r of R){ const u=uidOfTeacher(r.t.name); if(!u){ skip.push(r.t.name); continue; }
-      await S.db.doc(`slips/${u}/months/${m}`).set({month:m,teacher:r.t.name,lessons:r.lessons,minutes:r.minutes,base:r.base,fixed:r.fixed||0,fixedLabel:r.fixedLabel||"",bonus:r.bonus,adj:r.adj,adjNote:r.adjNote||"",gross:r.gross,ded:r.ded,pct:0,net:r.net,paid:r.paid,paidOn:r.paidOn||"",
+      await S.db.doc(`slips/${u}/months/${m}`).set({month:m,teacher:r.t.name,lessons:r.lessons,minutes:r.minutes,base:r.base,fixed:r.fixed||0,fixedLabel:r.fixedLabel||"",bonus:r.bonus,adj:r.adj,adjNote:r.adjNote||"",gross:r.gross,ded:r.ded,pct:0,net:r.net,vio:r.vio.map(x=>({k:x.k,d:x.d||"",name:(VRK[x.k]||[0,""])[1],amount:+x.amount||0,txt:x.txt||"",note:x.note||""})).concat(r.hwLost?[{k:"11",d:"",name:"Lỗi 11 lần 2 trong tháng: không tính bonus chữa bài",amount:r.hwLost,txt:"",note:""}]:[]),paid:r.paid,paidOn:r.paidOn||"",
         rows:r.list.map(e=>({cover:e.kind==="cover",date:e.l.date,cls:e.c.name,classId:e.c.id,min:e.min,rate:e.r&&e.r.rate||0,per:e.r&&e.r.per||0,pay:e.pay,note:e.note||""})),bonuses:r.blist.map(b=>({type:b.type||"other",label:b.label,amount:+b.amount||0,note:b.note||""})),sentAt:Date.now(),sentBy:S.names[S.uid]||""}); sent.push(r.t.name); }
     $("#p-sendRes").innerHTML=`<div class="banner" style="background:var(--ok-soft);color:var(--ok)">Đã gửi phiếu lương ${monthLabel(m)} cho: ${esc(sent.join(", ")||"—")}.${skip.length?` Chưa gửi được (giáo viên chưa có tài khoản trong Phân quyền): ${esc(skip.join(", "))}.`:""} Gửi lại sẽ cập nhật phiếu.</div>`; }
   catch(err){ toast("Không gửi được: "+(err&&err.message||"")); } });
@@ -2471,6 +2542,27 @@ function bChips(r){ const C=[...new Map(r.list.map(e=>[e.c.id,e.c])).values()], 
     return `<span class="bchip ${st}" title="${esc(B.map(b=>b.note||b.label).join(" · "))}"><span>${st==="yes"?"✓ ":""}${esc(l)}${st==="yes"?`: <b>${fmt(amt)}</b>`:""}</span>
       <span class="seg"><button type="button" class="${st==="yes"?"on":""}" data-badd="${r.t.id}||${ks[0]}" aria-pressed="${st==="yes"}">Có</button><button type="button" class="${st==="no"?"on":""}" data-bno="${r.t.id}|${ks.join(",")}" aria-pressed="${st==="no"}">Không</button></span></span>`; });
   return `<div class="bchips"><b>Các mục bonus ${monthLabel($("#p-month").value)}</b>${items.join("")}</div>`; }
+const vRow=(r,x)=>{ const v=VRK[x.k]||["?","Vi phạm"], c=x.cid?cById(x.cid):null, l=x.lid?S.lessons.find(y=>y.id===x.lid):null;
+  return `<tr class="bsub vio"><td colspan="4">↳ ${x.d?dm(x.d)+" · ":""}<b>Lỗi ${esc(x.k)}</b>: ${esc(v[1])}${l?` <span class="note">– buổi ${dm(l.date)} ${esc(((cById(l.classId)||{}).code||"").split(" ")[0])}</span>`:c?` <span class="note">– ${esc((c.code||c.name).split(" ")[0])}</span>`:""}${x.min?` <span class="note">· trễ ${x.min}′</span>`:""}${x.note?` <span class="note">· ${esc(x.note)}</span>`:""} <span class="note">(${esc(x.txt||"")})</span> <button class="btn ghost small" type="button" data-vdel="${r.t.id}|${x.id}">Xoá</button></td><td class="n">${+x.amount?`<b style="color:var(--a)">−${fmt(x.amount)}</b>`:'<span class="note">nhắc nhở</span>'}</td></tr>`; };
+function vForm(r){ const d=S.vDraft||{}, v=VRK[d.k]||VR[1], how=v[2], m=$("#p-month").value, cr=vioCalc(m,r,d), C=[...new Map(r.list.map(e=>[e.c.id,e.c])).values()], Ls=r.list.filter(e=>e.kind!=="noshow");
+  const lesOpt=`<option value="">— Chọn buổi —</option>`+Ls.map(e=>`<option value="${e.l.id}"${e.l.id===d.lid?" selected":""}>${dm(e.l.date)} · ${esc((e.c.code||e.c.name).split(" ")[0])} · ${fmt(e.pay)}</option>`).join("");
+  const same=vioOf(m,r.t.id).filter(x=>x.k===d.k).length;
+  return `<tr class="bsub"><td colspan="5"><div class="vform">
+    <div class="row">
+      <div class="field" style="flex-basis:320px"><label>Lỗi vi phạm</label><select data-v="k">${VR.map(x=>`<option value="${x[0]}"${x[0]===d.k?" selected":""}>${x[0]==="0"?"":x[0]+". "}${esc(x[1])}</option>`).join("")}</select></div>
+      <div class="field sm"><label>Ngày</label><input type="date" data-v="d" value="${d.d||""}" min="${m}-01" max="${m}-31"></div>
+      ${["les","late","rec"].includes(how)?`<div class="field"><label>Buổi vi phạm</label><select data-v="lid">${lesOpt}</select></div>`:""}
+      ${how==="cls"||d.k==="12"?`<div class="field"><label>Lớp</label><select data-v="cid"><option value="">— Chọn lớp —</option>${C.map(c=>`<option value="${c.id}"${c.id===d.cid?" selected":""}>${esc((c.code||c.name).split(" ")[0])}</option>`).join("")}</select></div>`:""}
+      ${how==="late"?`<div class="field sm"><label>Số phút trễ</label><input type="number" min="1" data-v="min" value="${d.min||""}"></div>`:""}
+      ${how==="sec"?`<div class="field"><label>Mức</label><select data-v="sub">${VSEC.map(x=>`<option value="${x[0]}"${x[0]===(d.sub||"a")?" selected":""}>${esc(x[1])}</option>`).join("")}</select></div>`:""}
+      <div class="field"><label>Ghi chú / bằng chứng</label><input data-v="note" value="${esc(d.note||"")}" placeholder="VD: báo lúc 15:10, lớp 19:45"></div>
+      <div class="field sm"><label>Số tiền trừ</label><input type="number" step="1000" min="0" data-v="amt" value="${d.amtMan?d.amt:cr.amt}"></div>
+    </div>
+    <p class="note" style="margin:4px 0" data-vhint>${esc(v[4]||"")}${v[4]?" · ":""}<b>${esc(cr.txt)}</b>${same>=2?` · <b style="color:var(--a)">Lần ${same+1} trong tháng cùng lỗi: trung tâm cân nhắc ngừng hợp tác.</b>`:""}</p>
+    <span class="actions"><button class="btn small" type="button" data-vsave="${r.t.id}">Ghi vi phạm</button><button class="btn ghost small" type="button" data-vcancel>Huỷ</button></span></div></td></tr>`; }
+function vioRows(r){ const open=S.vFor===r.t.id;
+  return `<tr class="sub"><td colspan="5">Chế tài (theo Nội quy GV)</td></tr>${r.vio.map(x=>vRow(r,x)).join("")}${r.hwLost?`<tr class="bsub vio"><td colspan="4">↳ <b>Lỗi 11 lần 2 trong tháng</b>: không tính bonus chữa bài (kết khoá – sửa HW)</td><td class="n"><b style="color:var(--a)">−${fmt(r.hwLost)}</b></td></tr>`:""}${(()=>{ const c={}; r.vio.forEach(x=>c[x.k]=(c[x.k]||0)+1); const w=Object.entries(c).filter(([k,n])=>n>=3&&k!=="0"); return w.length?`<tr class="bsub"><td colspan="5"><span class="pill a">Lỗi ${w.map(x=>x[0]).join(", ")} lần thứ 3 trong tháng: cân nhắc ngừng hợp tác</span></td></tr>`:""; })()}
+    ${open?vForm(r):`<tr class="bsub"><td colspan="5"><button class="btn ghost small" type="button" data-vadd="${r.t.id}">+ Ghi vi phạm</button></td></tr>`}${r.ded?`<tr class="sub"><td colspan="4">Cộng chế tài</td><td class="n" style="color:var(--a)">−${fmt(r.ded)}</td></tr>`:""}`; }
 function payBlock(r){ const G={}, order=[];
   r.list.forEach(e=>{ const cov=e.kind==="cover", k=e.c.id+(cov?"|cv":""); if(!G[k]){ G[k]={c:e.c,cov,n:0,ns:0,gv:0,min:0,pay:0,rates:{}}; order.push(k); } const g=G[k];
     if(!g.gvl) g.gvl=[]; if(e.kind==="noshow") g.ns++; else g.n++; if(e.l.foreign&&+e.l.foreignMin>0){ g.gv++; g.gvl.push(e); } g.min+=+e.min||0; g.pay+=+e.pay||0; if(e.r&&+e.r.rate) g.rates[`${fmt(e.r.rate)}/${e.r.per}′`]=(g.rates[`${fmt(e.r.rate)}/${e.r.per}′`]||0)+1; });
@@ -2492,6 +2584,7 @@ function payBlock(r){ const G={}, order=[];
       <tr class="sub"><td colspan="4">Cộng lương buổi dạy</td><td class="n">${fmt(r.base)}</td></tr>${r.fixed?`<tr class="sub"><td colspan="4">${esc(r.fixedLabel)} (cố định hằng tháng)</td><td class="n">${fmt(r.fixed)}</td></tr>`:""}
       <tr class="sub"><td colspan="5">Bonus khác (không theo lớp)</td></tr>${bon}${sug.filter(x=>!usedS.has(x.i)).map(sRow).join("")}<tr class="bsub"><td colspan="5"><button class="btn ghost small" type="button" data-badd="${r.t.id}|">+ Bonus khác</button></td></tr>${r.bonus?`<tr class="sub"><td colspan="4">Cộng bonus</td><td class="n">${fmt(r.bonus)}</td></tr>`:""}
       ${r.adj?`<tr><td colspan="4">Điều chỉnh${r.adjNote?` <span class="note">– ${esc(r.adjNote)}</span>`:""}</td><td class="n">${r.adj>0?"+":"−"}${fmt(Math.abs(r.adj))}</td></tr>`:""}
+      ${vioRows(r)}
       <tr class="tot"><td colspan="4">Tổng lương ${esc(r.t.name)}</td><td class="n">${fmt(r.net)}đ</td></tr></tbody></table></div>${bChips(r)}<div data-bslot="${r.t.id}"></div>
     <details style="margin-top:6px"><summary class="note" style="cursor:pointer">Xem từng buổi (${r.list.length})</summary><div class="tablewrap"><table><thead><tr><th>Ngày</th><th>Lớp</th><th class="n">Phút</th><th class="n">Rate</th><th class="n">Lương</th><th>Ghi chú</th></tr></thead><tbody>${r.list.map(e=>`<tr><td style="white-space:nowrap">${dm(e.l.date)}</td><td>${esc(e.c.code||e.c.name)}</td><td class="n">${e.min}</td><td class="n">${e.r&&+e.r.rate?fmt(e.r.rate)+"/"+e.r.per+"′":"—"}</td><td class="n">${fmt(e.pay)}</td><td class="note">${esc([e.kind==="cover"?"dạy thay":"",e.l.foreign?"có GVNN "+e.l.foreign+" "+e.l.foreignMin+"′":"",e.note].filter(Boolean).join(" · "))}</td></tr>`).join("")}</tbody></table></div></details></div>`; }
 /* Teacher's own bonus outlook, from "Cơ chế lương GV TEL 2026": what each class can earn and what is still needed. */
@@ -2555,7 +2648,8 @@ function renderMyPay(){ subSlips(); renderMyBonus(); renderMyBills(); const L=S.
   let h="";
   if(slip){ const x=slip;
     h=`<div class="paytop"><div><span class="note">Thực nhận ${monthLabel(k)}</span><div class="paybig">${fmt(x.net)}đ</div></div>${x.paid?`<span class="pill ok">Đã trả ${esc(x.paidOn||"")}</span>`:`<span class="pill warn">Chưa trả</span>`}</div>
-      <p class="note" style="margin:4px 0 8px">Lương buổi dạy ${fmt(x.base)}${+x.fixed?` + ${esc(x.fixedLabel||"lương cố định")} ${fmt(x.fixed)}`:""} + thưởng ${fmt(x.bonus)}${x.adj?` ${x.adj>0?"+":"−"} điều chỉnh ${fmt(Math.abs(x.adj))}`:""} ${+x.ded>0?`− khấu trừ ${x.pct}% ${fmt(x.ded)}`:""}${x.adjNote?` · Điều chỉnh: ${esc(x.adjNote)}`:""}</p>
+      <p class="note" style="margin:4px 0 8px">Lương buổi dạy ${fmt(x.base)}${+x.fixed?` + ${esc(x.fixedLabel||"lương cố định")} ${fmt(x.fixed)}`:""} + thưởng ${fmt(x.bonus)}${x.adj?` ${x.adj>0?"+":"−"} điều chỉnh ${fmt(Math.abs(x.adj))}`:""} ${+x.ded>0?`− chế tài ${fmt(x.ded)}`:""}${x.adjNote?` · Điều chỉnh: ${esc(x.adjNote)}`:""}</p>
+      ${(x.vio||[]).length?`<div class="banner" style="margin:6px 0"><b>Chế tài tháng này</b> (theo Nội quy GV, Phần 8). Có thắc mắc, giải trình với quản lý trong 3 ngày làm việc, kèm bằng chứng.<br>${x.vio.map(v=>`${v.d?dm(v.d)+" · ":""}Lỗi ${esc(v.k)}: ${esc(v.name)}${v.note?` – ${esc(v.note)}`:""}: ${+v.amount?"−"+fmt(v.amount):"nhắc nhở"}`).join("<br>")}</div>`:""}
       ${clsPayTable(x.rows,x.bonuses)}<p class="note" style="margin:6px 0 0">Phiếu lương chính thức · gửi ${new Date(x.sentAt||0).toLocaleString("vi-VN")}.</p>`; }
   else if(est&&est.lessons){ const x=est, tot=x.base+(x.bonuses||[]).reduce((a,b)=>a+(+b.amount||0),0);
     h=`<div class="paytop"><div><span class="note">Tạm tính ${monthLabel(k)} · ${x.lessons} buổi</span><div class="paybig">${fmt(tot)}đ</div></div><span class="pill p">Tạm tính</span></div>
