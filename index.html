@@ -812,8 +812,8 @@ const BT=[
  {k:"renew80",n:"Tái phí ≥ 80% – lớp giao tiếp",u:()=>225000,q:"Số lớp",h:"Từ 80% học viên tái phí lên level."},
  {k:"tutor",n:"Tái phí lớp kèm (1:1, 1:2)",u:t=>isAS(t)?70000:50000,q:"Số học viên",h:"50.000 GV newbie & tiêu chuẩn, 70.000 cấp A, S."},
  {k:"senior",n:"Thâm niên – cấp A, S",u:()=>200000,q:"Số lớp",h:"Theo bảng Thâm niên từng lớp: trả 100.000 hoặc 200.000 một lần khi kết khoá, cách cũ 100.000/lớp/tháng, hoặc không nhận."},
- {k:"kidHw2",n:"Kid sửa HW – 2 tháng/lần (2 buổi/tuần)",u:()=>200000,q:"Số lớp",h:"200.000/lớp, 2 tháng/lần, tính từ tháng khai giảng (app gợi ý vào tháng thứ 2, 4, 6…)."},
- {k:"kidHw3",n:"Kid sửa HW – 2 tháng/lần (3 buổi/tuần)",u:()=>300000,q:"Số lớp",h:"300.000/lớp, 2 tháng/lần, tính từ tháng khai giảng (app gợi ý vào tháng thứ 2, 4, 6…)."},
+ {k:"kidHw2",n:"Kid sửa HW – 2 tháng/lần (2 buổi/tuần)",u:()=>200000,q:"Số lớp",h:"200.000/lớp, 2 tháng/lần, app gợi ý 2 tháng sau lần thưởng gần nhất của lớp (lớp mới: tháng thứ 2 tính từ khai giảng)."},
+ {k:"kidHw3",n:"Kid sửa HW – 2 tháng/lần (3 buổi/tuần)",u:()=>300000,q:"Số lớp",h:"300.000/lớp, 2 tháng/lần, app gợi ý 2 tháng sau lần thưởng gần nhất của lớp (lớp mới: tháng thứ 2 tính từ khai giảng)."},
  {k:"kidRenew",n:"Kid tái phí theo tháng",u:()=>10000,q:"Số bé",h:"10.000/bé/tháng."},
  {k:"kidRenew3",n:"Kid đăng kí từ 3 tháng",u:()=>50000,q:"Số bé",h:"50.000/bé."},
  {k:"mfv",n:"MFV – video nhận xét tháng",u:()=>20000,q:"Số video",h:"20.000/video."},
@@ -827,9 +827,10 @@ const bGroupOf=type=>(BGRP.find(g=>g[2].includes(type))||BGRP[BGRP.length-1])[0]
 const BTK=Object.fromEntries(BT.map(b=>[b.k,b])); const OUT_MAX=50000;
 function suggestions(m){ const out=[];
   S.classes.forEach(c=>{ const t=tByName(c.teacher); if(!t||!c.start) return; const cnt=counted(c), tot=+c.total||24;
-    // Kid: sửa HW 2 tháng/lần (tính theo tháng khai giảng: tháng thứ 2, 4, 6…), lớp phải có dạy trong 2 tháng đó
+    // Kid: sửa HW 2 tháng/lần — 2 tháng sau lần thưởng gần nhất (chưa có thì tính từ tháng khai giảng: tháng thứ 2, 4, 6…); lớp phải có dạy trong 2 tháng đó
     if(isKid(c)&&!isTut(c)){ const mi=x=>+x.slice(0,4)*12+ +x.slice(5,7)-1, k=mi(m)-mi(c.start.slice(0,7)), pm=monthOf(addDays(m+"-01",-1));
-      if(k>=1&&k%2===1){ const L=S.lessons.filter(l=>l.classId===c.id&&l.kind==="taught"&&(monthOf(l.date)===m||monthOf(l.date)===pm)); if(L.length){ const bt=(c.days||[]).length>=3?"kidHw3":"kidHw2";
+      const KH=Object.values(S.pay).filter(x=>x&&(x.type==="kidHw2"||x.type==="kidHw3")&&x.classId===c.id&&x.month), inM=KH.some(x=>x.month===m), last=KH.map(x=>x.month).filter(x=>x<m).sort().pop();
+      if(!inM&&(last?mi(m)-mi(last)>=2:k>=1&&k%2===1)){ const L=S.lessons.filter(l=>l.classId===c.id&&l.kind==="taught"&&(monthOf(l.date)===m||monthOf(l.date)===pm)); if(L.length){ const bt=(c.days||[]).length>=3?"kidHw3":"kidHw2";
         out.push({key:`kidhw_${c.id}_${m}`,t,type:bt,classId:c.id,qty:1,unit:BTK[bt].u(t),why:`${(c.code||c.name).split(" ")[0]}: sửa HW 2 tháng (T${+pm.slice(5)}–T${+m.slice(5)}/${m.slice(0,4)}, ${L.length} buổi)`}); } } }
     if(cnt.length>=tot&&monthOf(cnt[tot-1].date)===m&&!isTut(c)&&!isKid(c)){ const bt="hwEnd";
       out.push({key:"end_"+c.id,t,type:bt,classId:c.id,qty:1,unit:BTK[bt].u(t),why:`${(c.code||c.name).split(" ")[0]}: kết khoá ${tot}/${tot} ngày ${dm(cnt[tot-1].date)}`});
