@@ -485,7 +485,7 @@ details summary{cursor:pointer;font-weight:600}
     <div class="stats" id="p-stats"></div>
     <div class="card" id="p-warn" hidden></div>
     <div class="card"><h2>Chi tiết lương từng giáo viên</h2><p class="note" style="margin:0 0 8px">Rate từng lớp · thành tiền · bonus · tổng lương.</p><div id="p-detail"></div></div>
-    <div class="card"><h2>Thâm niên từng lớp</h2><p class="note" style="margin:0 0 8px">Chọn cho từng lớp: <b>Cuối khoá 100.000</b> hoặc <b>200.000</b> (trả 1 lần khi lớp kết khoá), <b>Cách cũ</b> 100.000/lớp/tháng (GV cần ít nhất 2 lớp đông), hoặc <b>Không nhận</b>. Chỉ áp dụng cho GV cấp A, S. Mặc định: lớp khai giảng từ 16/11/2026 nhận 200.000 cuối khoá.</p><div class="tablewrap" id="p-senior"></div></div>
+    <div class="card"><h2>Thâm niên từng lớp</h2><p class="note" style="margin:0 0 8px">Chọn cho từng lớp: <b>Cuối khoá 100.000</b> hoặc <b>200.000</b> (trả 1 lần khi lớp kết khoá), <b>Cách cũ</b> 100.000/lớp/tháng (GV cần ít nhất 2 lớp đông), hoặc <b>Không nhận</b>. Chỉ áp dụng cho GV cấp A, S. Mặc định: lớp khai giảng từ 16/11/2026 nhận 200.000 cuối khoá. <b>Mỗi lớp nhận tối đa 200.000</b> cộng dồn mọi tháng: app tự ngừng gợi ý và không cho thêm vượt mức.</p><div class="tablewrap" id="p-senior"></div></div>
     <div class="card"><div class="split"><h2 id="p-totTitle">Tổng chi lương</h2><button class="btn small" type="button" id="p-send">Gửi phiếu lương cho giáo viên</button></div><div id="p-sendRes"></div><div id="p-grand"></div><div class="tablewrap" id="p-table"></div></div>
     <div id="bHome" hidden><div id="p-suggest"></div>
       <form class="sub-card" id="bForm" autocomplete="off">
@@ -859,6 +859,9 @@ const isAS=t=>["NA","SS"].includes(tPay(t).grade);
 const SENIOR_NEW_FROM="2026-11-16", seniorNew=c=>c.seniorNew!=null?!!c.seniorNew:(c.start||"")>=SENIOR_NEW_FROM;
 // thâm niên từng lớp: "old" = 100k/lớp/tháng · số tiền = trả 1 lần khi kết khoá · 0 = không nhận
 const seniorMode=c=>c.seniorAmt!=null&&c.seniorAmt!==""?(c.seniorAmt==="old"?"old":+c.seniorAmt):(seniorNew(c)?200000:"old");
+const SENIOR_CAP=200000; // thâm niên tối đa 200.000 / lớp (cộng dồn mọi tháng)
+function seniorPaid(cid,skip){ const c=cById(cid), code=c?(c.code||c.name).split(" ")[0]:"\u0000"; let t=0;
+  Object.entries(S.pay||{}).forEach(([k,x])=>{ if(k===skip||!k.startsWith("b_")||!x||x.type!=="senior") return; if(x.classId) { if(x.classId===cid) t+=+x.amount||0; } else if(code&&(x.note||"").includes(code)) t+=+x.unit||100000; }); return t; }
 const SEN_OPTS=[["old","Cách cũ: 100.000/tháng"],["100000","Cuối khoá: 100.000"],["200000","Cuối khoá: 200.000"],["0","Không nhận"]];
 const BT=[
  {k:"hwEnd",n:"HW kết khoá – lớp giao tiếp",u:t=>(GRADES[tPay(t).grade]||{hw:300000}).hw,q:"Số lớp",h:"300.000 cấp D, 330.000 cấp C, A, S."},
@@ -901,7 +904,9 @@ function suggestions(m){ const out=[];
     old.forEach(id=>{ const c=cById(id), code=(c.code||c.name).split(" ")[0]; if(agg&&(agg.note||"").includes(code)) return;
       out.push({key:`senior_${id}_${m}`,t,type:"senior",classId:id,qty:1,unit:100000,warn:ids.length<2,why:`${code}: thâm niên tháng ${+m.slice(5)} (cách cũ 100k/lớp/tháng)${ids.length<2?". Cần ít nhất 2 lớp đông.":""}`}); }); });
   S.lessons.filter(l=>l.kind==="taught"&&l.outdoor&&monthOf(l.date)===m).forEach(l=>{ const t=tByName(l.teacher), c=cById(l.classId); const b=billOf(l.id); if(t&&c) out.push({key:"out_"+l.id,t,type:"outdoor",classId:c.id,qty:1,unit:b&&+b.amount?Math.min(+b.amount,OUT_MAX):0,bill:b&&b.img?l.id:"",why:`Buổi outdoor ${dm(l.date)} · ${c.code||c.name}${b&&b.img?" · có ảnh bill":" · chưa có ảnh bill"}`}); });
-  return out.map(x=>Object.assign(x,{added:!!S.pay["b_"+x.key]})); }
+  const capped=out.filter(x=>{ if(x.type!=="senior"||!x.classId||S.pay["b_"+x.key]) return true; const paid=seniorPaid(x.classId,"b_"+x.key), rem=SENIOR_CAP-paid; if(rem<=0) return false;
+    if(x.unit>rem){ x.unit=rem; x.why+=` · đã nhận ${fmt(paid)}, chỉ còn ${fmt(rem)} (tối đa ${fmt(SENIOR_CAP)}/lớp)`; } else if(paid) x.why+=` · đã nhận ${fmt(paid)}/${fmt(SENIOR_CAP)}`; return true; });
+  return capped.map(x=>Object.assign(x,{added:!!S.pay["b_"+x.key]})); }
 
 /* ---------- tabs ---------- */
 const GRP_IC={"Công việc":"✔","Lớp học":"📚","Báo cáo":"📊","Nhân sự & lương":"₫","Quản trị":"⚙"};
@@ -1709,6 +1714,9 @@ $("#bForm").addEventListener("submit",async e=>{ e.preventDefault(); const b=BTK
       if(v>=50){ const k=v>=80?"renew80":"renew50", u=v>=80?225000:115000; await S.db.doc("pay/b_renew_"+c.id).set({month:$("#p-month").value,teacherId:$("#b-teacher").value,type:k,label:BTK[k].n,classId:c.id,qty:1,unit:u,amount:u,note:`${code}: tái phí lên level ${v}% (quản lý nhập)`}); }
       toast(`${code}: tái phí ${v}% → ${v>=80?"225.000":v>=50?"115.000":"không có bonus (dưới 50%)"}`); $("#b-note").value=""; $("#b-qty").value=""; }catch(err){ toast("Không lưu được"); } return; }
   if(!unit) return toast("Nhập số tiền");
+  if(b.k==="senior"&&$("#b-class").value){ const cid=$("#b-class").value, paid=seniorPaid(cid), rem=SENIOR_CAP-paid, code=((cById(cid)||{}).code||"").split(" ")[0];
+    if(rem<=0) return toast(`${code}: lớp này đã nhận đủ thâm niên ${fmt(SENIOR_CAP)}`);
+    if(qty*unit>rem){ unit=rem; $("#b-qty").value=1; $("#b-unit").value=rem; await addBonus({month:$("#p-month").value,teacherId:$("#b-teacher").value,type:b.k,label:b.n,classId:cid,qty:1,unit:rem,amount:rem,note:$("#b-note").value.trim()}); $("#b-note").value=""; return toast(`${code}: đã nhận ${fmt(paid)}, chỉ thêm ${fmt(rem)} cho đủ tối đa ${fmt(SENIOR_CAP)}/lớp`); } }
   if(b.k==="outdoor"&&unit>OUT_MAX){ unit=OUT_MAX; $("#b-unit").value=unit; toast("Hoàn tiền outdoor tối đa 50.000đ mỗi buổi – đã tính 50.000đ"); }
   await addBonus({month:$("#p-month").value,teacherId:$("#b-teacher").value,type:b.k,label:b.n,classId:$("#b-class").value||"",qty,unit,amount:qty*unit,note:$("#b-note").value.trim()}); $("#b-note").value=""; $("#b-qty").value=1; toast("Đã thêm bonus"); });
 $("#b-close").addEventListener("click",()=>{ S.bFor=null; $("#bHome").appendChild($("#bForm")); renderPay(); });
@@ -2526,9 +2534,9 @@ const bRow=b=>`<tr class="bsub"><td colspan="4"><div style="display:flex;flex-wr
 const sRow=x=>`<tr class="bsub sug"><td colspan="4">↳ <span class="pill p">Gợi ý</span> ${esc(BTK[x.type].n)} <span class="note">– ${esc(x.why)}</span>${x.bill?` <button type="button" class="btn ghost small" data-sbill="${x.bill}">🧾 Bill</button>`:""} <button class="btn small" type="button" data-sadd="${x.i}"${x.warn?' title="Kiểm tra trước khi thêm"':""}>${x.unit?"Thêm":"Nhập tiền"}</button></td><td class="n note">${x.unit?fmt(x.qty*x.unit):"—"}</td></tr>`;
 function renderSeniorPick(){ const box=$("#p-senior"); if(!box) return; const lim=addDays(today(),-120);
   const C=S.classes.filter(c=>!c.coverOnly&&isAdult(c)&&(c.active!==false||(c.endedAuto||c.start||"")>=lim)).sort((a,b)=>(b.start||"").localeCompare(a.start||""));
-  box.innerHTML=C.length?`<table><thead><tr><th>Mã lớp</th><th>Giáo viên</th><th>Khai giảng</th><th>Trạng thái</th><th>Thâm niên lớp này</th></tr></thead><tbody>${C.map(c=>{ const t=tByName(c.teacher), as=t&&isAS(t);
+  box.innerHTML=C.length?`<table><thead><tr><th>Mã lớp</th><th>Giáo viên</th><th>Khai giảng</th><th>Trạng thái</th><th>Thâm niên lớp này</th><th class="n">Đã nhận (tối đa ${fmt(SENIOR_CAP)})</th></tr></thead><tbody>${C.map(c=>{ const t=tByName(c.teacher), as=t&&isAS(t);
     return `<tr><td><b>${esc((c.code||c.name).split(" ")[0])}</b></td><td>${esc(c.teacher||"")} <span class="note">${t&&tPay(t).grade&&GRADES[tPay(t).grade]?GRADES[tPay(t).grade].n:""}${as?"":" · không áp dụng"}</span></td><td>${c.start?dmy(c.start):"—"}</td><td>${c.active===false?'<span class="note">đã kết khoá</span>':"đang học"}</td>
-      <td><select data-snew="${c.id}" aria-label="Thâm niên lớp ${esc((c.code||c.name).split(" ")[0])}" style="width:auto;padding:4px 8px"${as?"":" disabled"}>${SEN_OPTS.map(([v,n])=>`<option value="${v}"${String(seniorMode(c))===v?" selected":""}>${n}</option>`).join("")}</select>${c.seniorAmt==null&&c.seniorNew==null?' <span class="note">(mặc định)</span>':""}</td></tr>`; }).join("")}</tbody></table>`:`<div class="empty">Chưa có lớp đông người lớn.</div>`; }
+      <td><select data-snew="${c.id}" aria-label="Thâm niên lớp ${esc((c.code||c.name).split(" ")[0])}" style="width:auto;padding:4px 8px"${as?"":" disabled"}>${SEN_OPTS.map(([v,n])=>`<option value="${v}"${String(seniorMode(c))===v?" selected":""}>${n}</option>`).join("")}</select>${c.seniorAmt==null&&c.seniorNew==null?' <span class="note">(mặc định)</span>':""}</td><td class="n">${(()=>{ const pd=seniorPaid(c.id); return pd>=SENIOR_CAP?`<span class="pill ok">${fmt(pd)} · đủ</span>`:pd?fmt(pd):'<span class="note">—</span>'; })()}</td></tr>`; }).join("")}</tbody></table>`:`<div class="empty">Chưa có lớp đông người lớn.</div>`; }
 $("#p-senior").addEventListener("change",async e=>{ const i=e.target.closest("[data-snew]"); if(!i) return; const c=S.classes.find(x=>x.id===i.dataset.snew&&!x.coverOnly); if(!c) return;
   const v=i.value==="old"?"old":+i.value; try{ await S.db.doc(cPath(c)).update({seniorAmt:v}); toast(`${(c.code||c.name).split(" ")[0]}: thâm niên ${(SEN_OPTS.find(o=>o[0]===i.value)||[0,""])[1].toLowerCase()}`); }catch(err){ toast("Không lưu được"); } });
 /* every bonus the teacher can earn this month: Có (đã thưởng) / Không – manager toggles; teachers see the same list */
