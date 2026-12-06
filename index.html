@@ -115,6 +115,18 @@ details.offcls{margin-top:14px} details.offcls summary{cursor:pointer;font-weigh
 body.nofee .fc{display:none!important}
 .pblk tr.bsub td{background:var(--bg);font-size:13px;padding:4px 8px 4px 22px} .pblk tr.sug td{opacity:.9}
 .bchips{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin:8px 0 0;font-size:13px} .bchips>b{flex:1 1 100%} .bchip{display:inline-flex;gap:6px;align-items:center;border:1px dashed var(--line);border-radius:999px;padding:2px 3px 2px 10px} .bchip.yes{border:1px solid var(--ok,#2e7d32);background:var(--ok-soft,#e8f5e9)} .bchip.no{opacity:.65} .bchip .seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden} .bchip .seg button{border:0;background:transparent;font:inherit;font-size:12px;padding:3px 9px;cursor:pointer;color:var(--ink)} .bchip .vform{background:var(--a-soft,#fdecec);border-radius:10px;padding:8px 10px}.vform .row{display:flex;flex-wrap:wrap;gap:8px}.vform .field{min-width:0;flex:1 1 150px}.vform .field.sm{flex:0 1 130px}
+.warnbox{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;border:1px solid var(--warn);background:var(--warn-soft)}
+.warnbox.hot{border-color:var(--a);background:var(--a-soft)} .warnbox .btns{display:flex;flex-wrap:wrap;gap:6px}
+.acal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.acal .hd{font-size:12px;font-weight:600;color:var(--muted);text-align:center;padding:4px 0}
+.acal .cd{min-height:74px;min-width:0;border:1px solid var(--line);border-radius:8px;padding:4px;background:var(--surface);display:flex;flex-direction:column;gap:3px}
+.acal .cd.bl{background:transparent;border-color:transparent} .acal .cd.we{background:var(--bg)}
+.acal .cd.td{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)} .acal .dn{font-size:12px;color:var(--muted)} .acal .cd.td .dn{color:var(--accent);font-weight:700}
+.cchip{display:block;width:100%;text-align:left;font:600 11.5px/1.35 var(--body);border-radius:6px;padding:2px 5px;border:1px solid transparent;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:inherit;background:var(--bg)}
+.cchip.ok{background:var(--ok-soft);color:var(--ok)} .cchip.due,.cchip.now{background:var(--a-soft);color:var(--a);border-color:var(--a)} .cchip.up{background:var(--bg);color:var(--ink);border-color:var(--line)}
+.cchip.cv{background:var(--warn-soft);color:var(--warn)} .cchip.cv.due,.cchip.cv.now{border-color:var(--a)} .cchip.off{background:transparent;color:var(--muted);border:1px dashed var(--line);font-weight:500}
+.clg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--muted);margin-top:10px} .clg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+@media (max-width:560px){ .acal{gap:2px} .acal .cd{min-height:60px;padding:2px} .cchip{font-size:10.5px;padding:1px 3px} .acal .hd{font-size:11px} }
 .seg button.on{background:var(--navy,#1f3a6d);color:#fff}
 .pblk{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 12px} .pblk h3{margin:0 0 8px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline} .pblk table td,.pblk table th{padding:6px 8px} .pblk tr.sub td{background:var(--bg);font-weight:700} .pblk tr.tot td{border-top:2px solid var(--ink);font-weight:800;font-size:15px}
 .pgrand{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:10px;margin:4px 0 12px} .pgrand div{border:1px solid var(--line);border-radius:12px;padding:10px 12px} .pgrand b{display:block;font-size:22px} .pgrand span{font-size:12px;color:var(--muted)} .pgrand .due{border-color:var(--a)} .pgrand .due b{color:var(--a)}
@@ -253,6 +265,7 @@ details summary{cursor:pointer;font-weight:600}
   <!-- TRANG CHỦ -->
   <section class="panel" id="panel-home" hidden>
     <div class="home-hello"><h2 id="homeHello">Xin chào</h2><span class="note" id="homeDate"></span></div>
+    <div id="homeWarn"></div>
     <div class="kpis" id="homeKpi"></div>
     <div class="home-grid">
       <div class="card home-news"><div class="newshead"><h2>Thông báo</h2><span class="note" id="homeNewsSub"></span></div><div id="homeNews"></div>
@@ -270,8 +283,10 @@ details summary{cursor:pointer;font-weight:600}
   <!-- ĐIỂM DANH -->
   <section class="panel" id="panel-att" hidden>
     <div class="card" id="remindCard" hidden><div class="split"><h2>Việc cần làm</h2><span class="note" id="remindN"></span></div><div id="remindList"></div></div>
+    <div class="split" id="a-viewBar" style="margin:0 0 10px"><div class="seg" role="group" aria-label="Kiểu xem điểm danh"><button type="button" data-av="list">Danh sách</button><button type="button" data-av="cal">Lịch tháng</button></div></div>
+    <div id="a-cal" hidden></div>
     <div id="a-today"></div>
-    <div class="row">
+    <div class="row" id="a-classRow">
       <div class="field"><label for="a-class">Lớp</label><select id="a-class"></select></div>
       <div class="field sm" style="flex-basis:190px;padding-bottom:10px" id="a-mineWrap"><label class="chk"><input type="checkbox" id="a-mine" checked> Chỉ lớp của tôi</label></div>
     </div>
@@ -1099,8 +1114,48 @@ function renderHome(){ const t=today(), me=myTeacher(), role=S.role, kind=role==
   $("#homeNewsSub").textContent=kind==="boss"?"Tình hình toàn trung tâm: việc quá hạn, lớp chưa điểm danh, ngày nghỉ":kind==="reception"?"Việc của lễ tân, ngày nghỉ":"Việc của bạn, ngày nghỉ";
   const list=ROLE_TABS[role]||[];
   $("#homeTiles").innerHTML=HOME_TILES[kind].filter(([k])=>k==="guide"||list.includes(k)).map(([k,n,c])=>`<button type="button" class="tile ${c}" ${k==="guide"?'data-guide':`data-gotab="${k}"`}><span class="ti">${TILE_IC[k]||""}</span><span>${n}</span></button>`).join("");
-  $("#homeToday").innerHTML=todayHtml(kind==="teacher"); }
+  $("#homeToday").innerHTML=todayHtml(kind==="teacher");
+  $("#homeWarn").innerHTML=kind==="teacher"?attWarn():""; }
+// GV chỉ điểm danh được trong ngày học: nhắc ngay trên Trang chủ trước khi buổi bị khoá (qua 24:00)
+function attWarn(){ const t=today(), me=myTeacher(), now=new Date(), hm=String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0");
+  const C=S.classes.filter(c=>c.active!==false&&(c.teacher===me||c.coverOnly));
+  const L=C.map(c=>{ const r=schedule(c).rows.find(x=>x.date===t&&(x.status==="planned"||(x.lesson&&x.lesson.kind==="taught"&&x.lesson.done===false))); if(!r) return null;
+      if(!c.coverOnly&&coverPlan(c.id,t)) return null; const tm=String(r.time||(r.lesson&&r.lesson.tstart)||timeOn(c,t)||"").slice(0,5); return {c,r,tm}; }).filter(Boolean).sort((a,b)=>(a.tm||"99").localeCompare(b.tm||"99"));
+  const old=C.reduce((a,c)=>a+(c.coverOnly?0:schedule(c).rows.filter(r=>r.status==="planned"&&r.date<t).length),0);
+  if(!L.length&&!old) return "";
+  const hot=L.some(x=>x.tm&&x.tm<=hm), code=c=>(c.code||c.name).split(" ")[0];
+  return `<div class="card warnbox${hot?" hot":""}" role="status"><div style="min-width:0">${L.length?`<b>Hôm nay còn ${L.length} buổi chưa điểm danh</b><br><span class="note">Điểm danh ngay sau buổi học, <b>trước 24:00 hôm nay</b>. Qua ngày, buổi sẽ bị khoá và phải nhờ lễ tân điểm danh hộ.</span>`:""}${old?`${L.length?"<br>":""}<span class="note"><b style="color:var(--a)">${old} buổi trước đã bị khoá</b> vì chưa điểm danh – nhắn lễ tân điểm danh hộ.</span>`:""}</div>${L.length?`<div class="btns">${L.map(x=>`<button class="btn small" type="button" data-goatt="${x.c.id}">${esc(code(x.c))}${x.tm?` · ${esc(x.tm)}`:""}</button>`).join("")}</div>`:""}</div>`; }
 $("#panel-home").addEventListener("click",e=>{ const g=e.target.closest("[data-goatt]"); if(g) return goAtt(g.dataset.goatt); if(e.target.closest("[data-guide]")){ const b=$("#telTourBtn"); if(b) b.click(); } });
+/* Lịch tháng: mọi lớp của GV (hoặc của 1 GV với quản lý / lễ tân) trên 1 lịch, tô màu theo trạng thái điểm danh */
+const calShort=c=>{ const x=(c.code||c.name||"").split(" ")[0], m=x.match(/^\d+a?[A-Za-zÀ-ỹ]{2}/); return x.length>7&&m?m[0]:x.slice(0,8); };
+function renderAttCal(){ const box=$("#a-cal"); if(!box) return; const t=today(), me=myTeacher(), isT=S.role==="teacher"||(!!me&&!staff()), m=S.calM||monthOf(t);
+  const tns=[...new Set(S.classes.filter(c=>!c.coverOnly).map(c=>c.teacher).filter(Boolean))].sort((a,b)=>a.localeCompare(b)), tf=isT?me:(S.calT||"");
+  const C=S.classes.filter(c=>isT?(c.teacher===me||c.coverOnly):(!c.coverOnly&&(!tf||c.teacher===tf)));
+  const y=+m.slice(0,4), mo=+m.slice(5,7), nd=new Date(y,mo,0).getDate(), lead=(new Date(y,mo-1,1).getDay()+6)%7, by={}; let due=0, now=0;
+  C.forEach(c=>{ let rows=[]; try{ rows=schedule(c).rows; }catch(e){} rows.forEach(r=>{ if(!r.date||monthOf(r.date)!==m) return; const l=r.lesson; let k;
+    if(r.status==="holiday") k="hol"; else if(r.status==="planned") k=r.date<t?"due":r.date===t?"now":"up";
+    else if(l&&l.kind==="taught") k=l.done===false?(r.date<t?"due":"now"):"ok"; else if(r.status==="done"||r.status==="extra") k=l&&l.kind!=="taught"?"off":"ok"; else k="off";
+    if(isT&&!c.coverOnly&&coverPlan(c.id,r.date)&&k!=="ok") k=k==="hol"?k:"up";
+    const cv=c.coverOnly||(l&&isCoverL(c,l))||(!c.coverOnly&&!!coverPlan(c.id,r.date)), who=l&&l.teacher&&l.teacher!==c.teacher?l.teacher:(coverPlan(c.id,r.date)||{}).teacher||"";
+    if(k==="due") due++; if(k==="now") now++; (by[r.date]=by[r.date]||[]).push({c,r,k,cv,who}); }); });
+  const cell=d=>{ const ds=`${m}-${String(d).padStart(2,"0")}`, L=(by[ds]||[]).sort((a,b)=>String(a.r.time||timeOn(a.c,ds)||"").localeCompare(String(b.r.time||timeOn(b.c,ds)||""))), wd=pdate(ds).getDay();
+    const hol=L.find(x=>x.k==="hol"), Ls=L.filter(x=>x.k!=="hol");
+    return `<div class="cd${ds===t?" td":""}${wd===0?" we":""}"><span class="dn">${d}</span>${hol&&!Ls.length?`<span class="cchip off" title="${esc((S.holidays.find(h=>h.date===ds)||{}).name||"Nghỉ lễ")}">Nghỉ lễ</span>`:""}${Ls.map(x=>{ const tm=String(x.r.time||(x.r.lesson&&x.r.lesson.tstart)||timeOn(x.c,ds)||"").slice(0,5), lab=x.k==="off"?(x.r.lesson&&x.r.lesson.kind==="stuabs"?"HV nghỉ":"nghỉ"):"";
+      const tip=`${x.c.code||x.c.name}${x.r.no?` · buổi ${x.r.no}`:""}${tm?` · ${tm}`:""}${x.who?` · ${x.who} dạy thay`:""} · ${{ok:"đã điểm danh",due:"chưa điểm danh (quá hạn)",now:"hôm nay – chưa điểm danh",up:"sắp tới",off:"không dạy"}[x.k]||""}`;
+      return `<button type="button" class="cchip ${x.k}${x.cv&&x.k!=="off"?" cv":""}" data-calgo="${x.c.id}|${ds}" title="${esc(tip)}" aria-label="${esc(tip)}">${esc(calShort(x.c))}${x.r.no?` · ${x.r.no}`:""}${lab?` · ${lab}`:""}${x.cv&&x.who&&x.k!=="off"?` · ${esc(x.who.split(" ")[0])}`:""}</button>`; }).join("")}</div>`; };
+  box.innerHTML=`<div class="card"><div class="split" style="flex-wrap:wrap;gap:8px"><div style="display:flex;align-items:center;gap:6px"><button class="btn ghost small" type="button" data-calm="-1" aria-label="Tháng trước">‹</button><h2 style="margin:0">${monthLabel(m)}</h2><button class="btn ghost small" type="button" data-calm="1" aria-label="Tháng sau">›</button>${m!==monthOf(t)?`<button class="btn ghost small" type="button" data-calm="0">Tháng này</button>`:""}</div>
+    ${isT?"":`<div class="field sm" style="margin:0;flex-basis:200px"><select id="a-calT" aria-label="Giáo viên"><option value="">Tất cả giáo viên</option>${tns.map(n=>`<option${n===tf?" selected":""}>${esc(n)}</option>`).join("")}</select></div>`}</div>
+    <p class="note" style="margin:4px 0 8px">${due||now?`<b style="color:var(--a)">${due?`${due} buổi chưa điểm danh`:""}${due&&now?" · ":""}${now?`${now} buổi hôm nay chưa điểm danh`:""}</b> · `:""}Bấm vào một buổi để mở điểm danh.${isT?" Giáo viên chỉ điểm danh được trong ngày học.":""}</p>
+    <div class="acal">${["T2","T3","T4","T5","T6","T7","CN"].map(x=>`<div class="hd">${x}</div>`).join("")}${'<div class="cd bl"></div>'.repeat(lead)}${Array.from({length:nd},(_,i)=>cell(i+1)).join("")}</div>
+    <div class="clg"><span><i style="background:var(--ok-soft)"></i>Đã điểm danh</span><span><i style="background:var(--a-soft);border:1px solid var(--a)"></i>Chưa điểm danh</span><span><i style="background:var(--bg);border:1px solid var(--line)"></i>Sắp tới</span><span><i style="background:var(--warn-soft)"></i>Dạy thay</span><span><i style="border:1px dashed var(--line)"></i>Nghỉ</span></div></div>`; }
+function calGo(cid,ds){ const c=cById(cid); if(!c) return; S.attView="list"; try{ localStorage.setItem("tel-attView","list"); }catch(e){}
+  if(myTeacher()&&c.teacher!==myTeacher()&&!c.coverOnly) $("#a-mine").checked=false; S.cls=cid; S.edit=null; renderAtt();
+  if(!dayLocked(ds)) openEditor(cid,ds); else { $("#a-head").scrollIntoView({block:"start",behavior:"smooth"}); toast(ds<today()?"Buổi đã qua ngày: nhờ lễ tân điểm danh hộ":"Chưa đến ngày học: điểm danh vào ngày học"); } }
+$("#a-viewBar").addEventListener("click",e=>{ const b=e.target.closest("[data-av]"); if(!b) return; S.attView=b.dataset.av; try{ localStorage.setItem("tel-attView",S.attView); }catch(err){} renderAtt(); });
+$("#a-cal").addEventListener("click",e=>{ let b;
+  if(b=e.target.closest("[data-calm]")){ const d=+b.dataset.calm, t=today(); if(!d) S.calM=monthOf(t); else { const m=S.calM||monthOf(t), z=new Date(+m.slice(0,4),+m.slice(5,7)-1+d,1); S.calM=z.getFullYear()+"-"+String(z.getMonth()+1).padStart(2,"0"); } return renderAttCal(); }
+  if(b=e.target.closest("[data-calgo]")){ const [cid,ds]=b.dataset.calgo.split("|"); return calGo(cid,ds); } });
+$("#a-cal").addEventListener("change",e=>{ if(e.target.id==="a-calT"){ S.calT=e.target.value; renderAttCal(); } });
 /* Attendance view: what needs doing first, then what's next; the history folds away. */
 function groupSched(rows,html){ if(!rows.length) return ""; const t=today(), need=[], up=[], past=[];
   rows.forEach((r,i)=>{ const l=r.lesson, h=html[i];
@@ -1116,7 +1171,7 @@ function renderToday(){ const box=$("#a-today"); if(!box) return; box.innerHTML=
 function todayHtml(mineOnly){ const t=today(), me=myTeacher(), mine=mineOnly&&!!me;
   const L=S.classes.filter(c=>c.active!==false&&(!mine||c.teacher===me||c.coverOnly)).map(c=>{ const rows=schedule(c).rows, r=rows.find(x=>x.date===t&&x.status!=="holiday"), pend=rows.filter(x=>x.status==="planned"&&x.date<t).length;
       return {c,r,pend,time:r?(r.time||(r.lesson&&r.lesson.tstart)||timeOn(c,t)):""}; }).filter(x=>x.r||x.pend).sort((a,b)=>(a.time||"99").localeCompare(b.time||"99"));
-  return L.length?`<div class="card today-card"><div class="split"><h2>Hôm nay · ${dm(t)}</h2><span class="note">Bấm một lớp để điểm danh</span></div><div class="tchips">${L.map(x=>{ const st=x.r?(x.r.status==="planned"?'<span class="pill warn">Chưa điểm danh</span>':x.r.status==="off"?'<span class="pill mut">Lớp nghỉ</span>':x.r.status==="moved"?'<span class="pill mut">Đã dời</span>':x.r.lesson&&x.r.lesson.done===false?'<span class="pill warn">Chưa hoàn thành</span>':'<span class="pill ok">✓ Đã điểm danh</span>'):'';
+  return L.length?`<div class="card today-card"><div class="split"><h2>Hôm nay · ${dm(t)}</h2><span class="note">${S.role==="teacher"?"Điểm danh trước 24:00 hôm nay – qua ngày buổi bị khoá":"Bấm một lớp để điểm danh"}</span></div><div class="tchips">${L.map(x=>{ const st=x.r?(x.r.status==="planned"?'<span class="pill warn">Chưa điểm danh</span>':x.r.status==="off"?'<span class="pill mut">Lớp nghỉ</span>':x.r.status==="moved"?'<span class="pill mut">Đã dời</span>':x.r.lesson&&x.r.lesson.done===false?'<span class="pill warn">Chưa hoàn thành</span>':'<span class="pill ok">✓ Đã điểm danh</span>'):'';
       return `<button type="button" class="tchip${x.c.id===S.cls?" on":""}" data-goatt="${x.c.id}"><b>${esc(x.c.code||x.c.name)}</b>${x.c.coverOnly?` <span class="pill p">Cover cho ${esc(x.c.teacher)}</span>`:""}${x.time?` <span class="mono">${esc(x.time)}</span>`:""}<span>${st}${x.pend?` <span class="pill a">${x.pend} buổi trước chưa điểm danh</span>`:""}</span></button>`; }).join("")}</div></div>`:""; }
 $("#a-today").addEventListener("click",e=>{ const b=e.target.closest("[data-goatt]"); if(b) goAtt(b.dataset.goatt); });
 $("#a-sched").addEventListener("toggle",e=>{ const d=e.target; if(d.dataset&&d.dataset.k==="past") S.pastOpen=d.open; if(d.dataset&&d.dataset.k==="up") S.upOpen=d.open; },true);
@@ -1125,7 +1180,10 @@ function kidProg(c){ const co=courseOf(c.level); if(!isKid(c)||!co) return null;
   let left=T-m, end="", n=0; if(left>0){ const pr=scOf(c,Math.ceil(left/(+c.minutes||90))+4).rows.filter(r=>r.status==="planned"); let acc=0; for(const r of pr){ acc+=+c.minutes||90; n++; if(acc>=left){ end=r.date; break; } } }
   return {T,m,left,end,n,co}; }
 const kgOf=c=>{ const f=S.lessons.filter(l=>l.classId===c.id&&l.kind==="taught").map(l=>l.date).sort()[0]; return f&&c.start&&f<c.start?f:c.start; }; // real first lesson when history was entered before the start date
-function renderAtt(){ renderRemind(); renderToday();
+function attCalOn(){ if(S.attView==null){ try{ S.attView=localStorage.getItem("tel-attView")||"list"; }catch(e){ S.attView="list"; } } return S.attView==="cal"; }
+function renderAtt(){ const cal=attCalOn(); document.querySelectorAll("#a-viewBar [data-av]").forEach(b=>{ const on=(b.dataset.av==="cal")===cal; b.classList.toggle("on",on); b.setAttribute("aria-pressed",on); });
+  ["#a-today","#a-classRow","#a-head","#a-sched"].forEach(x=>{ const el=$(x); if(el) el.hidden=cal; }); $("#a-cal").hidden=!cal; if(cal){ $("#editor").hidden=true; renderRemind(); renderAttCal(); return; }
+  renderRemind(); renderToday();
   const me=myTeacher(), mine=$("#a-mine").checked&&!!me; $("#a-mineWrap").hidden=!me;
   const all=S.classes.filter(c=>!mine||c.teacher===me||c.coverOnly).sort((a,b)=>(a.code||a.name).localeCompare(b.code||b.name)), list=all.filter(c=>c.active!==false), old=all.filter(c=>c.active===false&&!isArch(c)), arch=all.filter(c=>c.active===false&&isArch(c));
   if(!S.cls||!all.some(c=>c.id===S.cls)) S.cls=(list[0]||old[0]||arch[0]||{}).id||"";
