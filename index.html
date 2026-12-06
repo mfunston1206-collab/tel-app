@@ -857,14 +857,14 @@ const vioOf=(m,tid)=>((S.pay[`p_${m}_${tid}`]||{}).vio)||[];
 const prevM=m=>monthOf(addDays(m+"-01",-1));
 // số tiền + giải thích cho 1 vi phạm, theo các lần trước trong tháng (lỗi 16: trong 3 tháng)
 function vioCalc(m,r,d,skipId){ const v=VRK[d.k]; if(!v) return {amt:0,txt:""}; const how=v[2], L=vioOf(m,r.t.id).filter(x=>x.id!==skipId);
-  const same=L.filter(x=>x.k===d.k||(d.k[0]==="1"&&d.k.length===3&&x.k.slice(0,2)===d.k.slice(0,2)&&x.k.length===3)).length, n=same+1;
+  const same=L.filter(x=>x.k===d.k||(d.k[0]==="1"&&d.k.length===3&&x.k.slice(0,2)===d.k.slice(0,2)&&x.k.length===3)).length, pm2=d.k==="2"?vioOf(prevM(m),r.t.id).filter(x=>x.k==="2").length:0, n=Math.max(same+pm2+1,d.prev?2:1); // lỗi 2: đếm cả tháng trước; "đã vi phạm trước đó" = tính từ lần 2
   const les=d.lid?r.list.filter(e=>e.l.id===d.lid&&e.t.id===r.t.id).reduce((a,e)=>a+e.pay,0):0, need=x=>x?"":"";
   let amt=0, txt="";
   if(how==="fix"){ amt=v[3]; txt=`${fmt(v[3])}/lần`; }
   else if(how==="esc"){ amt=n>=2?v[3]:0; txt=n>=2?`lần ${n} trong tháng: ${fmt(v[3])}`:"lần 1 trong tháng: nhắc nhở"; }
   else if(how==="les"){ const pc=d.k==="2"&&n>=2?200:v[3]; amt=Math.round(les*pc/100); txt=d.lid?`${pc}% × lương buổi ${fmt(les)}`:"chọn buổi vi phạm"; if(d.k==="2"&&n>=2) txt+=" (lần 2: tính như lỗi 9)"; }
   else if(how==="late"){ const mn=+d.min||0, pc=mn>20?70:mn>10?50:mn>5?10:0; amt=Math.round(les*pc/100); txt=!mn?"nhập số phút trễ":pc?`trễ ${mn}′: ${pc}% × lương buổi ${fmt(les)}${d.lid?"":" (chọn buổi)"}`:`trễ ${mn}′: cảnh cáo, ghi vào hồ sơ`; }
-  else if(how==="rec"){ const M=[m,prevM(m),prevM(prevM(m))], k=M.reduce((a,mm)=>a+vioOf(mm,r.t.id).filter(x=>x.k==="16"&&x.id!==skipId&&(mm!==m||true)).length,0)+1, pc=k>=3?100:k===2?50:0; amt=Math.round(les*pc/100); txt=`lần ${k} trong 3 tháng: ${pc?`${pc}% × lương buổi ${fmt(les)}${d.lid?"":" (chọn buổi)"}`:"nhắc nhở"}`; }
+  else if(how==="rec"){ const M=[m,prevM(m),prevM(prevM(m))], k0=M.reduce((a,mm)=>a+vioOf(mm,r.t.id).filter(x=>x.k==="16"&&x.id!==skipId&&(mm!==m||true)).length,0)+1, k=Math.max(k0,d.prev?2:1), pc=k>=3?100:k===2?50:0; amt=Math.round(les*pc/100); txt=`lần ${k} trong 3 tháng: ${pc?`${pc}% × lương buổi ${fmt(les)}${d.lid?"":" (chọn buổi)"}`:"nhắc nhở"}`; }
   else if(how==="cls"){ const cp=r.list.filter(e=>e.c.id===d.cid).reduce((a,e)=>a+e.pay,0); amt=d.cid?Math.max(100000,Math.round(cp*.3)):0; txt=d.cid?`30% × lương tháng của lớp ${fmt(cp)} (tối thiểu 100.000)`:"chọn lớp"; }
   else if(how==="mon"){ amt=r.base+r.fixed+r.bonus+r.adj; txt=`100% lương tháng ${fmt(amt)}`; }
   else if(how==="bon"){ amt=Math.round(r.bonus*.2); txt=`20% × tổng bonus ${fmt(r.bonus)}`; }
@@ -1806,7 +1806,7 @@ $("#p-detail").addEventListener("input",e=>{ const i=e.target.closest("[data-v]"
   if(f==="note"){ S.vDraft.note=i.value; return; } if(f==="amt"){ S.vDraft.amt=+i.value||0; S.vDraft.amtMan=i.value!==""; return; }
   if(f==="min"){ S.vDraft.min=i.value; const r=vRowOf(S.vFor), cr=r?vioCalc($("#p-month").value,r,S.vDraft):{amt:0,txt:""}; if(!S.vDraft.amtMan){ const a=$('[data-v="amt"]'); if(a) a.value=cr.amt; } const h=$("[data-vhint] b"); if(h) h.textContent=cr.txt; } });
 $("#p-detail").addEventListener("change",e=>{ const i=e.target.closest("[data-v]"); if(!i||!S.vDraft) return; const f=i.dataset.v; if(["note","amt","min"].includes(f)) return;
-  S.vDraft[f]=i.value; if(f==="k"){ S.vDraft.amtMan=false; S.vDraft.lid=""; S.vDraft.cid=""; S.vDraft.min=""; } else if(f!=="d") S.vDraft.amtMan=false; renderPay(); });
+  S.vDraft[f]=i.type==="checkbox"?i.checked:i.value; if(f==="k"){ S.vDraft.amtMan=false; S.vDraft.lid=""; S.vDraft.cid=""; S.vDraft.min=""; S.vDraft.prev=false; } else if(f!=="d") S.vDraft.amtMan=false; renderPay(); });
 $("#p-detail").addEventListener("click",async e=>{ let b;
   if(b=e.target.closest("[data-vadd]")){ const m=$("#p-month").value, t=today(); S.vFor=b.dataset.vadd; S.vDraft={k:"1",d:monthOf(t)===m?t:m+"-01"}; renderPay(); return; }
   if(e.target.closest("[data-vcancel]")){ S.vFor=null; S.vDraft=null; renderPay(); return; }
@@ -2643,6 +2643,7 @@ function vForm(r){ const d=S.vDraft||{}, v=VRK[d.k]||VR[1], how=v[2], m=$("#p-mo
       <div class="field"><label>Ghi chú / bằng chứng</label><input data-v="note" value="${esc(d.note||"")}" placeholder="VD: báo lúc 15:10, lớp 19:45"></div>
       <div class="field sm"><label>Số tiền trừ</label><input type="number" step="1000" min="0" data-v="amt" value="${d.amtMan?d.amt:cr.amt}"></div>
     </div>
+    ${["2","7","16"].includes(d.k)?`<label class="chk" style="margin:6px 0 0"><input type="checkbox" data-v="prev"${d.prev?" checked":""}> Giáo viên đã vi phạm lỗi này trước đó (chưa ghi trong app) – tính từ lần 2</label>`:""}
     <p class="note" style="margin:4px 0" data-vhint>${esc(v[4]||"")}${v[4]?" · ":""}<b>${esc(cr.txt)}</b>${same>=2?` · <b style="color:var(--a)">Lần ${same+1} trong tháng cùng lỗi: trung tâm cân nhắc ngừng hợp tác.</b>`:""}</p>
     <span class="actions"><button class="btn small" type="button" data-vsave="${r.t.id}">Ghi vi phạm</button><button class="btn ghost small" type="button" data-vcancel>Huỷ</button></span></div></td></tr>`; }
 function ungRows(r){ const open=S.uFor===r.t.id, m=$("#p-month").value, t=today();
