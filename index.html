@@ -352,6 +352,7 @@ details summary{cursor:pointer;font-weight:600}
       <div class="sub-card" id="pkgBox" hidden>
         <div class="row">
           <div class="field"><label for="c-pkg">Gói học phí lớp kèm</label><select id="c-pkg"></select></div>
+          <div class="field sm" id="c-trialWrap" hidden><label for="c-trialN">Số buổi lẻ</label><input type="number" id="c-trialN" min="1" max="9" value="2"></div>
           <div class="field sm"><label for="c-free12">Buổi 1:2 tặng</label><input type="number" id="c-free12" min="0"></div>
           <div class="field" style="padding-bottom:10px"><label class="chk"><input type="checkbox" id="c-special"> Cá nhân hoá cao / chuyên ngành (GV +<span class="specialPlus">10.000</span>/buổi)</label></div>
         </div>
@@ -667,9 +668,12 @@ const FEE_TBL={
    gift:["","Giáo trình photo + 1 buổi lớp đông","Giáo trình màu + 3 buổi lớp đông","Giáo trình màu + 3 buổi lớp đông + 1 buổi kèm 1:2","Giáo trình màu + 4 buổi lớp đông + 2 buổi kèm 1:2"]},
  t2off:{min:90,h:[10,24,48,72,108],std:[2900000,6720000,12480000,17280000,23220000],f:[0,0,0,1,2],g:[0,1,3,3,4],each:1,
    gift:["","Giáo trình photo + 1 buổi lớp đông","Giáo trình màu + 3 buổi lớp đông","Giáo trình màu + 3 buổi lớp đông + 1 buổi kèm 1:2","Giáo trình màu + 4 buổi lớp đông + 2 buổi kèm 1:2"]}};
-const pkgsFor=(lv,spec)=>{ const T=FEE_TBL[lv]; if(!T) return []; const P=spec&&T.spec?T.spec:T.std;
-  return PKN.map((k,i)=>({k,n:PKL[i],h:T.h[i],p:P[i],f:T.f[i],g:T.g[i],gift:T.gift[i],min:T.min,each:!!T.each,spec:!!(spec&&T.spec)})); };
-const pkOf=c=>c&&c.pkg?pkgsFor(c.level,c.special).find(x=>x.k===c.pkg)||null:null;
+// tn: số buổi lẻ / học thử → giá mỗi buổi = giá gói 10 buổi (Starter) ÷ 10
+const pkgsFor=(lv,spec,tn)=>{ const T=FEE_TBL[lv]; if(!T) return []; const P=spec&&T.spec?T.spec:T.std;
+  const L=PKN.map((k,i)=>({k,n:PKL[i],h:T.h[i],p:P[i],f:T.f[i],g:T.g[i],gift:T.gift[i],min:T.min,each:!!T.each,spec:!!(spec&&T.spec)}));
+  if(tn!==undefined){ const n=Math.max(1,Math.round(+tn||2)), per=Math.round(P[0]/T.h[0]); L.unshift({k:"trial",n:"Buổi lẻ / học thử",h:n,p:per*n,per,f:0,g:0,gift:"",min:T.min,each:!!T.each,spec:!!(spec&&T.spec),trial:true}); }
+  return L; };
+const pkOf=c=>c&&c.pkg?pkgsFor(c.level,c.special,c.trialN||2).find(x=>x.k===c.pkg)||null:null;
 /* Course catalogue (adult courses from 11/2026, kids Cambridge, specialised course from 2/2026) */
 const MAX_CLASS=10;
 const COURSE={
@@ -1553,13 +1557,13 @@ function syncPkg(){ $("#pkgBox").hidden=!(LV[$("#c-level").value]&&LV[$("#c-leve
 function previewEnd(){ const c={id:S.clsEditing||"__new",start:$("#c-start").value,total:+$("#c-total").value||24,days:[...document.querySelectorAll("#c-days input[type=checkbox]:checked")].map(i=>+i.value)};
   $("#c-end").textContent=c.start&&c.days.length?dm(schedule(c).end):"—"; }
 $("#c-level").addEventListener("change",()=>{ const l=LV[$("#c-level").value]; if(l&&l.min&&!S.clsEditing) $("#c-min").value=l.min; syncPkg(); if($("#c-pkg").value) applyPkg(); });
-function pkgOpts(keep){ const lv=$("#c-level").value, sp=$("#c-special").checked, L=pkgsFor(lv,sp), v=keep!=null?keep:$("#c-pkg").value, T=FEE_TBL[lv];
-  $("#c-pkg").innerHTML=`<option value="">— Tuỳ chỉnh —</option>`+L.map(p=>`<option value="${p.k}">${p.n}: ${p.h} buổi ${p.min}′ · ${fmt(p.p)}${p.each?"/người":""}</option>`).join("");
-  $("#c-pkg").value=L.some(p=>p.k===v)?v:""; const p=L.find(x=>x.k===$("#c-pkg").value);
+function pkgOpts(keep){ const lv=$("#c-level").value, sp=$("#c-special").checked, L=pkgsFor(lv,sp,+$("#c-trialN").value||2), v=keep!=null?keep:$("#c-pkg").value, T=FEE_TBL[lv];
+  $("#c-pkg").innerHTML=`<option value="">— Tuỳ chỉnh —</option>`+L.map(p=>`<option value="${p.k}">${p.trial?`Buổi lẻ / học thử (giá gói 10 buổi ÷ 10 = ${fmt(p.per)}/buổi)`:`${p.n}: ${p.h} buổi ${p.min}′ · ${fmt(p.p)}${p.each?"/người":""}`}</option>`).join("");
+  $("#c-pkg").value=L.some(p=>p.k===v)?v:""; const p=L.find(x=>x.k===$("#c-pkg").value); $("#c-trialWrap").hidden=!(p&&p.trial);
   $("#c-pkgInfo").innerHTML=!T?`<span class="note">Chưa có bảng học phí cho loại lớp này, nhập học phí bên dưới.</span>`:p?`<b>${p.n}</b> · ${p.h} buổi × ${p.min}′ · <b>${fmt(p.p)}đ</b>${p.each?" mỗi người":""} (${fmt(Math.round(p.p/p.h))}đ/buổi)${p.gift?` · Tặng: ${esc(p.gift)}`:""}${T.spec?` · <span class="note">${p.spec?"Giá cá nhân hoá cao / chuyên ngành":"Giá thường"}</span>`:""}`:`<span class="note">Chọn gói để tự điền số buổi, học phí, buổi tặng.</span>`; }
-function applyPkg(){ const p=pkgsFor($("#c-level").value,$("#c-special").checked).find(x=>x.k===$("#c-pkg").value); pkgOpts(); if(!p) return;
+function applyPkg(){ const p=pkgsFor($("#c-level").value,$("#c-special").checked,+$("#c-trialN").value||2).find(x=>x.k===$("#c-pkg").value); pkgOpts(); if(!p) return;
   $("#c-total").value=p.h; $("#c-fee").value=p.p; $("#c-feeL").value=p.h; $("#c-min").value=p.min; $("#c-feeMin").value=p.min; $("#c-free12").value=p.f; previewEnd(); }
-$("#c-pkg").addEventListener("change",applyPkg);
+$("#c-pkg").addEventListener("change",applyPkg); $("#c-trialN").addEventListener("input",()=>{ if($("#c-pkg").value==="trial") applyPkg(); });
 $("#c-special").addEventListener("change",()=>{ if($("#c-pkg").value) applyPkg(); else pkgOpts(); });
 ["#c-start","#c-total"].forEach(s=>$(s).addEventListener("input",previewEnd)); $("#c-days").addEventListener("change",previewEnd);
 document.addEventListener("click",e=>{ const b=e.target.closest("[data-cgo]"); if(!b) return; e.preventDefault(); const r=document.getElementById("cg-"+b.dataset.cgo); if(r) r.scrollIntoView({block:"start",behavior:"smooth"}); });
@@ -1603,7 +1607,7 @@ $("#clsTable").addEventListener("click",async e=>{ let b;
   if(b=e.target.closest("[data-cedit]")){ const c=cById(b.dataset.cedit); if(!c) return; S.clsEditing=c.id; $("#clsTitle").textContent="Sửa "+c.name; $("#clsCancel").hidden=false;
     $("#c-name").value=c.name; $("#c-teacher").value=c.teacher||""; $("#c-level").value=c.level||""; $("#c-start").value=c.start||""; $("#c-total").value=c.total||24; $("#c-min").value=c.minutes||90;
     { const cp=S.pay&&S.pay["c_"+c.id], bm=cp&&cp.byMin||{}, k2=Object.keys(bm).find(k=>+k!==(+c.minutes||90)); $("#c-crate").value=cp&&+cp.rate?+cp.rate:""; $("#c-cratePer").value=cp&&+cp.per?+cp.per:""; { const dt=Object.values(c.dayCover||{})[0]; $("#c-crate3").value=dt&&cp&&cp.byTeacher&&cp.byTeacher[dt]||""; } $("#c-crate2min").value=k2||90; $("#c-crate2").value=k2?bm[k2]:""; }
-    $("#c-special").checked=!!c.special; pkgOpts(c.pkg||""); $("#c-kidH").value=c.kidH||""; $("#c-kidHWrap").hidden=!isKid(c); $("#c-free12").value=c.free12??""; $("#c-note").value=c.note||""; $("#c-fee").value=c.fee||""; $("#c-feeMin").value=c.feeMin||""; $("#c-feeL").value=c.feeLessons||"";
+    $("#c-special").checked=!!c.special; $("#c-trialN").value=c.trialN||2; pkgOpts(c.pkg||""); $("#c-kidH").value=c.kidH||""; $("#c-kidHWrap").hidden=!isKid(c); $("#c-free12").value=c.free12??""; $("#c-note").value=c.note||""; $("#c-fee").value=c.fee||""; $("#c-feeMin").value=c.feeMin||""; $("#c-feeL").value=c.feeLessons||"";
     $("#c-students").value=(c.students||[]).filter(s=>!s.left).map(s=>(s.code?s.code+" ":"")+s.name).join("\n"); $("#c-active").checked=c.active!==false; $("#c-noKick").checked=!!c.noKickoff; { const dc=Object.entries(c.dayCover||{})[0]||["",""]; $("#c-dcDay").value=dc[0]; $("#c-dcT").value=dc[1]; } $("#c-flex").checked=!!c.flex; $("#c-perWeek").value=c.perWeek||""; document.querySelectorAll("#c-days input[type=checkbox]").forEach(i=>i.checked=(c.days||[]).includes(+i.value)); document.querySelectorAll("#c-days input[type=time]").forEach(i=>i.value=(c.times||{})[i.dataset.time]||""); $("#c-code").value=c.code||""; syncPkg(); checkCode(); levelHint(); $("#clsForm").scrollIntoView({block:"start"}); return; }
   if(b=e.target.closest("[data-cdel]")){ b.closest("[data-cdelwrap]").innerHTML=`<span class="confirm">Xoá lớp? <button class="btn danger small" type="button" data-cdelyes="${b.dataset.cdel}">Xoá</button><button class="btn ghost small" type="button" data-cdelno>Không</button></span>`; return; }
   if(e.target.closest("[data-cdelno]")) return renderCls();
@@ -1638,7 +1642,7 @@ $("#clsForm").addEventListener("submit",async e=>{ e.preventDefault(); if(!S.db)
   const tut=LV[$("#c-level").value]&&LV[$("#c-level").value].t==="tutor";
   const times={}; document.querySelectorAll("#c-days input[type=time]").forEach(i=>{ if(i.value&&days.includes(+i.dataset.time)) times[i.dataset.time]=i.value; });
   const doc={code:$("#c-code").value.trim(),times,name:$("#c-name").value.trim(),teacher:$("#c-teacher").value,level:$("#c-level").value,start:$("#c-start").value,total:+$("#c-total").value||24,minutes:+$("#c-min").value||90,days,students,note:$("#c-note").value.trim(),fee:+$("#c-fee").value||0,feeMin:+$("#c-feeMin").value||"",feeLessons:+$("#c-feeL").value||0,
-    pkg:tut?$("#c-pkg").value:"",free12:tut&&$("#c-free12").value!==""?+$("#c-free12").value:"",special:tut&&$("#c-special").checked,kidH:($("#c-level").value||"")[0]==="k"&&+$("#c-kidH").value>0?+$("#c-kidH").value:0,flex,perWeek:+$("#c-perWeek").value||days.length||0,active:$("#c-active").checked,noKickoff:$("#c-noKick").checked,dayCover:$("#c-dcDay").value!==""&&$("#c-dcT").value&&$("#c-dcT").value!==$("#c-teacher").value?{[$("#c-dcDay").value]:$("#c-dcT").value}:{},keepOpen:$("#c-active").checked&&!!old&&(old.active===false||!!old.keepOpen),endedAuto:$("#c-active").checked?"":(old&&old.endedAuto||""),renewed:old?old.renewed??"":"",renewedOn:old?old.renewedOn||"":"",at:Date.now()};
+    pkg:tut?$("#c-pkg").value:"",trialN:tut&&$("#c-pkg").value==="trial"?(+$("#c-trialN").value||2):"",free12:tut&&$("#c-free12").value!==""?+$("#c-free12").value:"",special:tut&&$("#c-special").checked,kidH:($("#c-level").value||"")[0]==="k"&&+$("#c-kidH").value>0?+$("#c-kidH").value:0,flex,perWeek:+$("#c-perWeek").value||days.length||0,active:$("#c-active").checked,noKickoff:$("#c-noKick").checked,dayCover:$("#c-dcDay").value!==""&&$("#c-dcT").value&&$("#c-dcT").value!==$("#c-teacher").value?{[$("#c-dcDay").value]:$("#c-dcT").value}:{},keepOpen:$("#c-active").checked&&!!old&&(old.active===false||!!old.keepOpen),endedAuto:$("#c-active").checked?"":(old&&old.endedAuto||""),renewed:old?old.renewed??"":"",renewedOn:old?old.renewedOn||"":"",at:Date.now()};
   if(!doc.name||!doc.teacher||!doc.level) return toast("Nhập tên lớp, giáo viên và loại lớp");
   try{ const nk=keyOf(doc.teacher);
     if(old&&old._k!==nk){ await moveClass(old,nk); await S.db.doc(`t/${nk}/classes/${old.id}`).set(doc); }
