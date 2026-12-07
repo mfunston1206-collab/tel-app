@@ -2023,24 +2023,36 @@ const classFee=c=>{ const p=pkOf(c), k=courseOf(c.level);
 /* Kids and tutoring classes are paid by time: a payment buys lessons × minutes-per-lesson (at the time of paying);
    each lesson taught uses its real length. E.g. 1.450.000đ = 12 × 90′ = 1080′ → 9 lessons of 120′. */
 const byHours=c=>isKid(c)||isTut(c);
-const feeMinOf=c=>+c.feeMin||(isKid(c)?90:+c.minutes||60);
+const feeMinOf=c=>+c.feeMin||+c.unitMin||(isKid(c)?90:+c.minutes||60);
 const feeMins=(f,c)=>f.mins!=null?+f.mins:(+f.lessons||0)*(+f.lmin||feeMinOf(c));
-const remTxt=t=>t.hours?`${hrs(t.remMin)} giờ (≈ ${t.rem} buổi ${t.curMin}′)`:`${t.rem} buổi`;
+const remTxt=t=>t.hours?(t.um?`${t.rem} buổi ${t.um}′ (${hrs(t.remMin)} giờ)`:`${hrs(t.remMin)} giờ (≈ ${t.rem} buổi ${t.curMin}′)`):`${t.rem} buổi`;
 let SCM=new WeakMap();
 function scOf(c,extra){ let m=SCM.get(c); if(!m){ m={}; SCM.set(c,m); } const k=extra||0; if(!m[k]) m[k]=extra?schedule(Object.assign({},c,{total:(+c.total||24)+extra})):schedule(c); return m[k]; }
 function tuition(c,e){ const sc=scOf(c), doneR=sc.rows.filter(r=>(r.status==="done"||r.status==="extra")&&feeOn(e,r.date));
-  const F=feesOf(e.sid,c.id), owe=F.reduce((a,f)=>a+feeOwe(f),0), hours=byHours(c), curMin=+c.minutes||90;
+  const F=feesOf(e.sid,c.id), owe=F.reduce((a,f)=>a+feeOwe(f),0), hours=byHours(c), curMin=+c.minutes||90, um=hours&&+c.unitMin||0, uMin=um||curMin;
+  const rMin=r=>{ const l=r.lesson; if(um&&l&&l.units!=null&&l.units!=="") return +l.units*um; return l&&l.kind==="taught"?(+l.duration||curMin):curMin; };
   let used=doneR.length, bought=F.reduce((a,f)=>a+(+f.lessons||0),0), rem=bought-used, usedMin=0, boughtMin=0, remMin=0;
-  if(hours){ usedMin=doneR.reduce((a,r)=>a+(r.lesson&&r.lesson.kind==="taught"?(+r.lesson.duration||curMin):curMin),0); boughtMin=F.reduce((a,f)=>a+feeMins(f,c),0); remMin=boughtMin-usedMin;
-    bought=boughtMin?Math.round(boughtMin/curMin*10)/10:0; used=doneR.length; rem=remMin>=0?Math.floor(remMin/curMin):-Math.ceil(-remMin/curMin); }
+  if(hours){ usedMin=doneR.reduce((a,r)=>a+rMin(r),0); boughtMin=F.reduce((a,f)=>a+feeMins(f,c),0); remMin=boughtMin-usedMin;
+    bought=boughtMin?Math.round(boughtMin/uMin*10)/10:0; used=um?Math.round(usedMin/um*100)/100:doneR.length; rem=remMin>=0?Math.floor(remMin/uMin+1e-9):-Math.ceil(-remMin/uMin-1e-9); }
+  const remL=hours&&um?(remMin>0?Math.ceil(remMin/curMin-1e-9):0):rem; // số buổi theo lịch (để tìm ngày học đến)
   let until="", next="";
-  if(bought>0&&rem<=0){ const done=doneR; if(hours){ let acc=0; for(const r of done){ acc+=r.lesson&&r.lesson.kind==="taught"?(+r.lesson.duration||curMin):curMin; if(acc>=boughtMin){ until=r.date; break; } } } else until=(done[bought-1]||{}).date||""; }
-  if(rem>0){ const pr=scOf(c,rem+sc.rows.length+8).rows.filter(r=>r.status==="planned"&&stuActive(e,r.date)); until=(pr[rem-1]||{}).date||""; next=(pr[rem]||{}).date||""; }
+  if(bought>0&&rem<=0){ const done=doneR; if(hours){ let acc=0; for(const r of done){ acc+=rMin(r); if(acc>=boughtMin){ until=r.date; break; } } } else until=(done[bought-1]||{}).date||""; }
+  if(rem>0){ const pr=scOf(c,remL+sc.rows.length+8).rows.filter(r=>r.status==="planned"&&stuActive(e,r.date)); until=(pr[remL-1]||{}).date||""; next=(pr[remL]||{}).date||""; }
   else if(bought>0){ const pr=scOf(c,sc.rows.length+8).rows.filter(r=>r.status==="planned"&&stuActive(e,r.date)); next=(pr[0]||{}).date||""; }
   const att=S.lessons.filter(l=>l.classId===c.id&&l.kind==="taught"&&l.att&&l.att[e.id]), pres=att.filter(l=>l.att[e.id]==="x").length, hw=att.filter(l=>l.hw&&l.hw[e.id]).length;
   const dueDate=F.filter(f=>feeOwe(f)>0&&f.dueDate).map(f=>f.dueDate).sort()[0]||"";
   const need=sc.rows.filter(r=>r.no&&stuActive(e,r.date)).length; // lessons of this course for this student
-  return {used,bought,rem,owe,until,next,attN:att.length,pres,hw,hours,usedMin,boughtMin,remMin,curMin,dueDate,need}; }
+  const course=um?(+c.total||24):need; // số buổi của khoá (lớp tính theo đơn vị giờ: theo tổng khoá)
+  return {used,bought,rem,owe,until,next,attN:att.length,pres,hw,hours,usedMin,boughtMin,remMin,curMin,um,dueDate,need,course}; }
+// ô "Đã học / đã đóng" và "Còn" ở hồ sơ học viên – ghi rõ đơn vị, báo khi chưa có phiếu học phí
+function tuCells(t){ const R=x=>String(Math.round(x*100)/100).replace(".",","), unit=t.hours?(t.um?`buổi ${t.um}′`:"giờ"):"buổi";
+  const learnt=t.hours?(t.um?`<b>${R(t.used)}</b> buổi`:`<b>${hrs(t.usedMin)}</b> giờ`):`<b>${t.used}</b> buổi`;
+  const learntNote=t.hours?(t.um?`buổi ${t.um}′ · khoá ${t.course} buổi`:`≈ ${t.used} buổi ${t.curMin}′`):`khoá ${t.need} buổi`;
+  const paid=t.bought?(t.hours?(t.um?`<b>${R(t.bought)}</b> buổi`:`<b>${hrs(t.boughtMin)}</b> giờ`):`<b>${t.bought}</b> buổi`):`<span style="color:var(--a)">chưa nhập phiếu học phí</span>`;
+  const left=!t.bought?`<span class="note" style="margin:0">Chưa tính được – nhập phiếu học phí ở mục Học phí bên dưới</span>`
+    :t.rem>=0&&(t.hours?t.remMin>=0:true)?(t.hours?(t.um?`<b>${t.rem}</b> buổi<div class="note">${hrs(t.remMin)} giờ</div>`:`<b>${hrs(t.remMin)}</b> giờ<div class="note">≈ ${t.rem} buổi ${t.curMin}′</div>`):`<b>${t.rem}</b> buổi`)
+    :`<b style="color:var(--a)">học quá ${t.hours?(t.um?-t.rem+" buổi":hrs(-t.remMin)+" giờ"):-t.rem+" buổi"}</b><div class="note">cần thu thêm</div>`;
+  return `<td class="fc"><div>Đã học: ${learnt}</div><div>Đã đóng: ${paid}</div><div class="note" style="margin:0">${learntNote}</div></td><td class="fc">${left}</td>`; }
 function stuSummary(s){ const E=enrol(s.id), act=E.filter(x=>stuState(x.e)==="active"), pau=E.filter(x=>stuState(x.e)==="paused");
   const T=E.map(x=>Object.assign({c:x.c,e:x.e,st:stuState(x.e)},tuition(x.c,x.e)));
   const owe=S.fees.filter(f=>f.sid===s.id&&!f.void).reduce((a,f)=>a+feeOwe(f),0);
@@ -2327,10 +2339,10 @@ function renderProfile(){ const box=$("#stuProfile"), s=sById(S.stuOpen); if(!s)
     <p class="note" style="margin:0">Ngày sinh, nghề nghiệp và mục đích học được chia sẻ với giáo viên của lớp (không kèm số điện thoại, học phí).</p>
     ${profReg(s)}
     <h3>Lớp học <span class="note" style="font-weight:400">· ${(()=>{ const st=X.T.map(t=>t.st); return `đã đăng ký ${X.T.length} lớp`+[["active","đang học"],["paused","bảo lưu"],["left","đã nghỉ / kết thúc"]].map(([k,l])=>{ const n=st.filter(x=>x===k).length; return n?` · ${n} ${l}`:""; }).join(""); })()}</span></h3>
-    ${X.T.length?`<div class="tablewrap"><table><thead><tr><th>Lớp</th><th>Vào lớp</th><th class="n fc">Đã học / đã đóng</th><th class="n fc">Còn</th><th class="fc">Đóng đến</th><th class="n">Chuyên cần</th><th class="n">Làm BT</th><th></th></tr></thead><tbody>${X.T.map(t=>`<tr>
+    ${X.T.length?`<div class="tablewrap"><table><thead><tr><th>Lớp</th><th>Vào lớp</th><th class="fc">Đã học / đã đóng</th><th class="fc">Còn lại</th><th class="fc">Đóng đến</th><th class="n">Chuyên cần</th><th class="n">Làm BT</th><th></th></tr></thead><tbody>${X.T.map(t=>`<tr>
       <td><b>${esc(t.c.name)}</b> <span class="pill ${STATE[t.st][1]}">${STATE[t.st][0]}</span><div class="note">${esc(t.c.teacher||"")}${t.e.left?` · nghỉ từ ${dm(t.e.left)}`:""}${(t.e.pauses||[]).map(p=>` · bảo lưu ${dm(p.from)}${p.to?"–"+dm(p.to):p.until?" (hạn "+dm(p.until)+")":""}${p.free?" · miễn phí":""}`).join("")}</div></td>
       <td><div class="note" style="margin:0">Vào lớp</div><input type="date" data-efrom="${t.c.id}|${t.e.id}" value="${esc(t.e.from||t.c.start||"")}" aria-label="Ngày vào lớp ${esc(t.c.name)}" title="Ngày học viên bắt đầu học lớp này" style="width:auto;padding:4px 6px;font-size:13px">
-        <div class="note fc" style="margin:4px 0 0">Tính học phí từ</div><input class="fc" type="date" data-efee="${t.c.id}|${t.e.id}" value="${esc(t.e.feeFrom||"")}" aria-label="Tính học phí từ ngày, lớp ${esc(t.c.name)}" title="Để trống = tính từ ngày vào lớp. Dùng khi nhập lại lịch sử điểm danh và đã có số dư đầu kỳ." style="width:auto;padding:4px 6px;font-size:13px"></td><td class="n mono fc">${t.hours?`${hrs(t.usedMin)}h / ${t.boughtMin?hrs(t.boughtMin)+"h":"—"}`:`${t.used} / ${t.bought||"—"}`}</td><td class="n mono fc">${t.bought?(t.hours?`${hrs(t.remMin)}h<div class="note">≈ ${t.rem} buổi ${t.curMin}′</div>`:t.rem):"—"}</td><td class="fc">${t.until?dmy(t.until):"—"}</td>
+        <div class="note fc" style="margin:4px 0 0">Tính học phí từ</div><input class="fc" type="date" data-efee="${t.c.id}|${t.e.id}" value="${esc(t.e.feeFrom||"")}" aria-label="Tính học phí từ ngày, lớp ${esc(t.c.name)}" title="Để trống = tính từ ngày vào lớp. Dùng khi nhập lại lịch sử điểm danh và đã có số dư đầu kỳ." style="width:auto;padding:4px 6px;font-size:13px"></td>${tuCells(t)}<td class="fc">${t.until?dmy(t.until):"—"}</td>
       <td class="n mono">${t.attN?Math.round(100*t.pres/t.attN)+"%":"—"}</td><td class="n mono">${t.attN?Math.round(100*t.hw/t.attN)+"%":"—"}</td>
       <td><span class="actions">${t.st==="active"?`<button class="btn ghost small" type="button" data-pause="${t.c.id}|${t.e.id}">Bảo lưu</button><button class="btn ghost small" type="button" data-move="${t.c.id}|${t.e.id}">Chuyển lớp</button><button class="btn ghost small" type="button" data-leave="${t.c.id}|${t.e.id}">Nghỉ học</button>`:t.st==="paused"?`<button class="btn ghost small" type="button" data-resume="${t.c.id}|${t.e.id}">Học lại</button>`:`<button class="btn ghost small" type="button" data-rejoin="${t.c.id}|${t.e.id}">Học lại</button>`}</span></td></tr>`).join("")}</tbody></table></div>`:`<p class="note" style="margin:0">Chưa ở lớp nào.</p>`}
     ${profAll(s,X)}
@@ -2393,16 +2405,19 @@ async function migrateStudents(){ if(!S.db) return; let n=0;
     toast(`Đã tạo ${n} hồ sơ học viên`); }catch(err){ toast("Không lưu được: "+(err&&err.message||"")); } }
 function entryOf(v){ const [cid,eid]=v.split("|"), c=cById(cid); return {c,e:c&&(c.students||[]).find(x=>x.id===eid)}; }
 function blCheck(c,e){ const tut=isTut(c), t=tuition(c,e), pol=BL_POL[tut?"tut":"group"], left=tut?t.rem:Math.max(0,t.need-t.used);
-  const C=[[t.bought>0&&t.owe===0&&(tut||isKid(c)||t.bought>=t.need),"Đã đóng 100% học phí"],[tut?t.bought>0&&t.rem>=t.bought/2:left>=18,tut?`Còn ít nhất 50% khoá (còn ${t.rem}/${t.bought} buổi)`:`Khoá học còn ít nhất 18 buổi (còn ${left})`],[!(e.pauses||[]).some(p=>p.bl),"Chưa bảo lưu lần nào (tối đa 1 lần)"]];
+  const nf=!(t.bought>0), u=t.um?`buổi ${t.um}′`:"buổi";
+  const C=[[t.bought>0&&t.owe===0&&(tut||isKid(c)||t.bought>=t.need),nf?"Đã đóng 100% học phí – chưa có phiếu học phí trong app nên chưa kiểm tra được":t.owe>0?`Đã đóng 100% học phí – còn nợ ${fmt(t.owe)}đ`:"Đã đóng 100% học phí"],[tut?t.bought>0&&t.rem>=t.bought/2:left>=18,tut?(nf?"Còn ít nhất 50% khoá – chưa có phiếu học phí nên chưa tính được":`Còn ít nhất 50% khoá (đã đóng ${String(t.bought).replace(".",",")} ${u}, còn ${t.rem} ${u})`):`Khoá học còn ít nhất 18 buổi (còn ${left})`],[!(e.pauses||[]).some(p=>p.bl),"Chưa bảo lưu lần nào (tối đa 1 lần)"]];
   return {C,ok:C.every(x=>x[0]),pol,tut}; }
 function blBox(c,e){ const B=blCheck(c,e);
   return `<div style="flex:1 1 100%"><div class="note" style="margin:2px 0 6px">Chính sách bảo lưu ${B.tut?"lớp 1:1":"khoá học"}: tối đa 30 ngày · phí ${fmt(B.pol.fee)}đ (không hoàn lại) · ${esc(B.pol.end)}</div>
     <ul style="margin:0 0 6px;padding-left:18px">${B.C.map(([ok,t])=>`<li style="color:${ok?"var(--ok)":"var(--a)"}">${ok?"✓":"✗"} ${esc(t)}</li>`).join("")}</ul></div>
     <div class="field sm" style="flex-basis:170px"><label for="pa-until">Hết hạn bảo lưu (tối đa 30 ngày)</label><input type="date" id="pa-until" value="${addDays(today(),30)}"></div>
     <div class="field" style="padding-bottom:10px"><label class="chk"><input type="checkbox" id="pa-paid" checked> Đã thu phí bảo lưu ${fmt(B.pol.fee)}đ</label>
+    <div id="pa-payWrap" style="display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 4px 22px"><label class="note" style="margin:0">Ngày thu <input type="date" id="pa-payDate" value="${today()}" style="width:auto;padding:3px 6px;font-size:13px"></label><label class="note" style="margin:0">Hình thức <select id="pa-payMeth" style="width:auto;padding:3px 6px;font-size:13px">${METHODS.map(m=>`<option>${m}</option>`).join("")}</select></label></div>
     <label class="chk"><input type="checkbox" id="pa-free"> Hỗ trợ miễn phí bảo lưu</label><input id="pa-freeWhy" placeholder="Lý do miễn phí (bắt buộc)" hidden style="margin-top:4px">
     <label class="chk"><input type="checkbox" id="pa-ok"> QL/CEO đồng ý ngoại lệ${B.ok?" (bảo lưu quá 30 ngày)":""}</label></div>`; }
 // ngày hết hạn bảo lưu tự theo ngày bắt đầu (+30 ngày), trừ khi lễ tân đã tự sửa
+document.addEventListener("change",e=>{ if(e.target.id==="pa-paid"){ const w=$("#pa-payWrap"); if(w) w.style.display=e.target.checked?"flex":"none"; } });
 document.addEventListener("input",e=>{ if(e.target.id==="pa-until") e.target.dataset.man="1"; if(e.target.id==="pa-date"){ const u=$("#pa-until"); if(u&&!u.dataset.man&&e.target.value) u.value=addDays(e.target.value,30); } });
 document.addEventListener("change",e=>{ if(e.target.id==="pa-date"){ const u=$("#pa-until"); if(u&&!u.dataset.man&&e.target.value) u.value=addDays(e.target.value,30); } });
 function actForm(kind,v){ const {c,e}=entryOf(v); if(!c||!e) return "";
@@ -2418,7 +2433,7 @@ async function doAct(kind,v,date,to){ const {c,e}=entryOf(v); if(!c||!e||!date) 
   if(kind==="pause"){ const B=blCheck(c,e), until=($("#pa-until")||{}).value||addDays(date,30); if(!B.ok&&!($("#pa-ok")||{}).checked) return toast("Chưa đủ điều kiện bảo lưu – cần QL/CEO đồng ý ngoại lệ"); if(until<=date) return toast("Ngày hết hạn bảo lưu phải sau ngày bắt đầu"); if(until>addDays(date,30)&&!($("#pa-ok")||{}).checked) return toast(`Bảo lưu tối đa 30 ngày: chọn hết hạn trước ${dm(addDays(date,31))}, hoặc tick "QL/CEO đồng ý ngoại lệ"`);
     const free=($("#pa-free")||{}).checked, why=(($("#pa-freeWhy")||{}).value||"").trim(); if(free&&!why) return toast("Ghi lý do miễn phí bảo lưu");
     try{ await setClassStudents(c,L=>L.map(x=>x.id===e.id?Object.assign(x,{pauses:(x.pauses||[]).concat([{from:date,to:"",until,bl:1,fee:free?0:B.pol.fee,free:free||undefined,freeWhy:free?why:undefined,by:S.uid||"",ex:!B.ok}].map(o=>JSON.parse(JSON.stringify(o))))}):x));
-      if(e.sid&&!free) await S.db.doc("fees/"+uid()).set({sid:e.sid,classId:c.id,date,kind:"pausefee",lessons:0,price:B.pol.fee,discount:0,extra:0,note:`Phí bảo lưu ${dm(date)}–${dm(until)}`,payments:($("#pa-paid")||{}).checked?[{date,amount:B.pol.fee,method:"Tiền mặt",by:S.uid||"",byName:S.names[S.uid]||"",at:Date.now()}]:[],at:Date.now(),by:S.uid||"",byName:S.names[S.uid]||""});
+      if(e.sid&&!free) await S.db.doc("fees/"+uid()).set({sid:e.sid,classId:c.id,date,kind:"pausefee",lessons:0,price:B.pol.fee,discount:0,extra:0,note:`Phí bảo lưu ${dm(date)}–${dm(until)}`,payments:($("#pa-paid")||{}).checked?[{date:($("#pa-payDate")||{}).value||today(),amount:B.pol.fee,method:($("#pa-payMeth")||{}).value||"Tiền mặt",by:S.uid||"",byName:S.names[S.uid]||"",at:Date.now()}]:[],at:Date.now(),by:S.uid||"",byName:S.names[S.uid]||""});
       $("#pAct").innerHTML=""; toast(`Đã bảo lưu đến ${dm(until)}`); }catch(err){ toast("Không lưu được: "+(err&&err.message||"")); } return; }
   try{ if(kind==="pause") await setClassStudents(c,L=>L.map(x=>x.id===e.id?Object.assign(x,{pauses:(x.pauses||[]).concat([{from:date,to:""}])}):x));
     if(kind==="resume") await setClassStudents(c,L=>L.map(x=>x.id===e.id?Object.assign(x,{pauses:(x.pauses||[]).map(p=>p.to?p:Object.assign({},p,{to:date}))}):x));
