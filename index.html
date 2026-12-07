@@ -865,18 +865,21 @@ function schedule(c){
   if(c.coverOnly){ const rows=Object.keys(c.coverDates||{}).sort().map(ds=>{ const v=c.coverDates[ds], l=byDate[ds]; return l?{date:ds,status:"done",lesson:l,no:v.no}:{date:ds,status:"planned",no:v.no,time:v.time||""}; });
     return {rows,done:cnt.length,total:rows.length,end:rows.length?rows[rows.length-1].date:"",am}; }
   const skip={}, mv={}, pd={}; L.forEach(l=>{ if(l.kind==="plan"){ pd[l.date]=l; return; } if(l.kind==="off"||l.kind==="moved"||(l.kind==="stuabs"&&!am[l.id])) skip[l.date]=l; if((l.kind==="moved"||(l.kind==="stuabs"&&!am[l.id]))&&l.movedTo) mv[l.movedTo]=l; });
-  const rows=[]; if(!c.start) return {rows,done:cnt.length,total,end:"",am};
+  // c.unitMin: gói tính theo giờ (VD 60 = 1 đơn vị/60 phút); buổi 90′ trừ 1,5. l.units ghi đè số đơn vị của 1 buổi.
+  const um=+c.unitMin||0, uOf=l=>um?(l.units!=null&&l.units!==""?+l.units:(+l.duration||+c.minutes||um)/um):1, pu=um?(+c.minutes||um)/um:1, doneN=um?Math.round(cnt.reduce((a,l)=>a+uOf(l),0)*100)/100:cnt.length;
+  const rows=[]; if(!c.start) return {rows,done:doneN,total,end:"",am};
   const anyDays=(c.days||[]).length||(c.schedHist||[]).some(h=>(h.days||[]).length); let slots=0,g=0,d=pdate(c.start);
-  cnt.filter(l=>l.date<c.start).forEach(l=>{ slots++; rows.push({date:l.date,status:"done",lesson:l,no:slots}); });
-  while(slots<total&&g<1500&&(anyDays||cnt.some(l=>l.date>=dstr(d))||Object.keys(mv).some(x=>x>=dstr(d))||Object.keys(pd).some(x=>x>=dstr(d)))){ const ds=dstr(d), l=byDate[ds];
-    if(l){ slots++; rows.push({date:ds,status:"done",lesson:l,no:slots,from:mv[ds]}); }
+  const R2=x=>Math.round(x*100)/100;
+  cnt.filter(l=>l.date<c.start).forEach(l=>{ slots=R2(slots+uOf(l)); rows.push({date:l.date,status:"done",lesson:l,no:slots}); });
+  while(slots<total-1e-9&&g<1500&&(anyDays||cnt.some(l=>l.date>=dstr(d))||Object.keys(mv).some(x=>x>=dstr(d))||Object.keys(pd).some(x=>x>=dstr(d)))){ const ds=dstr(d), l=byDate[ds];
+    if(l){ slots=R2(slots+uOf(l)); rows.push({date:ds,status:"done",lesson:l,no:slots,from:mv[ds]}); }
     else if(skip[ds]) rows.push({date:ds,status:skip[ds].kind==="off"?"off":skip[ds].kind==="moved"?"moved":"stufree",lesson:skip[ds]});
-    else if(mv[ds]){ slots++; rows.push({date:ds,status:"planned",no:slots,from:mv[ds],time:mv[ds].movedTime||""}); }
-    else if(pd[ds]){ slots++; rows.push({date:ds,status:"planned",no:slots,time:pd[ds].tstart||"",plan:pd[ds]}); }
-    else if(schedOn(c,ds).days.includes(d.getDay())){ const h=S.holidays.find(x=>x.date===ds); if(h) rows.push({date:ds,status:"holiday",reason:h.name}); else { slots++; rows.push({date:ds,status:"planned",no:slots,time:timeOn(c,ds)}); } }
+    else if(mv[ds]){ slots=R2(slots+pu); rows.push({date:ds,status:"planned",no:slots,from:mv[ds],time:mv[ds].movedTime||""}); }
+    else if(pd[ds]){ slots=R2(slots+pu); rows.push({date:ds,status:"planned",no:slots,time:pd[ds].tstart||"",plan:pd[ds]}); }
+    else if(schedOn(c,ds).days.includes(d.getDay())){ const h=S.holidays.find(x=>x.date===ds); if(h) rows.push({date:ds,status:"holiday",reason:h.name}); else { slots=R2(slots+pu); rows.push({date:ds,status:"planned",no:slots,time:timeOn(c,ds)}); } }
     d.setDate(d.getDate()+1); g++; }
   cnt.filter(l=>!rows.some(r=>r.lesson===l)).forEach(l=>rows.push({date:l.date,status:"extra",lesson:l}));
-  const nums=rows.filter(r=>r.no); return {rows,done:cnt.length,total,end:nums.length?nums[nums.length-1].date:"",am};
+  const nums=rows.filter(r=>r.no); return {rows,done:doneN,total,end:nums.length?nums[nums.length-1].date:"",am,um};
 }
 const attCount=l=>{ const v=Object.values(l.att||{}); return {x:v.filter(a=>a==="x").length,P:v.filter(a=>a==="P").length,A:v.filter(a=>a==="A").length,hw:Object.values(l.hw||{}).filter(Boolean).length}; };
 /* ---------- pay engine ---------- */
