@@ -2734,6 +2734,25 @@ $("#p-detail").addEventListener("click",async e=>{ let b; const m=$("#p-month").
 function vioRows(r){ const open=S.vFor===r.t.id;
   return `<tr class="sub"><td colspan="5">Chế tài (theo Nội quy GV)</td></tr>${r.vio.map(x=>vRow(r,x)).join("")}${r.hwLost?`<tr class="bsub vio"><td colspan="4">↳ <b>Lỗi 11 lần 2 trong tháng</b>: không tính bonus chữa bài (kết khoá – sửa HW)</td><td class="n"><b style="color:var(--a)">−${fmt(r.hwLost)}</b></td></tr>`:""}${(()=>{ const c={}; r.vio.forEach(x=>c[x.k]=(c[x.k]||0)+1); const w=Object.entries(c).filter(([k,n])=>n>=3&&k!=="0"); return w.length?`<tr class="bsub"><td colspan="5"><span class="pill a">Lỗi ${w.map(x=>x[0]).join(", ")} lần thứ 3 trong tháng: cân nhắc ngừng hợp tác</span></td></tr>`:""; })()}
     ${open?vForm(r):`<tr class="bsub"><td colspan="5"><button class="btn ghost small" type="button" data-vadd="${r.t.id}">+ Ghi vi phạm</button></td></tr>`}${r.ded?`<tr class="sub"><td colspan="4">Cộng chế tài</td><td class="n" style="color:var(--a)">−${fmt(r.ded)}</td></tr>`:""}`; }
+// Bảng lương 1 giáo viên: sheet tổng hợp (lớp, bonus, chế tài, ứng, tổng) + sheet từng buổi
+async function teacherXlsx(tid){ if(!S.dl) return toast("Không tải được file ở chế độ xem này"); const m=$("#p-month").value, r=payroll(m).find(x=>x.t.id===tid); if(!r) return;
+  const H=v=>({v,s:1}), N=v=>({v:Math.round(+v||0),s:2}), G={}, order=[];
+  r.list.forEach(e=>{ const k=e.c.id+(e.kind==="cover"?"|cv":""); if(!G[k]){ G[k]={c:e.c,cov:e.kind==="cover",n:0,min:0,pay:0,rates:new Set()}; order.push(k); } const g=G[k]; if(e.kind!=="noshow") g.n++; g.min+=+e.min||0; g.pay+=+e.pay||0; if(e.r&&+e.r.rate) g.rates.add(`${fmt(e.r.rate)}/${e.r.per}′`); });
+  const a=[[H(`BẢNG LƯƠNG ${r.t.name.toUpperCase()} – ${monthLabel(m).toUpperCase()}`)],[`Cấp: ${(GRADES[tPay(r.t).grade]||{}).n||"—"}`,"","","",r.paid?`Đã trả ${r.paidOn||""}`:"Chưa trả"],[],
+    [H("Lớp"),H("Rate"),H("Số buổi"),H("Giờ"),H("Thành tiền (VND)")]];
+  order.forEach(k=>{ const g=G[k]; a.push([(g.c.code||g.c.name)+(g.cov?" (dạy thay)":""),[...g.rates].join(", "),g.n,+(g.min/60).toFixed(2),N(g.pay)]); });
+  a.push([H("Cộng lương buổi dạy"),"","","",N(r.base)]); if(r.fixed) a.push([r.fixedLabel+" (cố định)","","","",N(r.fixed)]);
+  a.push([],[H("Bonus"),H("Lớp"),H("SL × mức"),H("Ghi chú"),H("Thành tiền (VND)")]);
+  r.blist.forEach(b=>a.push([b.label,b.classId?((cById(b.classId)||{}).code||"").split(" ")[0]:"",`${b.qty} × ${fmt(b.unit)}`,b.note||"",N(b.amount)])); a.push([H("Cộng bonus"),"","","",N(r.bonus)]);
+  if(r.adj) a.push([],["Điều chỉnh","","",r.adjNote||"",N(r.adj)]);
+  if(r.vio.length||r.hwLost){ a.push([],[H("Chế tài"),H("Ngày"),H("Cách tính"),H("Ghi chú"),H("Trừ (VND)")]); r.vio.forEach(x=>a.push([`Lỗi ${x.k}: ${(VRK[x.k]||[0,""])[1]}`,x.d?dmy(x.d):"",x.txt||"",x.note||"",N(-(+x.amount||0))])); if(r.hwLost) a.push(["Lỗi 11 lần 2: không tính bonus chữa bài","","","",N(-r.hwLost)]); }
+  if(r.ung){ a.push([],[H("Ứng lương"),H("Ngày"),"",H("Ghi chú"),H("Trừ (VND)")]); (r.ungL||[]).forEach(x=>a.push(["Ứng lương",x.d?dmy(x.d):"","",x.note||"",N(-(+x.amount||0))])); }
+  a.push([],[H("TỔNG LƯƠNG THỰC NHẬN"),"","","",N(r.net)]);
+  const d=[[H("Ngày"),H("Lớp"),H("Phút"),H("Rate"),H("Lương (VND)"),H("Ghi chú")]];
+  r.list.forEach(e=>d.push([dmy(e.l.date),e.c.code||e.c.name,+e.min||0,e.r&&+e.r.rate?`${fmt(e.r.rate)}/${e.r.per}′`:"",N(e.pay),[e.kind==="cover"?"dạy thay":"",e.l.foreign?"có GVNN "+e.l.foreign+" "+e.l.foreignMin+"′":"",e.note].filter(Boolean).join(" · ")]));
+  const fn=String(r.t.name).normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d").replace(/Đ/g,"D").replace(/[^A-Za-z0-9]+/g,"-").replace(/^-|-$/g,"");
+  try{ await S.dl.save({filename:`TEL-luong-${fn}-${m}.xlsx`,data:xlsxBlob([["Bang luong",sheet(a,[42,18,18,36,18])],["Tung buoi",sheet(d,[12,30,8,14,14,40])]])}); toast(`Đã tải bảng lương ${r.t.name}`); }catch(err){ if(!err||err.code!=="declined") toast("Không tải được file"); } }
+document.addEventListener("click",e=>{ const b=e.target.closest("[data-txlsx]"); if(b) teacherXlsx(b.dataset.txlsx); });
 function payBlock(r){ const G={}, order=[];
   r.list.forEach(e=>{ const cov=e.kind==="cover", k=e.c.id+(cov?"|cv":""); if(!G[k]){ G[k]={c:e.c,cov,n:0,ns:0,gv:0,min:0,pay:0,rates:{}}; order.push(k); } const g=G[k];
     if(!g.gvl) g.gvl=[]; if(e.kind==="noshow") g.ns++; else g.n++; if(e.l.foreign&&+e.l.foreignMin>0){ g.gv++; g.gvl.push(e); } g.min+=+e.min||0; g.pay+=+e.pay||0; if(e.r&&+e.r.rate) g.rates[`${fmt(e.r.rate)}/${e.r.per}′`]=(g.rates[`${fmt(e.r.rate)}/${e.r.per}′`]||0)+1; });
@@ -2757,7 +2776,8 @@ function payBlock(r){ const G={}, order=[];
       ${r.adj?`<tr><td colspan="4">Điều chỉnh${r.adjNote?` <span class="note">– ${esc(r.adjNote)}</span>`:""}</td><td class="n">${r.adj>0?"+":"−"}${fmt(Math.abs(r.adj))}</td></tr>`:""}
       ${vioRows(r)}
       ${ungRows(r)}
-      <tr class="tot"><td colspan="4">Tổng lương ${esc(r.t.name)}</td><td class="n">${fmt(r.net)}đ</td></tr></tbody></table></div>${bChips(r)}<div data-bslot="${r.t.id}"></div>
+      <tr class="tot"><td colspan="4">Tổng lương ${esc(r.t.name)}</td><td class="n">${fmt(r.net)}đ</td></tr></tbody></table></div>
+    <span class="actions" style="margin:8px 0 0"><button class="btn small" type="button" data-txlsx="${r.t.id}">⬇ Tải bảng lương ${esc(r.t.name)} (Excel)</button></span>${bChips(r)}<div data-bslot="${r.t.id}"></div>
     <details style="margin-top:6px"><summary class="note" style="cursor:pointer">Xem từng buổi (${r.list.length})</summary><div class="tablewrap"><table><thead><tr><th>Ngày</th><th>Lớp</th><th class="n">Phút</th><th class="n">Rate</th><th class="n">Lương</th><th>Ghi chú</th></tr></thead><tbody>${r.list.map(e=>`<tr><td style="white-space:nowrap">${dm(e.l.date)}</td><td>${esc(e.c.code||e.c.name)}</td><td class="n">${e.min}</td><td class="n">${e.r&&+e.r.rate?fmt(e.r.rate)+"/"+e.r.per+"′":"—"}</td><td class="n">${fmt(e.pay)}</td><td class="note">${esc([e.kind==="cover"?"dạy thay":"",e.l.foreign?"có GVNN "+e.l.foreign+" "+e.l.foreignMin+"′":"",e.note].filter(Boolean).join(" · "))}</td></tr>`).join("")}</tbody></table></div></details></div>`; }
 /* Teacher's own bonus outlook, from "Cơ chế lương GV TEL 2026": what each class can earn and what is still needed. */
 function renderMyBonus(){ const box=$("#myBonus"); if(!box) return; const me=myTeacher(), t=tByName(me);
