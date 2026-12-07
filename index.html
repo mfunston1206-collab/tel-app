@@ -869,11 +869,12 @@ function schedule(c){
   const um=+c.unitMin||0, uOf=l=>um?(l.units!=null&&l.units!==""?+l.units:(+l.duration||+c.minutes||um)/um):1, pu=um?(+c.minutes||um)/um:1, doneN=um?Math.round(cnt.reduce((a,l)=>a+uOf(l),0)*100)/100:cnt.length;
   const rows=[]; if(!c.start) return {rows,done:doneN,total,end:"",am};
   const anyDays=(c.days||[]).length||(c.schedHist||[]).some(h=>(h.days||[]).length); let slots=0,g=0,d=pdate(c.start);
-  const R2=x=>Math.round(x*100)/100;
+  const R2=x=>Math.round(x*100)/100, tutHold=isTut(c)&&(c.students||[]).length>0;
   cnt.filter(l=>l.date<c.start).forEach(l=>{ slots=R2(slots+uOf(l)); rows.push({date:l.date,status:"done",lesson:l,no:slots}); });
   while(slots<total-1e-9&&g<1500&&(anyDays||cnt.some(l=>l.date>=dstr(d))||Object.keys(mv).some(x=>x>=dstr(d))||Object.keys(pd).some(x=>x>=dstr(d)))){ const ds=dstr(d), l=byDate[ds];
     if(l){ slots=R2(slots+uOf(l)); rows.push({date:ds,status:"done",lesson:l,no:slots,from:mv[ds]}); }
     else if(skip[ds]) rows.push({date:ds,status:skip[ds].kind==="off"?"off":skip[ds].kind==="moved"?"moved":"stufree",lesson:skip[ds]});
+    else if(tutHold&&!stuOn(c,ds).length){ /* lớp kèm: HV bảo lưu / tạm nghỉ → không xếp buổi, ngày kết khoá lùi lại */ }
     else if(mv[ds]){ slots=R2(slots+pu); rows.push({date:ds,status:"planned",no:slots,from:mv[ds],time:mv[ds].movedTime||""}); }
     else if(pd[ds]){ slots=R2(slots+pu); rows.push({date:ds,status:"planned",no:slots,time:pd[ds].tstart||"",plan:pd[ds]}); }
     else if(schedOn(c,ds).days.includes(d.getDay())){ const h=S.holidays.find(x=>x.date===ds); if(h) rows.push({date:ds,status:"holiday",reason:h.name}); else { slots=R2(slots+pu); rows.push({date:ds,status:"planned",no:slots,time:timeOn(c,ds)}); } }
