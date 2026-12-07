@@ -123,6 +123,8 @@ body.nofee .fc{display:none!important}
 .linkbtn:hover{background:var(--accent);color:var(--accent-ink)}
 .bchips{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin:8px 0 0;font-size:13px} .bchips>b{flex:1 1 100%} .bchip{display:inline-flex;gap:6px;align-items:center;border:1px dashed var(--line);border-radius:999px;padding:2px 3px 2px 10px} .bchip.yes{border:1px solid var(--ok,#2e7d32);background:var(--ok-soft,#e8f5e9)} .bchip.no{opacity:.65} .bchip .seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden} .bchip .seg button{border:0;background:transparent;font:inherit;font-size:12px;padding:3px 9px;cursor:pointer;color:var(--ink)} .bchip .vform{background:var(--a-soft,#fdecec);border-radius:10px;padding:8px 10px}.vform .row{display:flex;flex-wrap:wrap;gap:8px}.vform .field{min-width:0;flex:1 1 150px}.vform .field.sm{flex:0 1 130px}
 @keyframes bflash{0%{box-shadow:0 0 0 3px var(--accent)}100%{box-shadow:0 0 0 0 transparent}} #bForm.flash{animation:bflash 1.6s ease-out}
+.mlist{list-style:none;margin:0;padding:0;display:grid;gap:3px}.mlist li{display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px;padding:4px 6px;border-radius:6px}.mlist li.past{color:var(--muted)}.mlist li.next{background:var(--accent-soft);font-weight:600}.mlist .md{font-family:var(--mono);font-size:13px}
+tr.warnrow td{background:var(--warn-soft)}
 .warnbox{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;border:1px solid var(--warn);background:var(--warn-soft)}
 .warnbox.hot{border-color:var(--a);background:var(--a-soft)} .warnbox .btns{display:flex;flex-wrap:wrap;gap:6px}
 .acal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
@@ -528,6 +530,78 @@ details summary{cursor:pointer;font-weight:600}
     </div>
   </section>
 
+  <!-- LƯƠNG LỄ TÂN (CEO, quản lý) -->
+  <section class="panel" id="panel-rcpay" hidden>
+    <div class="card"><div class="split" style="flex-wrap:wrap;gap:8px"><h2>Lương lễ tân</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><select id="rp-month" aria-label="Chọn tháng" style="width:auto"></select><button class="btn" type="button" id="rp-xlsx">Tải Excel</button></div></div>
+      <p class="note" style="margin:4px 0 0">Theo Lộ trình lương và Nội quy Lễ tân TEL 2026. Lễ tân tự bấm <b>Vào ca / Kết ca</b> trong app; quản lý sửa giờ, duyệt ca thêm tay, ghi thưởng, chế tài, ứng lương. Lương chốt cuối tháng, trả ngày 5 tháng sau.</p></div>
+    <div class="stats" id="rp-stats"></div>
+    <div id="rp-list"></div>
+  <details class="card fold"><summary><b>Bảng bậc lương lễ tân</b> <span class="note">· Lộ trình lương 2026</span></summary>
+    <div class="tablewrap"><table><thead><tr><th>Bậc</th><th>Điều kiện</th><th class="n">Lương/giờ</th><th class="n">Ca 4 tiếng</th><th>Phụ cấp tháng</th></tr></thead><tbody>
+      <tr><td><b>1. Trainee</b></td><td>Mới vào, học quy trình 2–4 tuần (tối đa 2 tháng)</td><td class="n">20.000</td><td class="n">80.000</td><td>—</td></tr>
+      <tr><td><b>2. Junior</b></td><td>Đạt kiểm tra quy trình ≥ 56/70, thực hành tư vấn đạt, tự làm trọn 1 tuần checklist ≥ 90%, đối soát tiền không lệch</td><td class="n">22.000</td><td class="n">88.000</td><td>Xăng xe 100.000 + ngoài giờ 150.000</td></tr>
+      <tr><td><b>3. Senior</b></td><td>Đủ 12 tháng (xét sớm từ tháng 9) + đạt điều kiện xét bậc</td><td class="n">23.500</td><td class="n">94.000</td><td>Xăng xe 100.000 + ngoài giờ 250.000</td></tr>
+      <tr><td><b>4. Lead</b></td><td>Đủ 24 tháng + kiểm tra lại ≥ 90% + đã kèm ≥ 1 LT mới</td><td class="n">25.000</td><td class="n">100.000</td><td>Xăng xe 100.000 + ngoài giờ 250.000</td></tr></tbody></table></div>
+    <p class="note" style="margin:6px 0 0">Full-time (8 giờ/ngày, 6 ngày/tuần): lương cơ bản 5.000.000 / 5.500.000 / 6.000.000 / 6.500.000 theo bậc, tính theo ngày công (÷ 26), xăng xe 200.000, phụ cấp bảo hiểm 400.000 khi gửi biên lai. Làm thêm giờ QL duyệt: 150% ngày thường, 200% ngày nghỉ tuần, 300% ngày lễ.</p>
+    <ul style="margin:6px 0 0;padding-left:18px">
+      <li>Xét bậc 2 lần/năm (tháng 6 và tháng 12), dựa trên 6 tháng gần nhất: chuyên cần (không nghỉ không phép, trễ không báo tối đa 2 lần, không tháng nào nghỉ quá 2 buổi), không lỗi nặng, lỗi nhẹ tối đa 3, ≥ 4/6 tháng đạt chuẩn công việc, QL xác nhận.</li>
+      <li>Phụ cấp thâm niên cộng vào lương từ tháng sau mốc: đủ 1 năm 100.000 · 2 năm 200.000 · 3 năm trở lên 300.000. Nghỉ không lương quá 30 ngày thì lùi mốc tương ứng.</li>
+      <li>Thưởng KPI theo từng khách (tư vấn 5.000–10.000/khách đủ thông tin, HV tự chốt 10.000, chốt cùng tester 50%) từ bậc 2. Thưởng theo mốc và tỷ lệ từ tháng làm việc thứ 9.</li>
+      <li>Thưởng đào tạo (bậc 3, 4): kèm LT mới 50.000/ca 4 tiếng (tối đa 16 ca); LT mới lên bậc 2: 200.000; LT mới đủ 3 tháng không lỗi nặng: thêm 200.000.</li>
+      <li>Thưởng nhóm 50.000/người/tháng khi cả team không lệch tiền, không complain. Xếp loại cuối năm: A (≥ 10/12 tháng đạt chuẩn) 500.000, B (≥ 8/12) 300.000.</li></ul></details>
+  <details class="card fold"><summary><b>Nội quy lễ tân</b> <span class="note">· tóm tắt</span></summary>
+    <ul style="margin:0;padding-left:18px">
+      <li><b>Giờ làm:</b> ca sáng 7:00 – 11:30, ca tối 17:30 – 21:30. Đăng ký tối thiểu 4 ca/tuần, gửi lịch ca tuần sau cho QL vào thứ 7. Có mặt đúng giờ, bấm <b>Vào ca</b> / <b>Kết ca</b> trong app.</li>
+      <li><b>Nghỉ / đổi ca:</b> báo QL tối thiểu 6 giờ trước ca, trong khung 7:00 – 22:00; tối đa 2 buổi nghỉ có phép/tháng. Đột xuất: gọi QL tối thiểu 4 giờ trước ca, không quá 1 lần/tháng. Đổi ca với lễ tân khác: tự tìm người thay, báo QL trước 6 giờ. Chỉ hợp lệ khi QL xác nhận bằng tin nhắn.</li>
+      <li><b>Gắn bó:</b> cam kết ít nhất 6 tháng; nghỉ việc báo trước ít nhất 1 tháng và bàn giao đủ (tài khoản Zalo, nhóm, file, tiền, chìa khoá).</li>
+      <li><b>Lương:</b> chốt ngày cuối tháng, chuyển khoản ngày 5 tháng sau (chủ nhật / ngày lễ thì vào ngày làm việc kế tiếp). Xác nhận bảng lương trễ hạn thì chuyển sang kỳ sau.</li>
+      <li><b>Bảo mật:</b> không tiết lộ thông tin HV, phụ huynh, học phí, doanh thu, chính sách nội bộ; không tiết lộ học phí với GV.</li>
+      <li><b>Tác phong:</b> đồng phục bỏ vào quần tây có dây nịt hoặc chân váy dài đến gối, đeo bảng tên; không váy ngắn, không jean; điện thoại im lặng, không dùng việc riêng.</li>
+      <li><b>Chuẩn bị phòng (đầu ca):</b> mở máy xịt tinh dầu; hút bụi, lau phòng 1–5 và cầu thang; bật đèn, máy lạnh 25°C (26–27°C khi lạnh, mưa), quạt số 3 ở phòng có lớp, bật trước 15 phút; xếp bàn ghế; 18:00 mở đèn bảng hiệu.</li>
+      <li><b>An toàn lớp kid:</b> dắt bé lên phòng, tan học dắt xuống và giao tận tay phụ huynh.</li>
+      <li><b>Đóng ca:</b> đóng cửa ban công, cửa sổ; tắt đèn, máy lạnh, quạt, cầu dao; đậy sáp thơm; chụp ảnh công tắc 5 phòng và bên ngoài (app TIMESTAMP) gửi QL; gửi báo cáo cuối ngày cho QL, CEO.</li>
+      <li><b>Tiền:</b> mọi khoản cọc, học phí, chi tiêu gửi ảnh vào nhóm và ghi file ngay trong ngày, đúng số tiền.</li>
+      <li><b>Chính sách:</b> không tự hứa hoàn cọc, giảm giá, đổi lịch, cam kết đầu ra… ngoài chính sách; mọi ngoại lệ phải hỏi QL.</li>
+      <li><b>Ghi lỗi công bằng:</b> QL ghi lỗi trong 24 giờ, lễ tân phản hồi trong 48 giờ. Tự báo lỗi trong ca và sửa kịp: lần đầu không phạt tiền. Che giấu: phạt gấp đôi. Lỗi nhẹ tự xoá sau 3 tháng không tái phạm; mỗi điểm cộng xoá 1 lỗi nhẹ khi xét bậc.</li></ul></details>
+  <details class="card fold"><summary><b>Bảng chế tài lễ tân</b> <span class="note">· Nội quy, Phần 4</span></summary><div class="rcvtab"></div><p class="note" style="margin:6px 0 0">Mức phạt nhân đôi nếu liên tục tái phạm hoặc che giấu lỗi bị phát hiện; trung tâm cân nhắc dừng hợp tác nếu không sửa đổi.</p></details>
+  </section>
+
+  <!-- CA LÀM & LƯƠNG (lễ tân) -->
+  <section class="panel" id="panel-rcme" hidden>
+    <div class="card"><h2>Chấm công</h2><div id="rm-clock"></div></div>
+    <div class="card"><h2>Ca làm tháng này</h2><div id="rm-month"></div></div>
+    <div class="card"><h2>Phiếu lương</h2><div id="rm-slips"></div></div>
+    <details class="card fold"><summary><b>Lộ trình lương và mốc thời gian của tôi</b></summary><div id="rm-miles"></div></details>
+  <details class="card fold"><summary><b>Bảng bậc lương lễ tân</b> <span class="note">· Lộ trình lương 2026</span></summary>
+    <div class="tablewrap"><table><thead><tr><th>Bậc</th><th>Điều kiện</th><th class="n">Lương/giờ</th><th class="n">Ca 4 tiếng</th><th>Phụ cấp tháng</th></tr></thead><tbody>
+      <tr><td><b>1. Trainee</b></td><td>Mới vào, học quy trình 2–4 tuần (tối đa 2 tháng)</td><td class="n">20.000</td><td class="n">80.000</td><td>—</td></tr>
+      <tr><td><b>2. Junior</b></td><td>Đạt kiểm tra quy trình ≥ 56/70, thực hành tư vấn đạt, tự làm trọn 1 tuần checklist ≥ 90%, đối soát tiền không lệch</td><td class="n">22.000</td><td class="n">88.000</td><td>Xăng xe 100.000 + ngoài giờ 150.000</td></tr>
+      <tr><td><b>3. Senior</b></td><td>Đủ 12 tháng (xét sớm từ tháng 9) + đạt điều kiện xét bậc</td><td class="n">23.500</td><td class="n">94.000</td><td>Xăng xe 100.000 + ngoài giờ 250.000</td></tr>
+      <tr><td><b>4. Lead</b></td><td>Đủ 24 tháng + kiểm tra lại ≥ 90% + đã kèm ≥ 1 LT mới</td><td class="n">25.000</td><td class="n">100.000</td><td>Xăng xe 100.000 + ngoài giờ 250.000</td></tr></tbody></table></div>
+    <p class="note" style="margin:6px 0 0">Full-time (8 giờ/ngày, 6 ngày/tuần): lương cơ bản 5.000.000 / 5.500.000 / 6.000.000 / 6.500.000 theo bậc, tính theo ngày công (÷ 26), xăng xe 200.000, phụ cấp bảo hiểm 400.000 khi gửi biên lai. Làm thêm giờ QL duyệt: 150% ngày thường, 200% ngày nghỉ tuần, 300% ngày lễ.</p>
+    <ul style="margin:6px 0 0;padding-left:18px">
+      <li>Xét bậc 2 lần/năm (tháng 6 và tháng 12), dựa trên 6 tháng gần nhất: chuyên cần (không nghỉ không phép, trễ không báo tối đa 2 lần, không tháng nào nghỉ quá 2 buổi), không lỗi nặng, lỗi nhẹ tối đa 3, ≥ 4/6 tháng đạt chuẩn công việc, QL xác nhận.</li>
+      <li>Phụ cấp thâm niên cộng vào lương từ tháng sau mốc: đủ 1 năm 100.000 · 2 năm 200.000 · 3 năm trở lên 300.000. Nghỉ không lương quá 30 ngày thì lùi mốc tương ứng.</li>
+      <li>Thưởng KPI theo từng khách (tư vấn 5.000–10.000/khách đủ thông tin, HV tự chốt 10.000, chốt cùng tester 50%) từ bậc 2. Thưởng theo mốc và tỷ lệ từ tháng làm việc thứ 9.</li>
+      <li>Thưởng đào tạo (bậc 3, 4): kèm LT mới 50.000/ca 4 tiếng (tối đa 16 ca); LT mới lên bậc 2: 200.000; LT mới đủ 3 tháng không lỗi nặng: thêm 200.000.</li>
+      <li>Thưởng nhóm 50.000/người/tháng khi cả team không lệch tiền, không complain. Xếp loại cuối năm: A (≥ 10/12 tháng đạt chuẩn) 500.000, B (≥ 8/12) 300.000.</li></ul></details>
+  <details class="card fold"><summary><b>Nội quy lễ tân</b> <span class="note">· tóm tắt</span></summary>
+    <ul style="margin:0;padding-left:18px">
+      <li><b>Giờ làm:</b> ca sáng 7:00 – 11:30, ca tối 17:30 – 21:30. Đăng ký tối thiểu 4 ca/tuần, gửi lịch ca tuần sau cho QL vào thứ 7. Có mặt đúng giờ, bấm <b>Vào ca</b> / <b>Kết ca</b> trong app.</li>
+      <li><b>Nghỉ / đổi ca:</b> báo QL tối thiểu 6 giờ trước ca, trong khung 7:00 – 22:00; tối đa 2 buổi nghỉ có phép/tháng. Đột xuất: gọi QL tối thiểu 4 giờ trước ca, không quá 1 lần/tháng. Đổi ca với lễ tân khác: tự tìm người thay, báo QL trước 6 giờ. Chỉ hợp lệ khi QL xác nhận bằng tin nhắn.</li>
+      <li><b>Gắn bó:</b> cam kết ít nhất 6 tháng; nghỉ việc báo trước ít nhất 1 tháng và bàn giao đủ (tài khoản Zalo, nhóm, file, tiền, chìa khoá).</li>
+      <li><b>Lương:</b> chốt ngày cuối tháng, chuyển khoản ngày 5 tháng sau (chủ nhật / ngày lễ thì vào ngày làm việc kế tiếp). Xác nhận bảng lương trễ hạn thì chuyển sang kỳ sau.</li>
+      <li><b>Bảo mật:</b> không tiết lộ thông tin HV, phụ huynh, học phí, doanh thu, chính sách nội bộ; không tiết lộ học phí với GV.</li>
+      <li><b>Tác phong:</b> đồng phục bỏ vào quần tây có dây nịt hoặc chân váy dài đến gối, đeo bảng tên; không váy ngắn, không jean; điện thoại im lặng, không dùng việc riêng.</li>
+      <li><b>Chuẩn bị phòng (đầu ca):</b> mở máy xịt tinh dầu; hút bụi, lau phòng 1–5 và cầu thang; bật đèn, máy lạnh 25°C (26–27°C khi lạnh, mưa), quạt số 3 ở phòng có lớp, bật trước 15 phút; xếp bàn ghế; 18:00 mở đèn bảng hiệu.</li>
+      <li><b>An toàn lớp kid:</b> dắt bé lên phòng, tan học dắt xuống và giao tận tay phụ huynh.</li>
+      <li><b>Đóng ca:</b> đóng cửa ban công, cửa sổ; tắt đèn, máy lạnh, quạt, cầu dao; đậy sáp thơm; chụp ảnh công tắc 5 phòng và bên ngoài (app TIMESTAMP) gửi QL; gửi báo cáo cuối ngày cho QL, CEO.</li>
+      <li><b>Tiền:</b> mọi khoản cọc, học phí, chi tiêu gửi ảnh vào nhóm và ghi file ngay trong ngày, đúng số tiền.</li>
+      <li><b>Chính sách:</b> không tự hứa hoàn cọc, giảm giá, đổi lịch, cam kết đầu ra… ngoài chính sách; mọi ngoại lệ phải hỏi QL.</li>
+      <li><b>Ghi lỗi công bằng:</b> QL ghi lỗi trong 24 giờ, lễ tân phản hồi trong 48 giờ. Tự báo lỗi trong ca và sửa kịp: lần đầu không phạt tiền. Che giấu: phạt gấp đôi. Lỗi nhẹ tự xoá sau 3 tháng không tái phạm; mỗi điểm cộng xoá 1 lỗi nhẹ khi xét bậc.</li></ul></details>
+  <details class="card fold"><summary><b>Bảng chế tài lễ tân</b> <span class="note">· Nội quy, Phần 4</span></summary><div class="rcvtab"></div><p class="note" style="margin:6px 0 0">Mức phạt nhân đôi nếu liên tục tái phạm hoặc che giấu lỗi bị phát hiện; trung tâm cân nhắc dừng hợp tác nếu không sửa đổi.</p></details>
+  </section>
+
   <!-- LƯƠNG CỦA TÔI -->
   <section class="panel" id="panel-mypay" hidden>
     <div class="card"><div class="split"><h2>Lương của tôi</h2><select id="mp-month" aria-label="Chọn tháng" style="width:auto"></select></div>
@@ -706,8 +780,8 @@ const REASONS=["Ốm","Việc riêng","Việc gia đình gấp","Nghỉ phép","
 const NOTICE=["Báo trước 24h+","Báo gấp (dưới 24h)","Không báo"];
 const ROLES={ceo:"CEO",manager:"Quản lý",teacher:"Giáo viên",reception:"Lễ tân"};
 const WD=["CN","T2","T3","T4","T5","T6","T7"];
-const TABS={info:"Khoá học & học phí",home:"Trang chủ",att:"Điểm danh",lop:"Danh sách lớp",todo:"Việc cần làm",vid:"Video bù",cls:"Lớp học",stu:"Học viên",fee:"Học phí",reg:"Hồ sơ đăng ký",sum:"Tổng kết tháng",tch:"Giáo viên",pay:"Lương",mypay:"Lương của tôi",ppl:"Phân quyền",set:"Cài đặt"};
-const ROLE_TABS={ceo:["home","todo","att","lop","vid","cls","stu","fee","reg","info","sum","tch","pay","ppl","set"],manager:["home","todo","att","lop","cls","sum","tch","pay","ppl"],reception:["home","todo","att","lop","vid","cls","stu","fee","reg","info","sum"],teacher:["home","att","lop","todo","mypay","sum"]};
+const TABS={info:"Khoá học & học phí",home:"Trang chủ",att:"Điểm danh",lop:"Danh sách lớp",todo:"Việc cần làm",vid:"Video bù",cls:"Lớp học",stu:"Học viên",fee:"Học phí",reg:"Hồ sơ đăng ký",sum:"Tổng kết tháng",tch:"Giáo viên",pay:"Lương",rcpay:"Lương lễ tân",rcme:"Ca làm & lương",mypay:"Lương của tôi",ppl:"Phân quyền",set:"Cài đặt"};
+const ROLE_TABS={ceo:["home","todo","att","lop","vid","cls","stu","fee","reg","info","sum","tch","pay","rcpay","ppl","set"],manager:["home","todo","att","lop","cls","sum","tch","pay","rcpay","ppl"],reception:["home","todo","rcme","att","lop","vid","cls","stu","fee","reg","info","sum"],teacher:["home","att","lop","todo","mypay","sum"]};
 /* ---------- helpers ---------- */
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=n=>new Intl.NumberFormat('vi-VN').format(Math.round(n||0));
@@ -940,8 +1014,8 @@ function suggestions(m){ const out=[];
 /* ---------- tabs ---------- */
 const TEACHER_DRIVE="https://drive.google.com/drive/folders/1ZtQKrmS5W9OlP4mHlAtADNZNW6nPcvBp", RECEPTION_DRIVE="https://drive.google.com/drive/folders/167Yc5zksjp3ayTxmDuR8GUajkDYpyiwI";
 const GRP_IC={"Công việc":"✔","Lớp học":"📚","Báo cáo":"📊","Nhân sự & lương":"₫","Quản trị":"⚙"};
-const TAB_IC={home:"⌂",todo:"⏱",att:"✓",lop:"☰",vid:"▶",cls:"＋",stu:"👥",fee:"🧾",reg:"🗂",info:"ℹ",sum:"📊",tch:"🎓",pay:"₫",mypay:"₫",ppl:"🔑",set:"⚙"};
-const TAB_GROUP={info:"Lớp học",att:"Lớp học",lop:"Lớp học",vid:"Lớp học",cls:"Lớp học",stu:"Lớp học",fee:"Lớp học",reg:"Lớp học",todo:"Công việc",sum:"Nhân sự & lương",tch:"Nhân sự & lương",pay:"Nhân sự & lương",ppl:"Quản trị",set:"Quản trị"};
+const TAB_IC={home:"⌂",todo:"⏱",att:"✓",lop:"☰",vid:"▶",cls:"＋",stu:"👥",fee:"🧾",reg:"🗂",info:"ℹ",sum:"📊",tch:"🎓",pay:"₫",rcpay:"🛎",rcme:"⏰",mypay:"₫",ppl:"🔑",set:"⚙"};
+const TAB_GROUP={info:"Lớp học",att:"Lớp học",lop:"Lớp học",vid:"Lớp học",cls:"Lớp học",stu:"Lớp học",fee:"Lớp học",reg:"Lớp học",todo:"Công việc",sum:"Nhân sự & lương",tch:"Nhân sự & lương",pay:"Nhân sự & lương",rcpay:"Nhân sự & lương",rcme:"Công việc",ppl:"Quản trị",set:"Quản trị"};
 const tabName=t=>S.role==="teacher"&&t==="lop"?"Lớp của tôi":TABS[t];
 function buildTabs(){ const list=ROLE_TABS[S.role]||[]; let g0="";
   document.body.dataset.role=S.role||"";
@@ -2584,8 +2658,8 @@ async function pubEst(){ if(!S.db||!S.payOK||S.estBusy) return; S.estBusy=true;
       if(S.estSent[k]===h) continue; await S.db.doc(`slips/${u}/months/rc`).set(Object.assign(doc,{at:Date.now()})); S.estSent[k]=h; } }
   catch(err){ console.warn("pubEst",err); } S.estBusy=false; }
 function subSlips(){ if(S.slipSub||!S.db||!S.uid) return; S.slipSub=true;
-  S.db.collection(`slips/${S.uid}/months`).onSnapshot(q=>{ const all=q.docs.map(d=>Object.assign({},d.data(),{id:d.id})); S.slips=all.filter(x=>!x.est&&!x.rc).sort((a,b)=>b.month.localeCompare(a.month)); S.ests=all.filter(x=>x.est);
-    const rc=all.find(x=>x.rc); if(rc&&!S.payOK&&!S.payMine){ S.rc=rc; S.pay=Object.assign({settings:rc.settings||{},["t_"+rc.teacherId]:rc.t||{}},rc.c||{}); } if(S.tab==="mypay"||S.tab==="sum") render(); },()=>{ S.slipSub=false; }); }
+  S.db.collection(`slips/${S.uid}/months`).onSnapshot(q=>{ const all=q.docs.map(d=>Object.assign({},d.data(),{id:d.id})); S.allSlips=all; { const ri=all.find(x=>x.rcinfo); if(ri) S.rcInfo=ri; } S.slips=all.filter(x=>!x.est&&!x.rc&&!x.rcinfo&&!x.rcp&&x.month).sort((a,b)=>b.month.localeCompare(a.month)); S.ests=all.filter(x=>x.est);
+    const rc=all.find(x=>x.rc); if(rc&&!S.payOK&&!S.payMine){ S.rc=rc; S.pay=Object.assign({settings:rc.settings||{},["t_"+rc.teacherId]:rc.t||{}},rc.c||{}); } if(S.tab==="mypay"||S.tab==="sum"||S.tab==="rcme") render(); },()=>{ S.slipSub=false; }); }
 /* Pay shown per class: one line per class code (lessons × rate = total); the day-by-day list folds away. */
 function clsPayTable(rows,bonuses){ const G={}, order=[];
   const isCov=r=>r.cover||/dạy thay/i.test(r.note||""), covR=(rows||[]).filter(isCov);
@@ -2809,8 +2883,8 @@ function decideRole(){ const prev=S.role; if(S.owner) S.role="ceo"; else { const
 function videoBadge(){ const b=$("#tab-vid"); if(!b) return; let n=0;
   S.lessons.forEach(l=>{ if(l.kind!=="taught") return; Object.entries(l.att||{}).forEach(([sid,v])=>{ if((v==="P"||v==="A")&&!(l.video&&l.video[sid]&&l.video[sid].sent)) n++; }); });
   b.innerHTML=`<span class="ti2" aria-hidden="true">${TAB_IC.vid}</span>`+(n?`Video bù (${n})`:"Video bù"); }
-function render(){ videoBadge(); stuBadge(); if(S.db&&staff()&&!S.fixing){ clearTimeout(S.fixT); S.fixT=setTimeout(()=>{ fixKeys(); moveCovers(); autoCovers(); autoEnd(); fixCodes(); setTimeout(autoArchive,4000); },2500); } else if(S.db&&S.role==="teacher"){ clearTimeout(S.endT); S.endT=setTimeout(autoEnd,3000); } if(S.db&&S.payOK){ clearTimeout(S.estT); S.estT=setTimeout(pubEst,4000); } if(S.db&&staff()&&(S.bills||[]).length){ clearTimeout(S.billT); S.billT=setTimeout(cleanBills,6000); } if(!S.role||S.role==="pending"){ ["att","todo","vid","cls","stu","info","sum","tch","pay","mypay","ppl","set"].forEach(t=>$("#panel-"+t).hidden=true); $("#panel-wait").hidden=!(S.db&&S.role==="pending"); return; }
-  $("#panel-wait").hidden=true; const t=S.tab; if(t==="att") renderAtt(); if(t==="todo") renderTodo(); if(t==="lop") renderLop(); if(t==="home") renderHome(); if(t==="vid") renderVid(); if(t==="cls"){ renderCls(); renderImp(); } if(t==="stu") renderStu(); if(t==="fee") renderFee(); if(t==="reg") renderReg(); if(t==="sum") renderSum(); if(t==="tch") renderTch(); if(t==="pay") renderPay(); if(t==="mypay") renderMyPay(); if(t==="ppl") renderPpl(); if(t==="set") renderSet(); if(t==="info") renderInfo(); }
+function render(){ videoBadge(); stuBadge(); if(S.db&&staff()&&!S.fixing){ clearTimeout(S.fixT); S.fixT=setTimeout(()=>{ fixKeys(); moveCovers(); autoCovers(); autoEnd(); fixCodes(); setTimeout(autoArchive,4000); },2500); } else if(S.db&&S.role==="teacher"){ clearTimeout(S.endT); S.endT=setTimeout(autoEnd,3000); } if(S.db&&S.payOK){ clearTimeout(S.estT); S.estT=setTimeout(pubEst,4000); } if(S.db&&staff()&&(S.bills||[]).length){ clearTimeout(S.billT); S.billT=setTimeout(cleanBills,6000); } if(!S.role||S.role==="pending"){ ["att","todo","vid","cls","stu","info","sum","tch","pay","rcpay","rcme","mypay","ppl","set"].forEach(t=>$("#panel-"+t).hidden=true); $("#panel-wait").hidden=!(S.db&&S.role==="pending"); return; }
+  $("#panel-wait").hidden=true; const t=S.tab; if(t==="att") renderAtt(); if(t==="todo") renderTodo(); if(t==="lop") renderLop(); if(t==="home") renderHome(); if(t==="vid") renderVid(); if(t==="cls"){ renderCls(); renderImp(); } if(t==="stu") renderStu(); if(t==="fee") renderFee(); if(t==="reg") renderReg(); if(t==="sum") renderSum(); if(t==="tch") renderTch(); if(t==="pay") renderPay(); if(t==="rcpay") renderRcPay(); if(t==="rcme") renderRcMe(); if(t==="mypay") renderMyPay(); if(t==="ppl") renderPpl(); if(t==="set") renderSet(); if(t==="info") renderInfo(); }
 function subPeopleAll(){ if(S.peopleAll) return; S.peopleAll=true;
   S.db.collection("names").onSnapshot(q=>{ S.nameDocs=Object.fromEntries(q.docs.map(d=>[d.id,d.data()])); if(S.tab==="att") renderRemind(); if(S.tab==="todo") renderTodo(); },()=>{});
   S.db.collection("people").onSnapshot(q=>{ S.people=q.docs.map(d=>Object.assign({id:d.id},d.data())); decideRole(); render(); },()=>{ S.peopleAll=false; if(!S.owner){ S.people=S.meDoc?[S.meDoc]:[]; $("#status").textContent="Cần quyền chỉnh sửa (Editor) cho vai trò này"; } });
@@ -2834,6 +2908,233 @@ const timer=setTimeout(()=>{ if(!S.db){ $("#status").textContent="Ngoại tuyế
     if(!me&&!joined){ joined=true; try{ await db.doc("joins/"+S.uid).set({at:Date.now()}); }catch(e){} }
     decideRole(); render(); },()=>{ S.role="pending"; render(); });
 })();
+/* ================= LỄ TÂN: chấm công, lương theo bậc, mốc thời gian, nội quy (Lộ trình lương + Nội quy Lễ tân TEL 2026) =================
+   Dữ liệu: ca làm  t/<uid lễ tân>/shifts/<id>  {date,in,out,mins,note,by,ok}
+            cài đặt pay/t_rc_<uid> {lv,ft,start,unpaid,lv2On,name} · tháng pay/p_<m>_rc_<uid> {rb:[],vio:[],ung:[],adj,adjNote,paid,date}
+            lễ tân xem: slips/<uid>/months/rcinfo (mốc, bậc) và slips/<uid>/months/<m> {rcp:true} (phiếu lương) */
+const RC_LV=[null,
+ {n:"Bậc 1 · Trainee (Đào tạo)",h:20000,fuel:0,ot:0,ftBase:5000000},
+ {n:"Bậc 2 · Junior (Chính thức)",h:22000,fuel:100000,ot:150000,ftBase:5500000},
+ {n:"Bậc 3 · Senior (Cống hiến)",h:23500,fuel:100000,ot:250000,ftBase:6000000},
+ {n:"Bậc 4 · Lead (Trưởng ca)",h:25000,fuel:100000,ot:250000,ftBase:6500000}];
+const RC_FT_FUEL=200000, RC_SEN=[[3,300000],[2,200000],[1,100000]];
+const RC_BON=[
+ {k:"tv5",n:"Thưởng tư vấn – khách đủ thông tin (5.000)",u:5000,q:"Số khách"},
+ {k:"tv10",n:"Thưởng tư vấn – khách đủ thông tin (10.000)",u:10000,q:"Số khách"},
+ {k:"chot",n:"HV tự chốt",u:10000,q:"Số HV"},
+ {k:"chot50",n:"HV chốt cùng tester (50%)",u:5000,q:"Số HV"},
+ {k:"moc200",n:"Thưởng mốc chốt 200.000",u:200000,m9:1},
+ {k:"moc500",n:"Thưởng mốc chốt 500.000",u:500000,m9:1},
+ {k:"kpi",n:"Thưởng KPI khác (tỷ lệ chuyển đổi, giữ chân, doanh thu, sự kiện)",u:0,m9:1},
+ {k:"team",n:"Thưởng nhóm (cả team không lệch tiền, không complain)",u:50000},
+ {k:"kem",n:"Kèm lễ tân mới trong ca (bậc 3, 4)",u:50000,q:"Số ca 4 tiếng"},
+ {k:"tr2",n:"LT mới đạt kiểm tra, lên bậc 2 (người kèm)",u:200000},
+ {k:"tr3",n:"LT mới làm đủ 3 tháng, không lỗi nặng (người kèm)",u:200000},
+ {k:"daotao",n:"Buổi đào tạo riêng ngoài ca (QL xếp)",u:0,q:"Số giờ"},
+ {k:"ot",n:"Làm thêm giờ QL duyệt",u:0,q:"Số giờ"},
+ {k:"bh",n:"Phụ cấp bảo hiểm (full-time, đã gửi biên lai)",u:400000},
+ {k:"xla",n:"Xếp loại năm A",u:500000},{k:"xlb",n:"Xếp loại năm B",u:300000},
+ {k:"diem",n:"Điểm cộng (ghi nhận, xoá 1 lỗi nhẹ khi xét bậc)",u:0},
+ {k:"other",n:"Khoản khác",u:0}];
+const RC_BK=Object.fromEntries(RC_BON.map(b=>[b.k,b]));
+// how: fix = tiền/lần · esc = lần 1 nhắc, từ lần 2 tiền · mon = % lương tháng · shift = % lương ca vi phạm · warn = chỉ ghi nhận
+const RC_VR=[
+ ["0","Nhắc nhở / ghi nhận lỗi (không phạt tiền)","warn",0,""],
+ ["1","Báo nghỉ / đổi lịch dưới 6 tiếng trước ca, hoặc ngoài 7:00–22:00","fix",20000,""],
+ ["2","Báo nghỉ quá số lần quy định (quá 2 buổi/tháng)","fix",20000,""],
+ ["3","Nghỉ đột xuất quá số lần quy định (quá 1 lần/tháng)","mon",5,"Trừ 5% lương tháng."],
+ ["4","Nghỉ việc trước 6 tháng","mon",30,"Phạt 30% lương tháng."],
+ ["5","Xin nghỉ hẳn, báo gấp dưới 1 tháng","mon",100,"Không nhận lương tháng đó."],
+ ["6","Xin nghỉ tạm thời, báo gấp dưới 1 tháng","mon",100,"Giữ lương tháng đó; khi quay lại làm việc trả lại 30% (nhập ở Điều chỉnh)."],
+ ["7","Vào ca muộn dưới 5 phút, không báo QL","esc",10000,"Lần đầu nhắc nhở, từ lần 2: 10.000/lần."],
+ ["8","Vào ca muộn 5–15 phút, không báo QL","fix",20000,""],
+ ["9","Không hoàn thành điểm danh / không gửi ảnh chụp màn hình công việc cho QL","shift",10,"10% lương của ca vi phạm."],
+ ["10","Vi phạm trang phục, ngôn từ tại trung tâm","esc",10000,"Lần đầu nhắc nhở, sau khi nhắc: 10.000/lần."],
+ ["11","Không tương tác trên nhóm lớp","fix",10000,""],
+ ["12","Không gửi báo cáo cuối ngày","shift",10,"10% lương của ca vi phạm."],
+ ["13","Không đóng cửa, tắt điện khi về","fix",100000,"Bồi thường thêm nếu gây thiệt hại (sửa số tiền). Lỗi nặng khi xét bậc."],
+ ["14","Thu tiền không ghi nhận, hoặc ghi sai số tiền","mon",10,"Phạt 10% lương tháng + bồi thường toàn bộ chênh lệch (nhập ô Chênh lệch). Cố ý gian lận: cho nghỉ việc."],
+ ["15","Tiết lộ thông tin HV / trung tâm, tiết lộ học phí với GV","mon",30,"Phạt 30% lương tháng; nghiêm trọng: cho nghỉ việc, bồi thường."],
+ ["16","Tự hứa hẹn, tự quyết ngoại lệ ngoài chính sách","mon",5,"Phạt 5% lương tháng + chi phí phát sinh (sửa số tiền)."],
+ ["17","Không chuẩn bị phòng, vệ sinh trước giờ học và khi đóng ca","esc",20000,"Lần đầu nhắc nhở, từ lần 2: 20.000/lần."],
+ ["18","Để bé lớp kid về mà không giao tận tay phụ huynh","fix",50000,"Lỗi nặng khi xét bậc."]];
+const RC_VK=Object.fromEntries(RC_VR.map(v=>[v[0],v])), RC_HEAVY=["13","14","15","16","18"];
+S.shifts=S.shifts||{}; S.rcSub=S.rcSub||{};
+const rcIds=()=>[...new Set(S.people.filter(p=>p.role==="reception").map(p=>p.id))];
+const rcName=u=>{ const p=S.people.find(x=>x.id===u)||{}; return (S.names&&S.names[u])||p.name||(rcSet(u).name)||"Lễ tân"; };
+const rcSet=u=>(S.pay&&S.pay["t_rc_"+u])||(u===S.uid&&S.rcInfo)||{};
+const rcMon=(u,m)=>(S.pay&&S.pay[`p_${m}_rc_${u}`])||{};
+const addM=(d,n)=>{ const x=pdate(d); const y=new Date(x.getFullYear(),x.getMonth()+n,x.getDate()); return dstr(y); };
+const hm=()=>{ const n=new Date(); return String(n.getHours()).padStart(2,"0")+":"+String(n.getMinutes()).padStart(2,"0"); };
+const toMin=t=>{ const [a,b]=String(t||"").split(":").map(Number); return isNaN(a)?null:a*60+(b||0); };
+const shiftMins=x=>{ const a=toMin(x.in), b=toMin(x.out); return a==null||b==null?0:Math.max(0,b-a); };
+const shiftStd=t=>{ const m=toMin(t); return m!=null&&m<12*60?"07:00":"17:30"; }; // ca sáng 7:00, ca tối 17:30
+function subShifts(u){ if(!S.db||!u||S.rcSub[u]) return; S.rcSub[u]=true;
+  S.db.collection(`t/${u}/shifts`).onSnapshot(q=>{ S.shifts[u]=q.docs.map(d=>Object.assign({},d.data(),{id:d.id})).sort((a,b)=>(a.date+a.in).localeCompare(b.date+b.in)); if(["rcpay","rcme","home"].includes(S.tab)) render(); },()=>{ S.rcSub[u]=false; }); }
+// ngày bắt đầu tính thâm niên = ngày vào làm + số ngày nghỉ không lương (quá 30 ngày)
+const rcEff=st=>st.start?addDays(st.start,(+st.unpaid||0)>30?+st.unpaid:0):"";
+const nextReview=d=>{ const y=+d.slice(0,4), mo=+d.slice(5,7); return mo<=6?`${y}-06-30`:`${y}-12-31`; }; // kỳ xét tháng 6 / tháng 12
+function rcSeniority(st,m){ const e=rcEff(st); if(!e) return 0; for(const [y,a] of RC_SEN){ const d=addM(e,12*y); if(monthOf(d)<m) return a; } return 0; }
+function rcMiles(st){ const e=rcEff(st), s=st.start; if(!s) return [];
+  const L=[]; const add=(d,n,x)=>L.push({d,n,x:x||""});
+  add(s,"Bắt đầu làm việc · Bậc 1 Trainee",(+st.unpaid||0)>30?`Nghỉ không lương ${st.unpaid} ngày → các mốc thâm niên lùi ${st.unpaid} ngày`:"");
+  add(addDays(s,28),"Hết 4 tuần đào tạo: làm bài kiểm tra quy trình (đạt từ 56/70) để lên bậc 2","Cần thêm: thực hành tư vấn đạt, tự làm trọn 1 tuần checklist ≥ 90%, đối soát tiền không lệch");
+  add(addM(s,2),"Hạn tối đa giai đoạn Trainee (2 tháng)","Chưa đạt: QL trao đổi 1:1, gia hạn thêm 2 tuần hoặc dừng hợp tác");
+  if(st.lv2On) add(st.lv2On,"Lên bậc 2 Junior · bắt đầu tư vấn, nhận thưởng theo từng khách");
+  add(addM(e,6),"Đủ 6 tháng cam kết","Nghỉ việc trước mốc này: phạt 30% lương tháng");
+  add(addM(e,8),"Bắt đầu tháng thứ 9: nhận thêm thưởng theo mốc và tỷ lệ (mốc chốt 200.000 / 500.000…)");
+  add(nextReview(addM(e,8)),"Kỳ xét bậc 3 sớm nhất (cần 6/6 tháng đạt chuẩn, không lỗi)");
+  add(addM(e,12),"Đủ 1 năm · phụ cấp thâm niên 100.000/tháng từ tháng sau");
+  add(nextReview(addM(e,12)),"Kỳ xét bậc 3 Senior (đủ 12 tháng, ≥ 4/6 tháng đạt chuẩn, không lỗi nặng)");
+  add(addM(e,24),"Đủ 2 năm · phụ cấp thâm niên 200.000/tháng từ tháng sau");
+  add(nextReview(addM(e,24)),"Kỳ xét bậc 4 Lead (đủ 24 tháng, kiểm tra lại đạt 90%, đã kèm ≥ 1 LT mới)");
+  add(addM(e,36),"Đủ 3 năm · phụ cấp thâm niên 300.000/tháng từ tháng sau");
+  return L.sort((a,b)=>a.d.localeCompare(b.d)); }
+function milesHtml(st){ const L=rcMiles(st), t=today(); if(!L.length) return `<p class="note">Chưa có ngày bắt đầu làm việc.</p>`;
+  const nx=L.find(x=>x.d>=t); const yrs=(()=>{ const e=rcEff(st); if(!e) return ""; const mo=(+t.slice(0,4)-+e.slice(0,4))*12+(+t.slice(5,7)-+e.slice(5,7))-(+t.slice(8)<+e.slice(8)?1:0); return mo<1?"dưới 1 tháng":mo<12?`${mo} tháng`:`${Math.floor(mo/12)} năm ${mo%12} tháng`; })();
+  return `<p style="margin:0 0 6px">Đã làm việc: <b>${yrs}</b>${nx?` · Mốc tiếp theo: <b>${dm(nx.d)}/${nx.d.slice(0,4)}</b> – ${esc(nx.n)}`:""}</p>
+    <ul class="mlist">${L.map(x=>`<li class="${x.d<t?"past":x===nx?"next":""}"><span class="md">${dm(x.d)}/${x.d.slice(2,4)}</span><span>${esc(x.n)}${x.x?`<br><span class="note">${esc(x.x)}</span>`:""}</span></li>`).join("")}</ul>
+    <p class="note" style="margin:6px 0 0">Lên bậc chỉ diễn ra ở kỳ xét tháng 6 và tháng 12; lương bậc mới áp dụng từ tháng kế tiếp. Nghỉ không lương quá 30 ngày không tính vào thâm niên.</p>`; }
+/* ---- tính lương 1 lễ tân trong tháng m ---- */
+function rcPay(u,m){ const st=rcSet(u), lv=RC_LV[+st.lv||1]||RC_LV[1], P=rcMon(u,m), sh=(S.shifts[u]||[]).filter(x=>monthOf(x.date)===m);
+  const done=sh.filter(x=>x.out), mins=done.reduce((a,x)=>a+shiftMins(x),0), days=new Set(done.map(x=>x.date)).size, any=done.length>0;
+  const base=st.ft?Math.round(lv.ftBase/26*days):Math.round(mins/60*lv.h);
+  const fuel=any?(st.ft?RC_FT_FUEL:lv.fuel):0, ot=any?lv.ot:0, sen=any?rcSeniority(st,m):0;
+  const salary=base+fuel+ot+sen, rb=P.rb||[], bonus=rb.reduce((a,x)=>a+(+x.amount||0),0), vio=P.vio||[], ded=vio.reduce((a,x)=>a+(+x.amount||0),0), ung=(P.ung||[]).reduce((a,x)=>a+(+x.amount||0),0), adj=+P.adj||0;
+  return {u,st,lv,P,sh,done,mins,days,base,fuel,ot,sen,salary,rb,bonus,vio,ded,ung,adj,net:salary+bonus+adj-ded-ung,open:sh.filter(x=>!x.out),perH:st.ft?Math.round(lv.ftBase/26/8):lv.h}; }
+const shiftPay=(r,x)=>Math.round(shiftMins(x)/60*r.perH);
+function rcVioCalc(r,d){ const v=RC_VK[d.k]; if(!v) return {amt:0,txt:""}; const how=v[2], same=r.vio.filter(x=>x.k===d.k).length, n=Math.max(same+1,d.prev?2:1); let amt=0, txt="";
+  if(how==="fix"){ amt=v[3]; txt=`${fmt(v[3])}/lần`; }
+  else if(how==="esc"){ amt=n>=2?v[3]:0; txt=n>=2?`lần ${n}: ${fmt(v[3])}`:"lần đầu: nhắc nhở"; }
+  else if(how==="mon"){ amt=Math.round(r.salary*v[3]/100); txt=`${v[3]}% × lương tháng ${fmt(r.salary)}`; if(d.k==="14"&&+d.diff){ amt+=+d.diff; txt+=` + chênh lệch ${fmt(+d.diff)}`; } }
+  else if(how==="shift"){ const x=r.sh.find(y=>y.id===d.sid); const p=x?shiftPay(r,x):0; amt=Math.round(p*v[3]/100); txt=x?`${v[3]}% × lương ca ${fmt(p)}`:"chọn ca vi phạm"; }
+  else { amt=0; txt="ghi nhận, không phạt tiền"; }
+  if(d.self&&n<2){ amt=0; txt="tự báo lỗi trong ca, sửa kịp: lần đầu không phạt tiền"; }
+  if(d.dbl&&amt){ amt*=2; txt+=" · nhân đôi (tái phạm liên tục / che giấu)"; }
+  return {amt,txt,n}; }
+async function rcSetMon(u,patch){ const m=$("#rp-month").value, k=`p_${m}_rc_${u}`; try{ await S.db.doc("pay/"+k).set(Object.assign({month:m,teacherId:"rc_"+u,rc:true,paid:false,date:"",adj:0,adjNote:""},S.pay[k]||{},patch)); }catch(err){ toast("Không lưu được"); } }
+async function rcPubInfo(u){ try{ const st=rcSet(u); await S.db.doc(`slips/${u}/months/rcinfo`).set({rcinfo:true,month:"0000-00",lv:+st.lv||1,ft:!!st.ft,start:st.start||"",unpaid:+st.unpaid||0,lv2On:st.lv2On||"",at:Date.now()}); }catch(e){} }
+/* ---- giao diện QL / CEO: tab "Lương lễ tân" ---- */
+function rcBlock(r){ const u=r.u, st=r.st, m=$("#rp-month").value, t=today(), ed=S.rcEdit===u, D=S.rcDraft||{};
+  const shRows=r.sh.map(x=>{ const mm=shiftMins(x), late=Math.max(0,toMin(x.in)-toMin(shiftStd(x.in)));
+    return `<tr${x.ok===false?' class="warnrow"':""}><td>${dm(x.date)}</td><td><input type="time" value="${esc(x.in||"")}" data-shin="${u}|${x.id}" style="width:auto"></td><td><input type="time" value="${esc(x.out||"")}" data-shout="${u}|${x.id}" style="width:auto"></td><td class="n">${x.out?(mm/60).toFixed(2).replace(".",","):'<span class="pill warn">đang trong ca</span>'}</td><td>${late>0&&late<180?`<span class="pill a">muộn ${late}′</span> `:""}${x.ok===false?'<span class="pill warn">tự thêm – chờ QL duyệt</span> <button class="btn ghost small" type="button" data-shok="'+u+'|'+x.id+'">Duyệt</button> ':""}${esc(x.note||"")}</td><td><button class="btn ghost small" type="button" data-shdel="${u}|${x.id}">Xoá</button></td></tr>`; }).join("");
+  const bRows=r.rb.map(x=>`<tr class="bsub"><td colspan="4">↳ <b>${esc(x.label)}</b>${x.qty&&x.qty!==1?` · ${x.qty} × ${fmt(x.unit)}`:""}${x.note?` <span class="note">– ${esc(x.note)}</span>`:""} <button class="btn ghost small" type="button" data-rbdel="${u}|${x.id}">Xoá</button></td><td class="n"><b class="bamt">+${fmt(x.amount)}</b></td></tr>`).join("");
+  const vRows=r.vio.map(x=>`<tr class="bsub vio"><td colspan="4">↳ ${x.d?dm(x.d)+" · ":""}<b>Lỗi ${esc(x.k)}</b>: ${esc((RC_VK[x.k]||[0,""])[1])}${RC_HEAVY.includes(x.k)||x.heavy?' <span class="pill a">lỗi nặng</span>':""}${x.note?` <span class="note">· ${esc(x.note)}</span>`:""} <span class="note">(${esc(x.txt||"")})</span> <button class="btn ghost small" type="button" data-rvdel="${u}|${x.id}">Xoá</button></td><td class="n">${+x.amount?`<b style="color:var(--a)">−${fmt(x.amount)}</b>`:'<span class="note">nhắc nhở</span>'}</td></tr>`).join("");
+  const uRows=(r.P.ung||[]).map(x=>`<tr class="bsub vio"><td colspan="4">↳ ${x.d?dm(x.d)+" · ":""}<b>Ứng lương</b>${x.note?` <span class="note">– ${esc(x.note)}</span>`:""} <button class="btn ghost small" type="button" data-rudel="${u}|${x.id}">Xoá</button></td><td class="n"><b style="color:var(--a)">−${fmt(x.amount)}</b></td></tr>`).join("");
+  const vf=ed&&D.kind==="vio"?(()=>{ const v=RC_VK[D.k]||RC_VR[1], cr=rcVioCalc(r,D); return `<tr class="bsub"><td colspan="5"><div class="vform"><div class="row">
+      <div class="field" style="flex-basis:320px"><label>Lỗi vi phạm</label><select data-rd="k">${RC_VR.map(x=>`<option value="${x[0]}"${x[0]===D.k?" selected":""}>${x[0]==="0"?"":x[0]+". "}${esc(x[1])}</option>`).join("")}</select></div>
+      <div class="field sm"><label>Ngày</label><input type="date" data-rd="d" value="${D.d||""}"></div>
+      ${v[2]==="shift"?`<div class="field"><label>Ca vi phạm</label><select data-rd="sid"><option value="">— Chọn ca —</option>${r.sh.filter(x=>x.out).map(x=>`<option value="${x.id}"${x.id===D.sid?" selected":""}>${dm(x.date)} ${esc(x.in)}–${esc(x.out)} · ${fmt(shiftPay(r,x))}</option>`).join("")}</select></div>`:""}
+      ${D.k==="14"?`<div class="field sm"><label>Chênh lệch (bồi thường)</label><input type="number" min="0" step="1000" data-rd="diff" value="${D.diff||""}"></div>`:""}
+      <div class="field"><label>Ghi chú / bằng chứng</label><input data-rd="note" value="${esc(D.note||"")}"></div>
+      <div class="field sm"><label>Số tiền trừ</label><input type="number" min="0" step="1000" data-rd="amt" value="${D.amtMan?D.amt:cr.amt}"></div></div>
+      <div style="display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:6px">${["7","10","17"].includes(D.k)?`<label class="chk"><input type="checkbox" data-rd="prev"${D.prev?" checked":""}> Đã vi phạm trước đó (tính từ lần 2)</label>`:""}<label class="chk"><input type="checkbox" data-rd="self"${D.self?" checked":""}> Tự báo lỗi trong ca và sửa kịp</label><label class="chk"><input type="checkbox" data-rd="dbl"${D.dbl?" checked":""}> Tái phạm liên tục / che giấu (nhân đôi)</label><label class="chk"><input type="checkbox" data-rd="heavy"${D.heavy||RC_HEAVY.includes(D.k)?" checked":""}> Lỗi nặng (ảnh hưởng xét bậc)</label></div>
+      <p class="note" style="margin:4px 0">${esc(v[4]||"")} <b>${esc(cr.txt)}</b></p>
+      <span class="actions"><button class="btn small" type="button" data-rdsave="${u}">Ghi vi phạm</button><button class="btn ghost small" type="button" data-rdcancel>Huỷ</button></span></div></td></tr>`; })():"";
+  const bf=ed&&D.kind==="bon"?(()=>{ const b=RC_BK[D.k]||RC_BON[0], q=+D.qty||1, un=D.unitMan?+D.unit||0:b.u; return `<tr class="bsub"><td colspan="5"><div class="vform"><div class="row">
+      <div class="field" style="flex-basis:320px"><label>Khoản thưởng</label><select data-rd="k">${RC_BON.map(x=>`<option value="${x.k}"${x.k===D.k?" selected":""}>${esc(x.n)}</option>`).join("")}</select></div>
+      <div class="field sm"><label>${esc(b.q||"Số lượng")}</label><input type="number" min="0" step="1" data-rd="qty" value="${D.qty||1}"></div>
+      <div class="field sm"><label>Mỗi khoản (VND)</label><input type="number" min="0" step="1000" data-rd="unit" value="${b.k==="daotao"||b.k==="ot"?(D.unitMan?D.unit:r.perH*(b.k==="ot"?1.5:1)):un}"></div>
+      <div class="field"><label>Ghi chú</label><input data-rd="note" value="${esc(D.note||"")}" placeholder="VD: tên khách / HV, ngày"></div></div>
+      ${b.m9&&!rcMiles(st).some(x=>/tháng thứ 9/.test(x.n)&&x.d<=m+"-31")?'<p class="note" style="margin:4px 0;color:var(--a)">Thưởng theo mốc và tỷ lệ chỉ áp dụng từ tháng làm việc thứ 9.</p>':""}
+      ${(b.k==="kem"||b.k==="tr2"||b.k==="tr3")&&(+st.lv||1)<3?'<p class="note" style="margin:4px 0;color:var(--a)">Thưởng đào tạo dành cho lễ tân bậc 3, bậc 4.</p>':""}
+      <span class="actions"><button class="btn small" type="button" data-rdsave="${u}">Thêm thưởng</button><button class="btn ghost small" type="button" data-rdcancel>Huỷ</button></span></div></td></tr>`; })():"";
+  const uf=ed&&D.kind==="ung"?`<tr class="bsub"><td colspan="5"><div class="vform"><div class="row"><div class="field sm"><label>Ngày ứng</label><input type="date" data-rd="d" value="${D.d||""}"></div><div class="field sm"><label>Số tiền</label><input type="number" min="0" step="10000" data-rd="amt" value="${D.amt||""}"></div><div class="field"><label>Ghi chú</label><input data-rd="note" value="${esc(D.note||"")}"></div></div><span class="actions" style="margin-top:6px"><button class="btn small" type="button" data-rdsave="${u}">Ghi ứng lương</button><button class="btn ghost small" type="button" data-rdcancel>Huỷ</button></span></div></td></tr>`:"";
+  return `<div class="pblk" id="rcblk-${u}"><h3><span class="tname">${esc(rcName(u))}</span><span class="note" style="font-weight:400">${esc(r.lv.n)} · ${st.ft?"Full-time":"Part-time"}</span><span class="ttot" style="margin-left:auto">${fmt(r.net)}đ</span><span class="note" style="font-weight:400">${r.P.paid?`<span class="pill ok">Đã trả ${esc(r.P.date||"")}</span>`:'<span class="pill warn">Chưa trả</span>'}</span></h3>
+    <div class="row" style="margin-bottom:6px">
+      <div class="field"><label>Bậc lương</label><select data-rs="lv|${u}">${[1,2,3,4].map(i=>`<option value="${i}"${(+st.lv||1)===i?" selected":""}>${esc(RC_LV[i].n)} · ${fmt(RC_LV[i].h)}/giờ</option>`).join("")}</select></div>
+      <div class="field sm"><label>Hình thức</label><select data-rs="ft|${u}"><option value="0">Part-time (theo giờ)</option><option value="1"${st.ft?" selected":""}>Full-time (theo ngày công)</option></select></div>
+      <div class="field sm"><label>Ngày bắt đầu làm</label><input type="date" data-rs="start|${u}" value="${esc(st.start||"")}"></div>
+      <div class="field sm"><label>Ngày lên bậc 2</label><input type="date" data-rs="lv2On|${u}" value="${esc(st.lv2On||"")}"></div>
+      <div class="field sm"><label>Ngày nghỉ không lương</label><input type="number" min="0" data-rs="unpaid|${u}" value="${+st.unpaid||""}" placeholder="0"></div></div>
+    <details class="fold" style="margin:0 0 8px"><summary><b>Lộ trình & mốc thời gian</b></summary>${milesHtml(st)}</details>
+    <details class="fold" style="margin:0 0 8px"${r.sh.some(x=>x.ok===false||!x.out)?" open":""}><summary><b>Chấm công ${monthLabel(m)}</b> <span class="note">· ${r.done.length} ca · ${(r.mins/60).toFixed(1).replace(".",",")} giờ${st.ft?` · ${r.days} ngày công`:""}${r.sh.some(x=>x.ok===false)?' · <b style="color:var(--a)">có ca chờ duyệt</b>':""}</span></summary>
+      <div class="tablewrap"><table><thead><tr><th>Ngày</th><th>Vào</th><th>Ra</th><th class="n">Giờ</th><th>Ghi chú</th><th></th></tr></thead><tbody>${shRows||'<tr><td colspan="6"><span class="note">Chưa có ca nào trong tháng.</span></td></tr>'}</tbody></table></div>
+      <div class="row" style="margin-top:6px;align-items:flex-end"><div class="field sm"><label>Thêm ca: ngày</label><input type="date" id="rsh-d-${u}" value="${monthOf(t)===m?t:m+"-01"}"></div><div class="field sm"><label>Vào</label><input type="time" id="rsh-i-${u}" value="17:30"></div><div class="field sm"><label>Ra</label><input type="time" id="rsh-o-${u}" value="21:30"></div><div class="field"><label>Ghi chú</label><input id="rsh-n-${u}" placeholder="VD: trực thay ca"></div><div class="field" style="flex:0 0 auto"><button class="btn ghost small" type="button" data-shadd="${u}">+ Thêm ca</button></div></div></details>
+    <div class="tablewrap"><table><tbody>
+      <tr class="crow"><td colspan="4"><b class="ccode">${st.ft?`Lương ngày công: ${r.days} ngày × ${fmt(r.lv.ftBase)} ÷ 26`:`Lương theo giờ: ${(r.mins/60).toFixed(2).replace(".",",")} giờ × ${fmt(r.lv.h)}`}</b></td><td class="n">${fmt(r.base)}</td></tr>
+      ${r.fuel?`<tr><td colspan="4">Phụ cấp xăng xe</td><td class="n">${fmt(r.fuel)}</td></tr>`:""}${r.ot?`<tr><td colspan="4">Phụ cấp hỗ trợ ngoài giờ</td><td class="n">${fmt(r.ot)}</td></tr>`:""}${r.sen?`<tr><td colspan="4">Phụ cấp thâm niên</td><td class="n">${fmt(r.sen)}</td></tr>`:""}
+      <tr class="sub"><td colspan="4">Cộng lương tháng</td><td class="n">${fmt(r.salary)}</td></tr>
+      <tr class="sub"><td colspan="5">Thưởng (KPI, đào tạo, nhóm, xếp loại…)</td></tr>${bRows}${bf||`<tr class="bsub"><td colspan="5"><button class="btn ghost small" type="button" data-rdadd="bon|${u}">+ Thêm thưởng</button></td></tr>`}${r.bonus?`<tr class="sub"><td colspan="4">Cộng thưởng</td><td class="n">${fmt(r.bonus)}</td></tr>`:""}
+      <tr class="sub"><td colspan="5">Chế tài (Nội quy Lễ tân, Phần 4)</td></tr>${vRows}${vf||`<tr class="bsub"><td colspan="5"><button class="btn ghost small" type="button" data-rdadd="vio|${u}">+ Ghi vi phạm</button></td></tr>`}${r.ded?`<tr class="sub"><td colspan="4">Cộng chế tài</td><td class="n" style="color:var(--a)">−${fmt(r.ded)}</td></tr>`:""}
+      <tr class="sub"><td colspan="5">Ứng lương</td></tr>${uRows}${uf||`<tr class="bsub"><td colspan="5"><button class="btn ghost small" type="button" data-rdadd="ung|${u}">+ Ứng lương</button></td></tr>`}
+      <tr><td colspan="3">Điều chỉnh (±)</td><td><input data-radjn="${u}" value="${esc(r.P.adjNote||"")}" placeholder="Lý do"></td><td class="n"><input type="number" step="1000" data-radj="${u}" value="${r.adj||""}" style="width:120px;text-align:right" placeholder="0"></td></tr>
+      <tr class="tot"><td colspan="4">Thực nhận ${esc(rcName(u))}</td><td class="n">${fmt(r.net)}đ</td></tr></tbody></table></div>
+    <span class="actions" style="margin-top:8px"><button class="btn${r.P.paid?" ghost":""} small" type="button" data-rpaid="${u}">${r.P.paid?"Bỏ đánh dấu đã trả":"Đánh dấu đã trả"}</button><button class="btn ghost small" type="button" data-rslip="${u}">Gửi phiếu lương cho lễ tân</button></span></div>`; }
+function renderRcPay(){ const sel=$("#rp-month"); if(!sel.options.length||S.rpM0!==monthOf(today())){ S.rpM0=monthOf(today()); const ms=[]; for(let i=0;i<12;i++) ms.push(monthOf(addM(monthOf(today())+"-01",-i))); sel.innerHTML=ms.map(m=>`<option value="${m}">${monthLabel(m)}</option>`).join(""); }
+  const box=$("#rp-list"); if(!S.payOK){ box.innerHTML=`<div class="banner">Chỉ CEO và quản lý xem được lương lễ tân.</div>`; return; }
+  const ids=rcIds(); ids.forEach(subShifts);
+  if(S.user&&ids.some(i=>S.names[i]===undefined)){ S.user.profiles(ids).then(ps=>{ ids.forEach(i=>S.names[i]=(ps[i]&&ps[i].name)||""); renderRcPay(); }).catch(()=>{ ids.forEach(i=>{ if(S.names[i]===undefined) S.names[i]=""; }); }); }
+  if(!ids.length){ box.innerHTML=`<div class="banner">Chưa có tài khoản lễ tân. Vào <b>Phân quyền</b>, đặt vai trò "Lễ tân" cho tài khoản của lễ tân.</div>`; $("#rp-stats").innerHTML=""; return; }
+  const m=sel.value, R=ids.map(u=>rcPay(u,m)), T=R.reduce((a,r)=>({h:a.h+r.mins/60,s:a.s+r.salary,b:a.b+r.bonus,d:a.d+r.ded,u:a.u+r.ung,n:a.n+r.net}),{h:0,s:0,b:0,d:0,u:0,n:0});
+  const tile=(k,v)=>`<div class="stat"><span class="k">${k}</span><span class="v">${v}</span></div>`;
+  $("#rp-stats").innerHTML=tile("Giờ làm",T.h.toFixed(1).replace(".",","))+tile("Lương + phụ cấp",fmt(T.s))+tile("Thưởng",fmt(T.b))+(T.d?tile("Chế tài",`−${fmt(T.d)}`):"")+(T.u?tile("Đã ứng",`−${fmt(T.u)}`):"")+tile("Thực trả",fmt(T.n));
+  box.innerHTML=R.map(rcBlock).join(""); }
+$("#rp-month").addEventListener("change",()=>{ S.rcEdit=null; renderRcPay(); });
+$("#rp-xlsx").addEventListener("click",async()=>{ if(!S.payOK) return; const m=$("#rp-month").value, R=rcIds().map(u=>rcPay(u,m)); const H=v=>({v,s:1}), N=v=>({v:Math.round(v||0),s:2});
+  const a=[[H("Lễ tân"),H("Bậc"),H("Hình thức"),H("Giờ"),H("Ngày công"),H("Lương giờ/ngày công"),H("Xăng xe"),H("Hỗ trợ ngoài giờ"),H("Thâm niên"),H("Thưởng"),H("Chế tài"),H("Đã ứng"),H("Điều chỉnh"),H("Thực nhận"),H("Đã trả")]];
+  R.forEach(r=>a.push([rcName(r.u),+r.st.lv||1,r.st.ft?"Full-time":"Part-time",+(r.mins/60).toFixed(2),r.days,N(r.base),N(r.fuel),N(r.ot),N(r.sen),N(r.bonus),N(r.ded),N(r.ung),N(r.adj),N(r.net),r.P.paid?r.P.date||"x":""]));
+  const c=[[H("Lễ tân"),H("Ngày"),H("Vào"),H("Ra"),H("Giờ"),H("Ghi chú")]]; R.forEach(r=>r.sh.forEach(x=>c.push([rcName(r.u),x.date,x.in||"",x.out||"",+(shiftMins(x)/60).toFixed(2),x.note||""])));
+  const v=[[H("Lễ tân"),H("Loại"),H("Ngày"),H("Nội dung"),H("Số tiền"),H("Ghi chú")]]; R.forEach(r=>{ r.rb.forEach(x=>v.push([rcName(r.u),"Thưởng","",x.label,N(x.amount),x.note||""])); r.vio.forEach(x=>v.push([rcName(r.u),"Chế tài",x.d||"","Lỗi "+x.k+": "+(RC_VK[x.k]||[0,""])[1],N(-(+x.amount||0)),x.note||""])); (r.P.ung||[]).forEach(x=>v.push([rcName(r.u),"Ứng lương",x.d||"","Ứng lương",N(-(+x.amount||0)),x.note||""])); });
+  if(!S.dl) return toast("Không tải được file ở chế độ xem này");
+  try{ await S.dl.save({filename:`TEL-luong-le-tan-${m}.xlsx`,data:xlsxBlob([["Luong le tan",sheet(a,[20,6,12,8,10,16,12,14,12,12,12,12,12,16,10])],["Cham cong",sheet(c,[20,12,8,8,8,40])],["Thuong - che tai",sheet(v,[20,12,12,50,14,40])]])}); toast("Đã tải file"); }catch(err){ if(!err||err.code!=="declined") toast("Không tải được file"); } });
+$("#rp-list").addEventListener("change",async e=>{ const i=e.target, m=$("#rp-month").value;
+  if(i.dataset.rs){ const [f,u]=i.dataset.rs.split("|"), cur=Object.assign({},rcSet(u)); let v=i.value; if(f==="lv") v=+v; if(f==="ft") v=v==="1"; if(f==="unpaid") v=+v||0; cur[f]=v; cur.name=rcName(u)||cur.name||"";
+    try{ await S.db.doc("pay/t_rc_"+u).set(cur); S.pay["t_rc_"+u]=cur; rcPubInfo(u); toast("Đã lưu"); renderRcPay(); }catch(err){ toast("Không lưu được"); } return; }
+  if(i.dataset.radj){ return rcSetMon(i.dataset.radj,{adj:+i.value||0}); } if(i.dataset.radjn){ return rcSetMon(i.dataset.radjn,{adjNote:i.value.trim()}); }
+  if(i.dataset.shin||i.dataset.shout){ const [u,id]=(i.dataset.shin||i.dataset.shout).split("|"), x=(S.shifts[u]||[]).find(y=>y.id===id); if(!x) return; const p={}; p[i.dataset.shin?"in":"out"]=i.value;
+    try{ await S.db.doc(`t/${u}/shifts/${id}`).set(Object.assign({},x,p,{id:undefined,edited:Date.now()})); }catch(err){ toast("Không lưu được"); } return; }
+  if(i.dataset.rd&&S.rcDraft){ const f=i.dataset.rd; S.rcDraft[f]=i.type==="checkbox"?i.checked:i.value; if(f==="amt") S.rcDraft.amtMan=i.value!==""; if(f==="unit") S.rcDraft.unitMan=true; if(f==="k"){ S.rcDraft.amtMan=false; S.rcDraft.unitMan=false; } if(!["note","amt","unit"].includes(f)) renderRcPay(); } });
+$("#rp-list").addEventListener("input",e=>{ const i=e.target; if(i.dataset.rd&&S.rcDraft&&["note","amt","unit","qty","diff"].includes(i.dataset.rd)){ S.rcDraft[i.dataset.rd]=i.value; if(i.dataset.rd==="amt") S.rcDraft.amtMan=i.value!==""; if(i.dataset.rd==="unit") S.rcDraft.unitMan=true; } });
+$("#rp-list").addEventListener("click",async e=>{ let b; const m=$("#rp-month").value, t=today();
+  if(b=e.target.closest("[data-rdadd]")){ const [kind,u]=b.dataset.rdadd.split("|"); S.rcEdit=u; S.rcDraft={kind,k:kind==="vio"?"1":kind==="bon"?"tv10":"",d:monthOf(t)===m?t:m+"-01",qty:1}; renderRcPay(); return; }
+  if(e.target.closest("[data-rdcancel]")){ S.rcEdit=null; S.rcDraft=null; renderRcPay(); return; }
+  if(b=e.target.closest("[data-rdsave]")){ const u=b.dataset.rdsave, D=S.rcDraft||{}, r=rcPay(u,m), P=rcMon(u,m);
+    if(D.kind==="vio"){ const v=RC_VK[D.k]; if(v[2]==="shift"&&!D.sid&&!D.amtMan) return toast("Chọn ca vi phạm"); const cr=rcVioCalc(r,D);
+      const it={id:uid(),k:D.k,d:D.d||"",sid:D.sid||"",note:(D.note||"").trim(),amount:D.amtMan?Math.max(0,+D.amt||0):cr.amt,txt:D.amtMan?`quản lý nhập ${fmt(+D.amt||0)}`:cr.txt,heavy:!!(D.heavy||RC_HEAVY.includes(D.k)),self:!!D.self,at:Date.now()};
+      await rcSetMon(u,{vio:(P.vio||[]).concat(it)}); toast(it.amount?`Đã ghi lỗi ${it.k}: −${fmt(it.amount)}`:`Đã ghi lỗi ${it.k}: nhắc nhở`); }
+    else if(D.kind==="bon"){ const bk=RC_BK[D.k]; const q=Math.max(0,+D.qty||0), un=D.unitMan?+D.unit||0:(bk.k==="daotao"?r.perH:bk.k==="ot"?Math.round(r.perH*1.5):bk.u); if(!q||!un&&bk.k!=="diem") return toast("Nhập số lượng và số tiền");
+      await rcSetMon(u,{rb:(P.rb||[]).concat({id:uid(),k:bk.k,label:bk.n,qty:q,unit:un,amount:q*un,note:(D.note||"").trim(),at:Date.now()})}); toast(`Đã thêm: ${bk.n}`); }
+    else if(D.kind==="ung"){ const a=Math.round(+D.amt||0); if(a<=0) return toast("Nhập số tiền ứng"); await rcSetMon(u,{ung:(P.ung||[]).concat({id:uid(),d:D.d||"",amount:a,note:(D.note||"").trim(),at:Date.now()})}); toast(`Đã ghi ứng lương ${fmt(a)}`); }
+    S.rcEdit=null; S.rcDraft=null; renderRcPay(); return; }
+  const two=(b,fn)=>{ if(b.dataset.sure!=="1"){ b.dataset.sure="1"; b.textContent="Bấm lần nữa để xoá"; setTimeout(()=>{ if(b.isConnected){ b.dataset.sure=""; b.textContent="Xoá"; } },4000); return; } fn(); };
+  if(b=e.target.closest("[data-rbdel]")) return two(b,()=>{ const [u,id]=b.dataset.rbdel.split("|"); rcSetMon(u,{rb:(rcMon(u,m).rb||[]).filter(x=>x.id!==id)}); });
+  if(b=e.target.closest("[data-rvdel]")) return two(b,()=>{ const [u,id]=b.dataset.rvdel.split("|"); rcSetMon(u,{vio:(rcMon(u,m).vio||[]).filter(x=>x.id!==id)}); });
+  if(b=e.target.closest("[data-rudel]")) return two(b,()=>{ const [u,id]=b.dataset.rudel.split("|"); rcSetMon(u,{ung:(rcMon(u,m).ung||[]).filter(x=>x.id!==id)}); });
+  if(b=e.target.closest("[data-shdel]")) return two(b,async()=>{ const [u,id]=b.dataset.shdel.split("|"); try{ await S.db.doc(`t/${u}/shifts/${id}`).delete(); }catch(err){ toast("Không xoá được"); } });
+  if(b=e.target.closest("[data-shok]")){ const [u,id]=b.dataset.shok.split("|"), x=(S.shifts[u]||[]).find(y=>y.id===id); if(x){ const d=Object.assign({},x,{ok:true}); delete d.id; try{ await S.db.doc(`t/${u}/shifts/${id}`).set(d); toast("Đã duyệt ca"); }catch(err){ toast("Không lưu được"); } } return; }
+  if(b=e.target.closest("[data-shadd]")){ const u=b.dataset.shadd, d=$("#rsh-d-"+u).value, a=$("#rsh-i-"+u).value, o=$("#rsh-o-"+u).value; if(!d||!a||!o) return toast("Nhập ngày, giờ vào, giờ ra"); if(toMin(o)<=toMin(a)) return toast("Giờ ra phải sau giờ vào");
+    try{ await S.db.doc(`t/${u}/shifts/${d}_${uid()}`).set({date:d,in:a,out:o,note:$("#rsh-n-"+u).value.trim(),by:"ql",ok:true,at:Date.now()}); toast("Đã thêm ca"); }catch(err){ toast("Không lưu được"); } return; }
+  if(b=e.target.closest("[data-rpaid]")){ const u=b.dataset.rpaid, P=rcMon(u,m); await rcSetMon(u,{paid:!P.paid,date:!P.paid?dm(t)+"/"+t.slice(0,4):""}); return; }
+  if(b=e.target.closest("[data-rslip]")){ const u=b.dataset.rslip, r=rcPay(u,m);
+    const doc={rcp:true,month:m,name:rcName(u),lv:+r.st.lv||1,ft:!!r.st.ft,hours:+(r.mins/60).toFixed(2),days:r.days,perH:r.perH,base:r.base,fuel:r.fuel,ot:r.ot,sen:r.sen,salary:r.salary,bonus:r.bonus,ded:r.ded,ung:r.ung,adj:r.adj,adjNote:r.P.adjNote||"",net:r.net,paid:!!r.P.paid,paidOn:r.P.date||"",
+      rb:r.rb.map(x=>({label:x.label,amount:x.amount,note:x.note||""})),vio:r.vio.map(x=>({k:x.k,d:x.d||"",name:(RC_VK[x.k]||[0,""])[1],amount:+x.amount||0,txt:x.txt||"",note:x.note||""})),ungL:(r.P.ung||[]).map(x=>({d:x.d||"",amount:+x.amount||0,note:x.note||""})),at:Date.now()};
+    try{ await S.db.doc(`slips/${u}/months/${m}`).set(doc); await rcPubInfo(u); toast("Đã gửi phiếu lương cho lễ tân"); }catch(err){ toast("Không gửi được"); } return; } });
+/* ---- giao diện lễ tân: tab "Ca làm & lương" ---- */
+function rcSlipHtml(x){ return `<div class="paytop"><div><span class="note">Thực nhận ${monthLabel(x.month)}</span><div class="paybig">${fmt(x.net)}đ</div></div>${x.paid?`<span class="pill ok">Đã trả ${esc(x.paidOn||"")}</span>`:'<span class="pill warn">Chưa trả</span>'}</div>
+  <p class="note" style="margin:4px 0 8px">${x.ft?`${x.days} ngày công`:`${String(x.hours).replace(".",",")} giờ × ${fmt(x.perH)}`} = ${fmt(x.base)}${x.fuel?` + xăng xe ${fmt(x.fuel)}`:""}${x.ot?` + hỗ trợ ngoài giờ ${fmt(x.ot)}`:""}${x.sen?` + thâm niên ${fmt(x.sen)}`:""} + thưởng ${fmt(x.bonus)}${x.adj?` ${x.adj>0?"+":"−"} điều chỉnh ${fmt(Math.abs(x.adj))}`:""}${x.ded?` − chế tài ${fmt(x.ded)}`:""}${x.ung?` − đã ứng ${fmt(x.ung)}`:""}${x.adjNote?` · ${esc(x.adjNote)}`:""}</p>
+  ${(x.rb||[]).length?`<p style="margin:4px 0"><b>Thưởng:</b> ${x.rb.map(b=>`${esc(b.label)} ${fmt(b.amount)}${b.note?` (${esc(b.note)})`:""}`).join(" · ")}</p>`:""}
+  ${(x.vio||[]).length?`<div class="banner" style="margin:6px 0"><b>Chế tài</b> (Nội quy Lễ tân, Phần 4). Lễ tân được phản hồi trong 48 giờ.<br>${x.vio.map(v=>`${v.d?dm(v.d)+" · ":""}Lỗi ${esc(v.k)}: ${esc(v.name)}${v.note?` – ${esc(v.note)}`:""}: ${+v.amount?"−"+fmt(v.amount):"nhắc nhở"}`).join("<br>")}</div>`:""}`; }
+function renderRcMe(){ subSlips(); subShifts(S.uid); const t=today(), m=monthOf(t), my=(S.shifts[S.uid]||[]), open=my.find(x=>!x.out&&x.date===t), mine=my.filter(x=>monthOf(x.date)===m), st=S.rcInfo||{}, lv=RC_LV[+st.lv||1]||RC_LV[1];
+  const mins=mine.filter(x=>x.out).reduce((a,x)=>a+shiftMins(x),0), est=st.ft?Math.round(lv.ftBase/26*new Set(mine.filter(x=>x.out).map(x=>x.date)).size):Math.round(mins/60*lv.h);
+  const late=open?Math.max(0,toMin(open.in)-toMin(shiftStd(open.in))):0;
+  $("#rm-clock").innerHTML=`<div class="split" style="flex-wrap:wrap;gap:10px"><div><div class="paybig" style="font-size:28px">${hm()}</div><span class="note">${dm(t)}/${t.slice(0,4)} · Ca sáng 7:00 – 11:30 · Ca tối 17:30 – 21:30</span></div>
+    ${open?`<div style="text-align:right"><div>Đang trong ca từ <b>${esc(open.in)}</b>${late>0&&late<180?` <span class="pill a">vào muộn ${late}′</span>`:""}</div><button class="btn" type="button" id="rm-out" style="margin-top:6px">Kết ca</button></div>`:`<button class="btn" type="button" id="rm-in">Vào ca</button>`}</div>
+    ${open&&late>0&&late<180?`<p class="note" style="margin:6px 0 0;color:var(--a)">Vào ca muộn không báo QL: dưới 5′ lần đầu nhắc nhở, từ lần 2 phạt 10.000; 5–15′ phạt 20.000.</p>`:""}`;
+  $("#rm-month").innerHTML=`<p style="margin:0 0 6px">Tháng ${monthLabel(m)}: <b>${mine.filter(x=>x.out).length} ca · ${(mins/60).toFixed(1).replace(".",",")} giờ</b>${S.rcInfo?` · tạm tính lương ${st.ft?"ngày công":"giờ"}: <b>${fmt(est)}đ</b> <span class="note">(${esc(lv.n)}${st.ft?"":`, ${fmt(lv.h)}/giờ`}; chưa gồm phụ cấp, thưởng, chế tài)</span>`:""}</p>
+    <div class="tablewrap"><table><thead><tr><th>Ngày</th><th>Vào</th><th>Ra</th><th class="n">Giờ</th><th>Ghi chú</th></tr></thead><tbody>${mine.slice().reverse().map(x=>`<tr><td>${dm(x.date)}</td><td>${esc(x.in||"")}</td><td>${esc(x.out||"—")}</td><td class="n">${x.out?(shiftMins(x)/60).toFixed(2).replace(".",","):""}</td><td>${x.ok===false?'<span class="pill warn">chờ QL duyệt</span> ':""}${esc(x.note||"")}</td></tr>`).join("")||'<tr><td colspan="5"><span class="note">Chưa có ca nào trong tháng.</span></td></tr>'}</tbody></table></div>
+    <details class="fold" style="margin-top:6px"><summary>Quên chấm công? Thêm ca để QL duyệt</summary><div class="row" style="align-items:flex-end"><div class="field sm"><label>Ngày</label><input type="date" id="rm-d" value="${t}" max="${t}"></div><div class="field sm"><label>Vào</label><input type="time" id="rm-i" value="17:30"></div><div class="field sm"><label>Ra</label><input type="time" id="rm-o" value="21:30"></div><div class="field"><label>Lý do</label><input id="rm-n" placeholder="VD: quên bấm vào ca"></div><div class="field" style="flex:0 0 auto"><button class="btn ghost small" type="button" id="rm-add">Gửi QL duyệt</button></div></div></details>`;
+  $("#rm-miles").innerHTML=S.rcInfo?`<p style="margin:0 0 6px">Bậc hiện tại: <b>${esc(lv.n)}</b> · ${st.ft?"Full-time":"Part-time"}</p>`+milesHtml(st):`<p class="note">Quản lý chưa cập nhật bậc lương và ngày bắt đầu làm việc của bạn.</p>`;
+  const sl=(S.allSlips||[]).filter(x=>x.rcp).sort((a,b)=>b.month.localeCompare(a.month));
+  $("#rm-slips").innerHTML=sl.length?sl.map(x=>`<div style="border-top:1px solid var(--line);padding-top:8px;margin-top:8px">${rcSlipHtml(x)}</div>`).join(""):`<p class="note">Chưa có phiếu lương. Lương chốt ngày cuối tháng, chuyển khoản ngày 5 tháng sau.</p>`; }
+document.addEventListener("click",async e=>{ if(!e.target.closest("#panel-rcme")) return; const t=today();
+  if(e.target.closest("#rm-in")){ const id=`${t}_${uid()}`; try{ await S.db.doc(`t/${S.uid}/shifts/${id}`).set({date:t,in:hm(),out:"",note:"",by:"self",at:Date.now()}); toast("Đã vào ca "+hm()); }catch(err){ toast("Không lưu được"); } return; }
+  if(e.target.closest("#rm-out")){ const x=(S.shifts[S.uid]||[]).find(y=>!y.out&&y.date===t); if(!x) return; const d=Object.assign({},x,{out:hm()}); delete d.id; try{ await S.db.doc(`t/${S.uid}/shifts/${x.id}`).set(d); toast("Đã kết ca "+hm()+". Nhớ tick Checklist, đóng cửa, tắt điện và gửi báo cáo cuối ngày."); }catch(err){ toast("Không lưu được"); } return; }
+  if(e.target.closest("#rm-add")){ const d=$("#rm-d").value, a=$("#rm-i").value, o=$("#rm-o").value, n=$("#rm-n").value.trim(); if(!d||!a||!o) return toast("Nhập ngày, giờ vào, giờ ra"); if(toMin(o)<=toMin(a)) return toast("Giờ ra phải sau giờ vào"); if(!n) return toast("Ghi lý do để QL duyệt");
+    try{ await S.db.doc(`t/${S.uid}/shifts/${d}_${uid()}`).set({date:d,in:a,out:o,note:n,by:"self",ok:false,at:Date.now()}); toast("Đã gửi QL duyệt"); }catch(err){ toast("Không lưu được"); } } });
+setInterval(()=>{ if(S.tab==="rcme"&&$("#rm-clock")&&!document.querySelector("#panel-rcme input:focus")) renderRcMe(); },60000);
+
+document.querySelectorAll(".rcvtab").forEach(el=>el.innerHTML=`<div class="tablewrap"><table><thead><tr><th>STT</th><th>Vi phạm</th><th>Chế tài</th></tr></thead><tbody>${RC_VR.filter(v=>v[0]!=="0").map(v=>`<tr><td>${v[0]}</td><td>${esc(v[1])}</td><td>${esc(v[2]==="fix"?`Phạt ${fmt(v[3])}/lần`:v[2]==="esc"?v[4]:v[4]||"")}${v[2]==="fix"&&v[4]?" "+esc(v[4]):""}</td></tr>`).join("")}</tbody></table></div>`);
 /* admin hook for bulk data entry (CEO only; database rules still apply) */
 window.TELadmin=()=>S.role==="ceo"?{S,cById,cPath,lPath,lid,keyOf,uid,strip,schedule,setClassStudents,today,stuActive,tuition,lessonEntries}:null;
 
