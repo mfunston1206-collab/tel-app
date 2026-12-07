@@ -1091,7 +1091,15 @@ function buildTasks(){ const t=today(), T=[], t1=addDays(t,1), t3=addDays(t,3);
   if(staff()) S.classes.filter(c=>c.active!==false&&!c.coverOnly&&isTut(c)).forEach(c=>{ const am=absMap(c);
     S.lessons.filter(l=>l.classId===c.id&&l.kind==="stuabs"&&!am[l.id]&&!l.movedTo&&l.date>="2026-12-01").forEach(l=>{ const st=sById(((c.students||[])[0]||{}).sid)||{};
       add({c,tag:c.code||c.name,teacher:"Lễ tân",store:"class",rec:true,key:`bu|${l.date}`,kind:"stu",from:l.date,due:addDays(l.date,3),
-        txt:`Xếp lịch học bù (${absLbl(l)}, nghỉ ${dm(l.date)})${st.name?` cho <b>${esc(st.name)}</b>`:""}: thống nhất ngày bù với GV và HV, xác nhận trong nhóm Chăm sóc HV, ghim tin nhắn bù vào nhóm lớp và đặt nhắc hẹn. Trong app: mở lớp → <b>Hẹn buổi bù</b> ở buổi nghỉ.`}); }); });
+        txt:`Lớp kèm – HV vắng: hỏi thăm và xếp lịch học bù (${absLbl(l)}, nghỉ ${dm(l.date)})${st.name?` cho <b>${esc(st.name)}</b>`:""}: thống nhất ngày bù với GV và HV, xác nhận trong nhóm Chăm sóc HV, ghim tin nhắn bù vào nhóm lớp và đặt nhắc hẹn. Trong app: mở lớp → <b>Hẹn buổi bù</b> ở buổi nghỉ.`}); }); });
+  // tutoring: every other absence (charged, or absent while the class still ran) → reception takes care of the student
+  if(staff()) S.classes.filter(c=>c.active!==false&&!c.coverOnly&&isTut(c)).forEach(c=>{ const am=absMap(c), nm=id=>{ const e=(c.students||[]).find(x=>x.id===id)||(c.students||[])[0]||{}; return e.name||""; };
+    S.lessons.filter(l=>l.classId===c.id&&l.date>="2026-12-07"&&!l.movedTo).forEach(l=>{
+      if(l.kind==="stuabs"&&am[l.id]) add({c,tag:c.code||c.name,teacher:"Lễ tân",store:"class",rec:true,key:`vang|${l.date}`,kind:"stu",from:l.date,due:addDays(l.date,1),
+        txt:`Lớp kèm – HV vắng: <b>${esc(nm())}</b> nghỉ ${dm(l.date)} (${l.absKind==="urgent"?"đột xuất":"báo trước"}, đã trừ buổi). Hỏi thăm HV, nhắc lịch buổi tới và quy định nghỉ (đột xuất miễn 1 lần/tháng, báo trước miễn 2 lần/tháng).`});
+      if(l.kind==="taught") Object.entries(l.att||{}).forEach(([sid,v])=>{ if(v!=="P"&&v!=="A") return;
+        add({c,tag:c.code||c.name,teacher:"Lễ tân",store:"class",rec:true,key:`vang|${l.date}|${sid}`,kind:"stu",from:l.date,due:addDays(l.date,1),
+          txt:`Lớp kèm – HV vắng: <b>${esc(nm(sid))}</b> vắng buổi ${dm(l.date)} (${v==="P"?"có phép":"không phép"}), lớp vẫn học. Hỏi thăm HV, gửi nội dung buổi học và nhắc lịch buổi tới.`}); }); }); });
   // full-package gifts and reserve (bảo lưu) deadlines (reception)
   if(feeOK()) S.fees.filter(f=>f.full&&f.gift&&!f.void&&f.date>="2026-12-01").forEach(f=>{ const c=cById(f.classId); if(!c) return; const st=sById(f.sid)||{};
     add({c,tag:c.code||c.name,teacher:"Lễ tân",store:"class",rec:true,key:`gift|${f.id}`,kind:"stu",from:f.date,due:addDays(f.date,3),txt:`Phát quà đóng trọn gói cho <b>${esc(st.name||"")}</b>${st.code?` (${esc(st.code)})`:""}: ${esc(f.gift)}.`}); });
@@ -1188,7 +1196,7 @@ function renderHome(){ const t=today(), me=myTeacher(), role=S.role, kind=role==
   const pend=act.reduce((a,c)=>a+schedule(c).rows.filter(r=>r.status==="planned"&&r.date<t).length,0);
   const todayN=act.filter(c=>schedule(c).rows.some(r=>r.date===t&&r.status!=="holiday"&&r.status!=="off")).length;
   const all=myTasks().filter(x=>kind!=="reception"||x.rec), over=all.filter(x=>!x.done&&x.over).length, open=all.filter(x=>!x.done&&tStat(x)!=="up").length;
-  const vid=S.lessons.reduce((a,l)=>a+(l.kind!=="taught"?0:Object.entries(l.att||{}).filter(([sid,v])=>(v==="P"||v==="A")&&!(l.video&&l.video[sid]&&l.video[sid].sent)).length),0);
+  const vid=S.lessons.reduce((a,l)=>a+(l.kind!=="taught"||isTut(cById(l.classId))?0:Object.entries(l.att||{}).filter(([sid,v])=>(v==="P"||v==="A")&&!(l.video&&l.video[sid]&&l.video[sid].sent)).length),0);
   const K=[];
   if(kind==="boss"){ const stuN=act.reduce((a,c)=>a+stuOn(c,t).length,0); K.push(["Lớp đang học",act.length,"lop"],["Học viên đang học",stuN,"stu"],["Buổi chưa điểm danh",pend,"att",pend?"bad":""],["Việc quá hạn",over,"todo",over?"bad":""]);
     if(S.payOK){ try{ const R=payroll(m); K.push(["Lương buổi dạy "+monthLabel(m).replace("Tháng ","T"),fmt(R.reduce((a,r)=>a+r.base,0))+"đ","pay"]); }catch(e){} } }
@@ -1594,7 +1602,7 @@ async function saveLesson(){ const E=S.edit, c=cById(E.classId); if(!S.db) retur
     const ded=(E.absKind==="urgent"?prev>=1:prev>=2)&&!doc.waive; if(ded&&!E.exists&&sc.done>=sc.total) return toast("Gói đã hết buổi"); }
   try{ await S.db.doc(lPath(cById(E.classId),lid(E.classId,E.date))).set(doc); if(c.flex&&doc.kind!=="off"&&!S.lessons.some(l=>l.classId===c.id&&l.kind==="plan"&&l.date>E.date)) setTimeout(()=>{ const x=$("#chgBox"); if(x){ x.innerHTML=bookForm(c.id); x.scrollIntoView({block:"center",behavior:"smooth"}); } },400);
   { const nx=schedule(c).rows.find(r=>r.date>E.date&&r.status==="planned"); toast(`Đã lưu ${dm(E.date)}`+(nx?` · Buổi tới ${dm(nx.date)}${planAt(c,nx.no)?": "+planAt(c,nx.no):""}`:"")); } S.edit=null; $("#editor").hidden=true;
-    if(doc.kind==="taught"){ const abs=(c.students||[]).filter(st=>doc.att[st.id]==="P"||doc.att[st.id]==="A").filter(st=>!(doc.video&&doc.video[st.id]&&doc.video[st.id].sent)); if(abs.length) videoPopup(c,doc,abs); }
+    if(doc.kind==="taught"&&!isTut(c)){ const abs=(c.students||[]).filter(st=>doc.att[st.id]==="P"||doc.att[st.id]==="A").filter(st=>!(doc.video&&doc.video[st.id]&&doc.video[st.id].sent)); if(abs.length) videoPopup(c,doc,abs); }
   }catch(err){ toast("Không lưu được: "+(err&&err.message||"thử lại")); } }
 function videoPopup(c,doc,abs){ const M=$("#modal");
   $("#modalBody").innerHTML=`<h2 id="modalTitle">Nhớ gửi video bài học</h2>
@@ -1614,7 +1622,7 @@ async function needNames(ids){ ids=[...new Set(ids)].filter(i=>i&&!(i in S.names
 const sentLine=v=>v&&v.sent?`<span class="pill ok">Đã gửi</span> <span class="note">${esc([v.to,v.channel].filter(Boolean).join(" · "))}${v.link?` · ${esc(v.link)}`:""}${v.note?` · ${esc(v.note)}`:""}<br>bởi ${esc(S.names[v.by]||"lễ tân")} lúc ${v.at?tm(v.at):"—"}</span>`:"";
 let vOpen="";
 function renderVid(){ const m=monthSel($("#v-month")), mode=$("#v-show").value, items=[];
-  S.lessons.filter(l=>l.kind==="taught"&&monthOf(l.date)===m).forEach(l=>{ const c=cById(l.classId); if(!c) return;
+  S.lessons.filter(l=>l.kind==="taught"&&monthOf(l.date)===m).forEach(l=>{ const c=cById(l.classId); if(!c||isTut(c)) return; // lớp kèm: không gửi video bù
     Object.entries(l.att||{}).forEach(([sid,v])=>{ if(v!=="P"&&v!=="A") return; const s=(c.students||[]).find(x=>x.id===sid), vd=l.video&&l.video[sid], sent=!!(vd&&vd.sent);
       if(mode==="todo"&&sent||mode==="done"&&!sent) return; items.push({l,c,sid,name:s?s.name:"(đã xoá)",v,sent,vd}); }); });
   items.sort((a,b)=>a.l.date.localeCompare(b.l.date)||a.c.name.localeCompare(b.c.name));
@@ -2948,7 +2956,7 @@ function decideRole(){ const prev=S.role; if(S.owner) S.role="ceo"; else { const
   $("#whoName").textContent=(S.names[S.uid]||"")+(S.role&&S.role!=="pending"?` · ${ROLES[S.role]}`:"")+(myTeacher()?` (${myTeacher()})`:"");
   if(prev!==S.role) buildTabs(); syncKeys(); subStaff(); if(S.role==="manager") subPay(); if(S.role==="teacher") subPayMine(); }
 function videoBadge(){ const b=$("#tab-vid"); if(!b) return; let n=0;
-  S.lessons.forEach(l=>{ if(l.kind!=="taught") return; Object.entries(l.att||{}).forEach(([sid,v])=>{ if((v==="P"||v==="A")&&!(l.video&&l.video[sid]&&l.video[sid].sent)) n++; }); });
+  S.lessons.forEach(l=>{ if(l.kind!=="taught"||isTut(cById(l.classId))) return; Object.entries(l.att||{}).forEach(([sid,v])=>{ if((v==="P"||v==="A")&&!(l.video&&l.video[sid]&&l.video[sid].sent)) n++; }); });
   b.innerHTML=`<span class="ti2" aria-hidden="true">${TAB_IC.vid}</span>`+(n?`Video bù (${n})`:"Video bù"); }
 function render(){ videoBadge(); stuBadge(); if(S.db&&staff()&&!S.fixing){ clearTimeout(S.fixT); S.fixT=setTimeout(()=>{ fixKeys(); moveCovers(); autoCovers(); autoEnd(); fixCodes(); setTimeout(autoArchive,4000); },2500); } else if(S.db&&S.role==="teacher"){ clearTimeout(S.endT); S.endT=setTimeout(autoEnd,3000); } if(S.db&&S.payOK){ clearTimeout(S.estT); S.estT=setTimeout(pubEst,4000); } if(S.db&&staff()&&(S.bills||[]).length){ clearTimeout(S.billT); S.billT=setTimeout(cleanBills,6000); } if(!S.role||S.role==="pending"){ ["att","todo","vid","cls","stu","info","sum","tch","pay","rcpay","rcme","mypay","ppl","set"].forEach(t=>$("#panel-"+t).hidden=true); $("#panel-wait").hidden=!(S.db&&S.role==="pending"); return; }
   $("#panel-wait").hidden=true; const t=S.tab; if(t==="att") renderAtt(); if(t==="todo") renderTodo(); if(t==="lop") renderLop(); if(t==="home") renderHome(); if(t==="vid") renderVid(); if(t==="cls"){ renderCls(); renderImp(); } if(t==="stu") renderStu(); if(t==="fee") renderFee(); if(t==="reg") renderReg(); if(t==="sum") renderSum(); if(t==="tch") renderTch(); if(t==="pay") renderPay(); if(t==="rcpay") renderRcPay(); if(t==="rcme") renderRcMe(); if(t==="mypay") renderMyPay(); if(t==="ppl") renderPpl(); if(t==="set") renderSet(); if(t==="info") renderInfo(); }
