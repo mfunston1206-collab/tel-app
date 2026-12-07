@@ -2401,7 +2401,10 @@ function blBox(c,e){ const B=blCheck(c,e);
     <div class="field sm" style="flex-basis:170px"><label for="pa-until">Hết hạn bảo lưu (tối đa 30 ngày)</label><input type="date" id="pa-until" value="${addDays(today(),30)}"></div>
     <div class="field" style="padding-bottom:10px"><label class="chk"><input type="checkbox" id="pa-paid" checked> Đã thu phí bảo lưu ${fmt(B.pol.fee)}đ</label>
     <label class="chk"><input type="checkbox" id="pa-free"> Hỗ trợ miễn phí bảo lưu</label><input id="pa-freeWhy" placeholder="Lý do miễn phí (bắt buộc)" hidden style="margin-top:4px">
-    ${B.ok?"":`<label class="chk"><input type="checkbox" id="pa-ok"> QL/CEO đồng ý ngoại lệ</label>`}</div>`; }
+    <label class="chk"><input type="checkbox" id="pa-ok"> QL/CEO đồng ý ngoại lệ${B.ok?" (bảo lưu quá 30 ngày)":""}</label></div>`; }
+// ngày hết hạn bảo lưu tự theo ngày bắt đầu (+30 ngày), trừ khi lễ tân đã tự sửa
+document.addEventListener("input",e=>{ if(e.target.id==="pa-until") e.target.dataset.man="1"; if(e.target.id==="pa-date"){ const u=$("#pa-until"); if(u&&!u.dataset.man&&e.target.value) u.value=addDays(e.target.value,30); } });
+document.addEventListener("change",e=>{ if(e.target.id==="pa-date"){ const u=$("#pa-until"); if(u&&!u.dataset.man&&e.target.value) u.value=addDays(e.target.value,30); } });
 function actForm(kind,v){ const {c,e}=entryOf(v); if(!c||!e) return "";
   const title={pause:"Bảo lưu",leave:"Nghỉ học",move:"Chuyển lớp",resume:"Học lại",rejoin:"Học lại"}[kind], t=tuition(c,e);
   const tgt=S.classes.filter(x=>x.active!==false&&x.id!==c.id).sort((a,b)=>a.name.localeCompare(b.name));
@@ -2412,7 +2415,7 @@ function actForm(kind,v){ const {c,e}=entryOf(v); if(!c||!e) return "";
     <div class="field sm" style="flex:0 1 auto"><button class="btn" type="button" data-pasave="${kind}|${v}">Lưu</button></div></div>
     <p class="note" style="margin:0">${kind==="pause"?`Các buổi trong thời gian bảo lưu không trừ vào học phí. Hiện còn ${t.bought?remTxt(t):"0 buổi"} đã đóng.`:kind==="move"?`${t.rem>0?`${remTxt(t)} đã đóng chuyển sang lớp mới.`:"Không có buổi đã đóng để chuyển."} Lịch sử điểm danh ở lớp cũ vẫn giữ.`:kind==="leave"?`HV không còn trong điểm danh từ ngày này.${t.rem>0?` Còn ${remTxt(t)} đã đóng chưa học.`:""}`:"HV có lại trong điểm danh từ ngày này."}</p></div>`; }
 async function doAct(kind,v,date,to){ const {c,e}=entryOf(v); if(!c||!e||!date) return toast("Chọn ngày");
-  if(kind==="pause"){ const B=blCheck(c,e), until=($("#pa-until")||{}).value||addDays(date,30); if(!B.ok&&!($("#pa-ok")||{}).checked) return toast("Chưa đủ điều kiện bảo lưu – cần QL/CEO đồng ý ngoại lệ"); if(until<=date||until>addDays(date,30)) return toast("Bảo lưu tối đa 30 ngày");
+  if(kind==="pause"){ const B=blCheck(c,e), until=($("#pa-until")||{}).value||addDays(date,30); if(!B.ok&&!($("#pa-ok")||{}).checked) return toast("Chưa đủ điều kiện bảo lưu – cần QL/CEO đồng ý ngoại lệ"); if(until<=date) return toast("Ngày hết hạn bảo lưu phải sau ngày bắt đầu"); if(until>addDays(date,30)&&!($("#pa-ok")||{}).checked) return toast(`Bảo lưu tối đa 30 ngày: chọn hết hạn trước ${dm(addDays(date,31))}, hoặc tick "QL/CEO đồng ý ngoại lệ"`);
     const free=($("#pa-free")||{}).checked, why=(($("#pa-freeWhy")||{}).value||"").trim(); if(free&&!why) return toast("Ghi lý do miễn phí bảo lưu");
     try{ await setClassStudents(c,L=>L.map(x=>x.id===e.id?Object.assign(x,{pauses:(x.pauses||[]).concat([{from:date,to:"",until,bl:1,fee:free?0:B.pol.fee,free:free||undefined,freeWhy:free?why:undefined,by:S.uid||"",ex:!B.ok}].map(o=>JSON.parse(JSON.stringify(o))))}):x));
       if(e.sid&&!free) await S.db.doc("fees/"+uid()).set({sid:e.sid,classId:c.id,date,kind:"pausefee",lessons:0,price:B.pol.fee,discount:0,extra:0,note:`Phí bảo lưu ${dm(date)}–${dm(until)}`,payments:($("#pa-paid")||{}).checked?[{date,amount:B.pol.fee,method:"Tiền mặt",by:S.uid||"",byName:S.names[S.uid]||"",at:Date.now()}]:[],at:Date.now(),by:S.uid||"",byName:S.names[S.uid]||""});
