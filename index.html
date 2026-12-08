@@ -14,6 +14,7 @@
 <script src="tel-supabase.js"></script>
 <script src="tel-tour.js" defer></script>
 <style>body{margin:0}.tdtab tr.tdover td{color:var(--a)}
+.tdsort{all:unset;cursor:pointer;font:inherit;font-weight:700;color:inherit;white-space:nowrap}.tdsort:focus-visible{outline:2px solid var(--p);outline-offset:2px}
 </style>
 </head>
 <body>
@@ -1174,7 +1175,7 @@ function renderTodo(){ const t=today(), boss=S.role==="ceo"||S.role==="manager",
   const when=x=>{ const v=x.done||x.doing; if(!v) return ""; const d=new Date(v.at); return `${x.doing?"Bắt đầu ":""}${dm(dstr(d))} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}${v.name?" · "+esc(v.name):""}`; };
   const srt=S.tdSort||{k:"",d:1}, ddl=x=>(x.due||"9999")+(x.dueT||"23:59"), SK={from:x=>x.from||"",name:x=>String(x.txt||"").replace(/<[^>]+>/g,""),st:x=>tStat(x)==="done"?1:0,proc:x=>ord[tStat(x)],due:ddl};
   if(srt.k&&SK[srt.k]) rows.sort((a,b)=>{ const A=SK[srt.k](a), B=SK[srt.k](b); return (A<B?-1:A>B?1:0)*srt.d; });
-  const th=(k,l)=>`<th><button class="linkbtn" type="button" data-tdsort="${k}" style="font-weight:700;color:inherit">${l} ${srt.k===k?(srt.d>0?"↑":"↓"):'<span style="opacity:.35">↑</span>'}</button></th>`;
+  const th=(k,l)=>`<th><button class="tdsort" type="button" data-tdsort="${k}">${l} ${srt.k===k?(srt.d>0?"↑":"↓"):'<span style="opacity:.35">↑</span>'}</button></th>`;
   $("#todoTable").innerHTML=rows.length?`<table class="tdtab"><thead><tr>${th("from","Ngày tạo")}${th("name","Tên request")}${th("st","Trạng thái")}${th("proc","Tình trạng xử lý")}${th("due","Deadline")}${tick?"<th></th>":""}</tr></thead><tbody>${rows.map(x=>{ const s2=tStat(x), red=s2==="over"||(x.doing&&x.over);
     return `<tr${s2==="done"?' style="opacity:.7"':""}${red?' class="tdover"':""}><td style="white-space:nowrap">${x.from?dmy(x.from):"—"}</td>
       <td style="min-width:260px">${x.txt}${x.auto?' <span class="note">(tự hết khi đủ điều kiện)</span>':""}<div class="note" style="margin:2px 0 0">${x.tag?esc(x.tag):""}${S.role==="teacher"?"":`${x.tag?" · ":""}${esc(x.teacher||"—")}`}</div></td>
