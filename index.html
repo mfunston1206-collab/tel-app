@@ -3296,8 +3296,9 @@ function openNxForm(cid,eid,k){ const c=cById(cid), e=(c&&c.students||[]).find(x
   <p class="note" style="margin:0 0 4px"><b>Tốt</b></p>${ck("s2ok",NX.s2ok)}<p class="note" style="margin:6px 0 4px"><b>Chưa tốt</b></p>${ck("s2bad",NX.s2bad)}
   <div class="field"><label>Ghi thêm</label><textarea id="nx-n2" rows="2">${esc(r.n2||"")}</textarea></div>
   <h3 style="margin:14px 0 6px">3. Vấn đề của HV và đề xuất của GV</h3>
-  <p class="note" style="margin:0 0 4px">Tick vấn đề của HV, app tự ghi phần đề xuất. Nếu HV không yếu kĩ năng nào mà GV vẫn tick đề xuất, tiêu đề tự đổi thành “Đề xuất thêm từ GV để HV có thể tự cải thiện thêm” khi tick ô bên dưới.</p>
-  ${NX.prob.map(([t],i)=>`<label class="chk"><input type="checkbox" data-nxc="pr" value="${i}"${(r.pr||[]).includes(i)?" checked":""}> 📌 ${esc(t)}</label>`).join("")}
+  <p class="note" style="margin:0 0 4px">Tick vấn đề của HV: phần ✅ Đề xuất bên dưới mỗi vấn đề sẽ được đưa vào phiếu. Nếu HV không yếu kĩ năng nào mà GV vẫn tick đề xuất, tiêu đề tự đổi thành “Đề xuất thêm từ GV để HV có thể tự cải thiện thêm” khi tick ô bên dưới.</p>
+  <div style="display:grid;gap:6px">${NX.prob.map(([t,d],i)=>`<label class="chk" style="align-items:flex-start;border:1px solid var(--line);border-radius:8px;padding:8px 10px"><input type="checkbox" data-nxc="pr" value="${i}"${(r.pr||[]).includes(i)?" checked":""}> <span><b>📌 Vấn đề: ${esc(t)}</b><span class="note" style="display:block;margin:3px 0 0;white-space:pre-line">✅ Đề xuất
+${esc(d)}</span></span></label>`).join("")}</div>
   <label class="chk" style="margin-top:6px"><input type="checkbox" id="nx-extra"${r.extra?" checked":""}> HV không yếu kĩ năng nào – đây là đề xuất thêm</label>
   <div class="field"><label>Ghi thêm</label><textarea id="nx-n3" rows="2">${esc(r.n3||"")}</textarea></div>
   <div class="row"><div class="field"><label>Điểm / Level đầu vào</label><input id="nx-in" value="${esc(r.lvIn||"")}"></div><div class="field"><label>Điểm / Level đầu ra (để trống nếu giữa kì)</label><input id="nx-out" value="${esc(r.lvOut||"")}" placeholder="VD: Level 1 – có tiến bộ, học tiếp Level 2"></div></div>
