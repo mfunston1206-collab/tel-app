@@ -97,6 +97,7 @@ window.TELbackup=async()=>{ const all=[]; let from=0;
   const d=new Date(), p=n=>String(n).padStart(2,"0"), name=`TEL-sao-luu-${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}.json`;
   await downloads.save({filename:name,data:JSON.stringify({app:"tel",format:"tel-docs-v1",exportedAt:d.toISOString(),by:ME&&ME.email,count:all.length,rows:all})}); return all.length; };
 window.TELuserId=()=>ME&&ME.id;
+window.TELsetPassword=async(id,pw)=>{ const r=await sb.rpc("set_user_password",{target:id,new_password:pw}); if(r.error) throw r.error; return true; };
 window.TELsignOut=async()=>{ try{ await sb.auth.signOut(); }catch(e){} location.reload(); };
 
 /* ---------- start ---------- */

@@ -1984,10 +1984,18 @@ $("#p-json").addEventListener("click",async()=>{ if(!S.dl) return toast("Không 
 async function renderPpl(){ const ids=[...new Set(S.joins.map(j=>j.id).concat(S.people.map(p=>p.id)))].filter(id=>id!==S.uid||!S.owner);
   if(S.user&&ids.length){ try{ const ps=await S.user.profiles(ids); ids.forEach(id=>{ const p=ps[id]||{}; S.names[id]=p.name||""; S.avatars[id]=p.avatarUrl||""; }); }catch(e){} }
   $("#pplTable").innerHTML=ids.length?`<table><thead><tr><th>Người dùng</th><th>Vai trò</th><th>Là giáo viên</th><th></th></tr></thead><tbody>`+ids.map(id=>{ const p=S.people.find(x=>x.id===id)||{};
-    return `<tr><td><div class="who">${S.avatars[id]?`<img src="${esc(S.avatars[id])}" alt="">`:""}<span>${esc(S.names[id]||"Người dùng")}</span></div></td>
+    const em=S.owner?((S.nameDocs||{})[id]||{}).email||"":"";
+    return `<tr><td><div class="who">${S.avatars[id]?`<img src="${esc(S.avatars[id])}" alt="">`:""}<span>${esc(S.names[id]||"Người dùng")}</span></div>${em?`<div class="note" style="margin:2px 0 0">${esc(em)}</div>`:""}${S.owner?`<button class="linkbtn" type="button" data-pwreset="${id}" style="margin-top:4px">Đặt lại mật khẩu</button><div id="pw-${id}"></div>`:""}</td>
       <td><select data-prole="${id}" aria-label="Vai trò"><option value="">— Chưa phân —</option>${["manager","teacher","reception"].map(r=>`<option value="${r}"${p.role===r?" selected":""}>${ROLES[r]}</option>`).join("")}</select></td>
       <td><select data-pteach="${id}" aria-label="Tên giáo viên">${tOpts(p.teacher||"","— Không —")}</select></td><td>${p.role?'<span class="pill ok">Đã phân</span>':'<span class="pill warn">Chờ</span>'}</td></tr>`; }).join("")+`</tbody></table>`
     :`<div class="empty">Chưa có ai tạo tài khoản. Gửi địa chỉ trang này cho giáo viên, lễ tân và quản lý; họ tạo tài khoản là sẽ hiện ở đây.</div>`; }
+// CEO: đặt lại mật khẩu cho nhân viên (cần chạy supabase/set-password.sql một lần)
+document.addEventListener("click",async e=>{ let b=e.target.closest("[data-pwreset]"); if(b&&S.owner){ const id=b.dataset.pwreset, box=$("#pw-"+id); if(!box) return;
+    box.innerHTML=box.innerHTML?"":`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><input id="pwv-${id}" type="text" autocomplete="off" placeholder="Mật khẩu mới (≥ 6 ký tự)" style="width:auto;min-width:180px;padding:5px 8px;font-size:13px"><button class="btn small" type="button" id="pwgo-${id}">Lưu mật khẩu</button></div><div class="note" style="margin:4px 0 0">Lưu xong, báo mật khẩu trực tiếp cho người đó; họ có thể tự đổi lại bằng nút Đổi mật khẩu.</div>`; return; }
+  b=e.target.closest("[id^=pwgo-]"); if(!b||!S.owner) return; const id=b.id.slice(5), inp=$("#pwv-"+id), pw=(inp&&inp.value||"").trim();
+  if(pw.length<6) return toast("Mật khẩu tối thiểu 6 ký tự"); b.disabled=true;
+  try{ await window.TELsetPassword(id,pw); if(inp) inp.value=""; $("#pw-"+id).innerHTML=""; toast(`Đã đặt mật khẩu mới cho ${S.names[id]||"tài khoản này"}`); }
+  catch(err){ b.disabled=false; const m=String(err&&err.message||""); toast(/function|schema cache|does not exist/i.test(m)?"Chưa bật chức năng: chạy file set-password.sql trong Supabase một lần":"Không đặt được: "+m); } });
 $("#pplTable").addEventListener("change",async e=>{ const r=e.target.dataset.prole, t=e.target.dataset.pteach, id=r||t; if(!id||!S.db) return; const cur=S.people.find(x=>x.id===id)||{};
   const rs=document.querySelector(`[data-prole="${id}"]`), ts=document.querySelector(`[data-pteach="${id}"]`);
   const doc={role:rs?rs.value:(cur.role||""),teacher:ts?ts.value:(cur.teacher||"")};
