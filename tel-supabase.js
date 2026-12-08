@@ -29,7 +29,7 @@ function authScreen(mode,note){ let el=document.getElementById("telAuth");
     <div class="atop"><div class="lang" role="group" aria-label="Ngôn ngữ / Language" data-noi18n><button type="button" data-lang="vi" aria-pressed="${lang()!=="en"}">VI</button><button type="button" data-lang="en" aria-pressed="${lang()==="en"}">EN</button></div></div>
     <img class="around" src="logo-round.png" alt="" width="84" height="84"><img class="alogo" src="wordmark.png" alt="The English Lovers">
     <div><h1>Điểm danh &amp; Lương</h1><p class="sub" data-noi18n style="font-style:italic">A team is a group of people who supports each other</p></div>
-    ${mode==="newpass"?"":`<div class="tabsA">${tab("in","Đăng nhập")}${tab("up","Tạo tài khoản")}${tab("reset","Quên mật khẩu")}</div>`}
+    ${mode==="newpass"?"":`<div class="tabsA">${tab("in","Đăng nhập")}${tab("up","Tạo tài khoản")}</div><p style="margin:6px 0 0;font-size:13px;opacity:.8">Quên mật khẩu? Liên hệ CEO để được đặt lại.</p>`}
     ${mode==="up"?`<div class="field"><label for="au-name">Họ tên</label><input id="au-name" autocomplete="name" required></div>`:""}
     ${mode==="newpass"?"":`<div class="field"><label for="au-email">Email</label><input id="au-email" type="email" autocomplete="email" required></div>`}
     ${mode==="reset"?"":`<div class="field"><label for="au-pass">${mode==="newpass"?"Mật khẩu mới":"Mật khẩu"}</label><input id="au-pass" type="password" minlength="6" autocomplete="${mode==="in"?"current-password":"new-password"}" required></div>`}
@@ -97,7 +97,7 @@ window.TELbackup=async()=>{ const all=[]; let from=0;
   const d=new Date(), p=n=>String(n).padStart(2,"0"), name=`TEL-sao-luu-${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}.json`;
   await downloads.save({filename:name,data:JSON.stringify({app:"tel",format:"tel-docs-v1",exportedAt:d.toISOString(),by:ME&&ME.email,count:all.length,rows:all})}); return all.length; };
 window.TELuserId=()=>ME&&ME.id;
-window.TELsetPassword=async(id,pw)=>{ const r=await sb.rpc("set_user_password",{target:id,new_password:pw}); if(r.error) throw r.error; return true; };
+window.TELrpc=async(fn,args)=>{ const r=await sb.rpc(fn,args||{}); if(r.error) throw r.error; return r.data; };
 window.TELsignOut=async()=>{ try{ await sb.auth.signOut(); }catch(e){} location.reload(); };
 
 /* ---------- start ---------- */
@@ -116,7 +116,7 @@ async function start(){
   ME={id:u.id,name:(u.user_metadata&&u.user_metadata.name)||u.email,email:u.email,isOwner:owner,canEdit:true,avatarUrl:"",color:"#B0365A"};
   try{ await sb.from("docs").upsert({col:"names",id:u.id,data:{name:ME.name,email:u.email}}); }catch(e){}
   live(); readyVal=true; waiters.splice(0).forEach(r=>r());
-  const so=document.getElementById("telSignOut"); if(so){ so.hidden=false; so.title=u.email; } const pw=document.getElementById("telPwd"); if(pw) pw.hidden=false;
+  const so=document.getElementById("telSignOut"); if(so){ so.hidden=false; so.title=u.email; } const pw=document.getElementById("telPwd"); if(pw) pw.hidden=!owner; // chỉ CEO tự đổi mật khẩu; nhân viên do CEO đặt
 }
 if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",start); else start();
 })();
