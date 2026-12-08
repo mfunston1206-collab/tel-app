@@ -1982,12 +1982,7 @@ $("#pplTable").addEventListener("change",async e=>{ const r=e.target.dataset.pro
   const rs=document.querySelector(`[data-prole="${id}"]`), ts=document.querySelector(`[data-pteach="${id}"]`);
   const doc={role:rs?rs.value:(cur.role||""),teacher:ts?ts.value:(cur.teacher||"")};
   if(doc.teacher&&S.people.some(x=>x.id!==id&&x.teacher===doc.teacher&&x.role)) return toast(`${doc.teacher} đã được nối với tài khoản khác`), renderPpl();
-  try{ const before={}; S.teachers.forEach(x=>before[x.name]=keyOf(x.name)); const saved=S.people; S.people=saved.filter(x=>x.id!==id).concat([Object.assign({id},doc)]);
-    const after={}; S.teachers.forEach(x=>after[x.name]=keyOf(x.name)); S.people=saved;
-    const moves=[]; S.teachers.forEach(x=>{ if(before[x.name]!==after[x.name]) S.classes.filter(c=>c._k===before[x.name]).forEach(c=>moves.push([c,after[x.name],S.lessons.filter(l=>l.classId===c.id)])); });
-    S.moving=true;
-    for(const [c,to,ls] of moves){ await S.db.doc(`t/${to}/classes/${c.id}`).set(strip(c)); for(const l of ls){ await S.db.doc(`t/${to}/lessons/${l.id}`).set(strip(l)); await S.db.doc(`t/${l._k}/lessons/${l.id}`).delete(); } await S.db.doc(cPath(c)).delete(); }
-    S.moving=false; await S.db.doc("people/"+id).set(doc);
+  try{ toast("Đang lưu…"); await S.db.doc("people/"+id).set(doc); // lưu ngay; lớp & điểm danh tự chuyển sang tài khoản mới (fixKeys) sau vài giây
     toast("Đã lưu phân quyền"); }catch(err){ toast("Không lưu được (không có quyền)"); } });
 
 /* ---------- CÀI ĐẶT ---------- */
