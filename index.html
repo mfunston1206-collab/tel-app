@@ -13,7 +13,8 @@
 <script src="config.js"></script>
 <script src="tel-supabase.js"></script>
 <script src="tel-tour.js" defer></script>
-<style>body{margin:0}</style>
+<style>body{margin:0}.tdtab tr.tdover td{color:var(--a)}
+</style>
 </head>
 <body>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1171,10 +1172,18 @@ function renderTodo(){ const t=today(), boss=S.role==="ceo"||S.role==="manager",
   const cnt=k=>all.filter(x=>tStat(x)===k).length;
   $("#todoN").innerHTML=`${cnt("over")?`<b style="color:var(--a)">${cnt("over")} quá hạn</b> · `:""}${cnt("open")} chờ xử lý · ${cnt("doing")} đang xử lý · ${cnt("up")} sắp tới · ${cnt("done")} đã xử lý (30 ngày)`;
   const when=x=>{ const v=x.done||x.doing; if(!v) return ""; const d=new Date(v.at); return `${x.doing?"Bắt đầu ":""}${dm(dstr(d))} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}${v.name?" · "+esc(v.name):""}`; };
-  $("#todoTable").innerHTML=rows.length?`<table><thead><tr><th>Hạn</th>${S.role==="teacher"?"":"<th>Giáo viên</th>"}<th>Lớp</th><th>Việc cần làm</th><th>Trạng thái</th><th>Người xử lý</th>${tick?"<th></th>":""}</tr></thead><tbody>${rows.map(x=>{ const s2=tStat(x);
-    return `<tr${s2==="done"?' style="opacity:.7"':""}><td style="white-space:nowrap">${x.due?dm(x.due)+(x.dueT?" "+x.dueT:""):"—"}</td>${S.role==="teacher"?"":`<td>${esc(x.teacher||"—")}</td>`}<td>${x.tag?`<span class="ccode" style="font-size:13.5px">${esc(x.tag)}</span>`:"—"}</td><td style="min-width:260px">${x.txt}${x.auto?' <span class="note">(tự hết khi đủ điều kiện)</span>':""}</td><td>${T_LBL[s2]}${x.doing&&x.over?' <span class="pill a">Quá hạn</span>':""}</td><td class="note">${when(x)}</td>${tick?`<td>${!canTick(x)||s2==="up"?"":tSeg(x)}</td>`:""}</tr>`; }).join("")}</tbody></table>`:`<div class="empty">Không có việc nào.</div>`;
+  const srt=S.tdSort||{k:"",d:1}, ddl=x=>(x.due||"9999")+(x.dueT||"23:59"), SK={from:x=>x.from||"",name:x=>String(x.txt||"").replace(/<[^>]+>/g,""),st:x=>tStat(x)==="done"?1:0,proc:x=>ord[tStat(x)],due:ddl};
+  if(srt.k&&SK[srt.k]) rows.sort((a,b)=>{ const A=SK[srt.k](a), B=SK[srt.k](b); return (A<B?-1:A>B?1:0)*srt.d; });
+  const th=(k,l)=>`<th><button class="linkbtn" type="button" data-tdsort="${k}" style="font-weight:700;color:inherit">${l} ${srt.k===k?(srt.d>0?"↑":"↓"):'<span style="opacity:.35">↑</span>'}</button></th>`;
+  $("#todoTable").innerHTML=rows.length?`<table class="tdtab"><thead><tr>${th("from","Ngày tạo")}${th("name","Tên request")}${th("st","Trạng thái")}${th("proc","Tình trạng xử lý")}${th("due","Deadline")}${tick?"<th></th>":""}</tr></thead><tbody>${rows.map(x=>{ const s2=tStat(x), red=s2==="over"||(x.doing&&x.over);
+    return `<tr${s2==="done"?' style="opacity:.7"':""}${red?' class="tdover"':""}><td style="white-space:nowrap">${x.from?dmy(x.from):"—"}</td>
+      <td style="min-width:260px">${x.txt}${x.auto?' <span class="note">(tự hết khi đủ điều kiện)</span>':""}<div class="note" style="margin:2px 0 0">${x.tag?esc(x.tag):""}${S.role==="teacher"?"":`${x.tag?" · ":""}${esc(x.teacher||"—")}`}</div></td>
+      <td><span class="pill ${s2==="done"?"mut":"ok"}">${s2==="done"?"Đóng":"Mở"}</span></td>
+      <td style="white-space:nowrap">${T_LBL[s2]}${x.doing&&x.over?' <span class="pill a">Quá hạn</span>':""}<div class="note" style="margin:2px 0 0">${when(x)}</div></td>
+      <td style="white-space:nowrap">${x.due?dmy(x.due)+(x.dueT?" "+x.dueT:""):"—"}</td>${tick?`<td>${!canTick(x)||s2==="up"?"":tSeg(x)}</td>`:""}</tr>`; }).join("")}</tbody></table>`:`<div class="empty">Không có việc nào.</div>`;
   $("#todoHint").innerHTML=S.role==="teacher"?"Mỗi việc có 3 trạng thái: <b>Chờ xử lý</b> → <b>Đang xử lý</b> → <b>Đã xử lý</b>. QL và CEO thấy được trạng thái và việc quá hạn.":"Giáo viên chuyển trạng thái <b>Chờ xử lý → Đang xử lý → Đã xử lý</b> trong app."+(boss?" CEO/QL cũng có thể đổi trạng thái thay.":""); }
 ["#td-st","#td-t","#td-c"].forEach(s=>$(s).addEventListener("change",renderTodo));
+document.addEventListener("click",e=>{ const b=e.target.closest("[data-tdsort]"); if(!b) return; const k=b.dataset.tdsort, o=S.tdSort||{}; S.tdSort={k,d:o.k===k?-o.d:1}; renderTodo(); });
 document.addEventListener("click",e=>{ const g=e.target.closest("[data-gotab]"); if(g) show(g.dataset.gotab); });
 document.addEventListener("click",async e=>{ const b=e.target.closest("[data-reopen]"); if(!b||!S.db||!staff()) return; const c=cById(b.dataset.reopen); if(!c) return; b.disabled=true;
   try{ if(isArch(c)) await unArchive(c); await S.db.doc(cPath(c)).update({active:true,keepOpen:true,endedAuto:"",archived:""}); toast("Đã mở lại lớp "+(c.code||c.name)); }catch(err){ toast("Không mở lại được"); b.disabled=false; } });
