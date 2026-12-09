@@ -616,6 +616,7 @@ details summary{cursor:pointer;font-weight:600}
     <div class="card"><div class="split"><h2>Lương của tôi</h2><select id="mp-month" aria-label="Chọn tháng" style="width:auto"></select></div>
       <div id="myPay"></div></div>
     <details class="card fold" id="myBillCard"><summary><b>🧾 Bill nước outdoor</b> <span class="note" id="myBillSum"></span></summary><div id="myBills"></div></details>
+    <div class="card" id="myRecCard"><div class="split"><h2 style="margin:0">Ghi nhận thưởng / phạt</h2><select id="rec-month" style="width:auto"></select></div><p class="note" style="margin:4px 0 10px">Các khoản thưởng, chế tài, ứng lương quản lý đã ghi cho bạn trong tháng. Có thắc mắc về chế tài, giải trình với quản lý trong 3 ngày làm việc, kèm bằng chứng.</p><div id="myRec"></div></div>
     <details class="card fold" id="myBonusCard"><summary><b>Bonus của tôi</b> <span class="note" id="myGrade"></span></summary><div id="myBonus"></div></details>
   </section>
 
@@ -2741,7 +2742,7 @@ function liveEst(m){ const me=myTeacher(); if((!S.rc&&!S.payMine)||!me) return n
   const rows=monthEntries(m).filter(e=>e.t.name===me).map(e=>({cover:e.kind==="cover",date:e.l.date,cls:e.c.name,classId:e.c.id,min:e.min,rate:e.r&&e.r.rate||0,per:e.r&&e.r.per||0,pay:e.pay,note:e.note||""}));
   const pub=(S.ests||[]).find(x=>x.month===m); if(pub) (pub.rows||[]).forEach(r=>{ if(r.classId&&!local.has(r.classId)) rows.push(r); });
   rows.sort((a,b)=>a.date.localeCompare(b.date));
-  return {bonuses:pub&&pub.bonuses||[],est:true,live:true,month:m,teacher:me,lessons:rows.length,minutes:rows.reduce((a,r)=>a+r.min,0),base:rows.reduce((a,r)=>a+r.pay,0),noRate:rows.some(r=>!r.rate),rows,at:Date.now()}; }
+  return {bonuses:pub&&pub.bonuses||[],vio:pub&&pub.vio||[],ung:pub&&pub.ung||[],adj:pub&&pub.adj||0,adjNote:pub&&pub.adjNote||"",est:true,live:true,month:m,teacher:me,lessons:rows.length,minutes:rows.reduce((a,r)=>a+r.min,0),base:rows.reduce((a,r)=>a+r.pay,0),noRate:rows.some(r=>!r.rate),rows,at:Date.now()}; }
 const estFor=m=>liveEst(m)||(S.ests||[]).find(x=>x.month===m)||null;
 async function pubEst(){ if(!S.db||!S.payOK||S.estBusy) return; S.estBusy=true;
   try{ const m0=monthOf(today()), m1=monthOf(addDays(m0+"-01",-1));
@@ -2749,7 +2750,8 @@ async function pubEst(){ if(!S.db||!S.payOK||S.estBusy) return; S.estBusy=true;
       for(const t of S.teachers){ const u=uidOfTeacher(t.name); if(!u) continue; const L=(by[t.id]||{list:[]}).list;
         const rows=L.map(e=>({cover:e.kind==="cover",date:e.l.date,cls:e.c.name,classId:e.c.id,min:e.min,rate:e.r&&e.r.rate||0,per:e.r&&e.r.per||0,pay:e.pay,note:e.note||""}));
         const bon=bonusesIn(m).filter(b=>b.teacherId===t.id).map(b=>({type:b.type||"other",label:b.label,amount:+b.amount||0,note:b.note||""}));
-        const doc={grade:tPay(t).grade||"",bonuses:bon,est:true,month:m,teacher:t.name,lessons:rows.length,minutes:rows.reduce((a,r)=>a+r.min,0),base:rows.reduce((a,r)=>a+r.pay,0),noRate:rows.some(r=>!r.rate),rows};
+        const P=S.pay[`p_${m}_${t.id}`]||{}, vio=(P.vio||[]).map(x=>({k:x.k,d:x.d||"",name:(VRK[x.k]||[0,""])[1],amount:+x.amount||0,txt:x.txt||"",note:x.note||""})), ung=(P.ung||[]).map(x=>({d:x.d||"",amount:+x.amount||0,note:x.note||""}));
+        const doc={grade:tPay(t).grade||"",bonuses:bon,vio,ung,adj:+P.adj||0,adjNote:P.adjNote||"",est:true,month:m,teacher:t.name,lessons:rows.length,minutes:rows.reduce((a,r)=>a+r.min,0),base:rows.reduce((a,r)=>a+r.pay,0),noRate:rows.some(r=>!r.rate),rows};
         const k=u+"|"+m, h=JSON.stringify(doc); if(S.estSent[k]===h) continue;
         await S.db.doc(`slips/${u}/months/est_${m}`).set(Object.assign(doc,{at:Date.now()})); S.estSent[k]=h; } }
     for(const t of S.teachers){ const u=uidOfTeacher(t.name); if(!u) continue;
@@ -2931,7 +2933,21 @@ $("#myBills").addEventListener("change",e=>{ const i=e.target, idA=i.dataset.mba
   if(idA){ const E=billCtx(idA); if(E) saveBill(E,{amount:+i.value||0}).then(ok=>ok&&toast("Đã lưu số tiền bill")); }
   if(idI&&i.files&&i.files[0]){ const E=billCtx(idI); if(!E) return; toast("Đang tải ảnh…"); shrinkImg(i.files[0]).then(d=>saveBill(E,{img:d})).then(ok=>{ if(ok){ toast("Đã lưu ảnh bill"); setTimeout(renderMyBills,600); } }).catch(()=>toast("Không đọc được ảnh")); } });
 $("#myBills").addEventListener("click",e=>{ const v=e.target.closest("[data-mbview]"); if(v){ const b=billOf(v.dataset.mbview); if(b&&b.img) showImg(b.img); } });
-function renderMyPay(){ subSlips(); renderMyBonus(); renderMyBills(); const L=S.slips||[];
+function renderMyRec(){ const box=$("#myRec"), sel=$("#rec-month"); if(!box||!sel) return; const m0=monthOf(today()), m1=monthOf(addDays(m0+"-01",-1));
+  const ms=[...new Set([m0,m1].concat((S.slips||[]).map(x=>x.month)))].sort().reverse(); const k=S.recMonth&&ms.includes(S.recMonth)?S.recMonth:m0;
+  sel.innerHTML=ms.map(m=>`<option value="${m}"${m===k?" selected":""}>${monthLabel(m)}${m===m0?" (tháng này)":""}</option>`).join("");
+  const slip=(S.slips||[]).find(x=>x.month===k), est=(S.ests||[]).find(x=>x.month===k)||{}, src=slip||est;
+  const B=(src.bonuses||[]), V=(src.vio||[]), U=slip?(slip.ungL||[]):(src.ung||[]), adj=+src.adj||0;
+  const rows=[...B.map(b=>({d:b.date||"",t:"Thưởng",c:"ok",label:b.label||"Thưởng",note:b.note||"",amt:+b.amount||0})),
+    ...V.map(v=>({d:v.d||"",t:"Chế tài",c:"a",label:`Lỗi ${v.k}: ${v.name||""}`,note:[v.note,v.txt].filter(Boolean).join(" · "),amt:-(+v.amount||0),warn:!(+v.amount)})),
+    ...U.map(u=>({d:u.d||"",t:"Ứng lương",c:"warn",label:"Ứng lương",note:u.note||"",amt:-(+u.amount||0)})),
+    ...(adj?[{d:"",t:"Điều chỉnh",c:"",label:"Điều chỉnh",note:src.adjNote||"",amt:adj}]:[])].sort((a,b)=>(a.d||"9").localeCompare(b.d||"9"));
+  const sum=f=>rows.filter(f).reduce((a,r)=>a+r.amt,0), plus=sum(r=>r.t==="Thưởng"), minus=-sum(r=>r.t==="Chế tài"), ung=-sum(r=>r.t==="Ứng lương");
+  box.innerHTML=`<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px"><div style="flex:1 1 140px;border:1px solid var(--line);border-radius:10px;padding:10px 12px"><div class="note" style="margin:0">Thưởng</div><div style="font-size:20px;font-weight:700;color:#15803d">+${fmt(plus)}đ</div></div><div style="flex:1 1 140px;border:1px solid var(--line);border-radius:10px;padding:10px 12px"><div class="note" style="margin:0">Chế tài</div><div style="font-size:20px;font-weight:700;color:var(--a)">−${fmt(minus)}đ</div></div><div style="flex:1 1 140px;border:1px solid var(--line);border-radius:10px;padding:10px 12px"><div class="note" style="margin:0">Đã ứng</div><div style="font-size:20px;font-weight:700;color:inherit">${fmt(ung)}đ</div></div></div>`+
+    (rows.length?`<div class="tablewrap"><table><thead><tr><th>Ngày</th><th>Loại</th><th>Nội dung</th><th class="n">Số tiền</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${r.d?dm(r.d):"—"}</td><td><span class="pill ${r.c}">${r.t}</span></td><td>${esc(r.label)}${r.note?`<div class="note" style="margin:2px 0 0">${esc(r.note)}</div>`:""}</td><td class="n"><b style="color:${r.amt>0?"#15803d":r.amt<0?"var(--a)":"inherit"}">${r.warn?'<span style="font-family:inherit;font-weight:600;color:#b45309">nhắc nhở</span>':(r.amt>0?"+":"−")+fmt(Math.abs(r.amt))+"đ"}</b></td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">Chưa có khoản thưởng / phạt nào trong ${monthLabel(k)}.</div>`)+
+    `<p class="note" style="margin:8px 0 0">${slip?"Theo phiếu lương chính thức.":"Số liệu tạm tính, cập nhật khi quản lý ghi thêm; chốt trong phiếu lương chính thức đầu tháng sau."}</p>`; }
+document.addEventListener("change",e=>{ if(e.target.id==="rec-month"){ S.recMonth=e.target.value; renderMyRec(); } });
+function renderMyPay(){ subSlips(); renderMyBonus(); renderMyRec(); renderMyBills(); const L=S.slips||[];
   const m0=monthOf(today()), m1=monthOf(addDays(m0+"-01",-1));
   const ms=[...new Set([m0,m1].concat(L.map(x=>x.month),(S.ests||[]).map(x=>x.month)))].filter(m=>m===m0||L.some(y=>y.month===m)||(estFor(m)||{}).lessons).sort().reverse();
   const sel=$("#mp-month"), k=S.mpMonth&&ms.includes(S.mpMonth)?S.mpMonth:ms[0];
