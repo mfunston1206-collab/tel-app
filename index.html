@@ -3337,10 +3337,10 @@ function nxHtml(c,e,k,r){ const ln=t=>`<div class="nxa">${t}</div>`, items=(a,b,
     <div style="margin-top:14px;font-size:13px;color:#1c3d8f">🏢 Số 173 Lê Hồng Phong, P. Tân Tiến, Nha Trang &nbsp;&nbsp; 📞 0935909774 &nbsp;&nbsp; 📧 theenglishlovers.edu@gmail.com</div></div></div>`; }
 let NXLIB=null; const nxLib=()=>NXLIB||(NXLIB=new Promise((ok,no)=>{ if(window.html2pdf) return ok(); const s=document.createElement("script"); s.src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"; s.onload=()=>ok(); s.onerror=()=>{ NXLIB=null; no(new Error("Không tải được thư viện PDF")); }; document.head.appendChild(s); }));
 async function nxPdf(cid,eid,k){ const c=cById(cid), e=(c&&c.students||[]).find(x=>x.id===eid), r=c&&nxGet(c,eid,k); if(!r) return toast("Chưa có nhận xét");
-  toast("Đang tạo PDF…"); await nxLib(); const box=document.createElement("div"); box.style.cssText="position:absolute;left:0;top:0;z-index:-1;opacity:1"; box.innerHTML=nxHtml(c,e,k,r); document.body.appendChild(box);
-  try{ const blob=await window.html2pdf().set({margin:[8,8,8,8],image:{type:"jpeg",quality:0.95},html2canvas:{scale:2,useCORS:true,backgroundColor:"#ffffff",scrollX:0,scrollY:0,windowWidth:800},jsPDF:{unit:"mm",format:"a4",orientation:"portrait"},pagebreak:{mode:["css"],avoid:[".nxa","tr.nxr"]}}).from(box.firstElementChild).outputPdf("blob");
+  toast("Đang tạo PDF…"); await nxLib();
+  try{ const blob=await window.html2pdf().set({margin:[8,8,8,8],image:{type:"jpeg",quality:0.95},html2canvas:{scale:2,useCORS:true,backgroundColor:"#ffffff",scrollX:0,scrollY:0},jsPDF:{unit:"mm",format:"a4",orientation:"portrait"},pagebreak:{mode:["css"],avoid:[".nxa"]}}).from(nxHtml(c,e,k,r),"string").outputPdf("blob");
     const fn=`${e.name}_${c.code||c.name}_NHẬN XÉT ${NXK[k].toUpperCase()}.pdf`.replace(/[\\/:*?"<>|]/g,"-");
-    await S.dl.save({filename:fn,data:blob}); }catch(err){ if(!err||err.code!=="declined") toast("Không tạo được PDF: "+(err&&err.message||"")); } finally{ box.remove(); } }
+    await S.dl.save({filename:fn,data:blob}); }catch(err){ if(!err||err.code!=="declined") toast("Không tạo được PDF: "+(err&&err.message||"")); } }
 document.addEventListener("change",e=>{ if(e.target.id==="nx-k"){ const t=$("#nx-test"); if(t) t.hidden=e.target.value==="mid"; } });
 document.addEventListener("click",async e=>{ const b=e.target.closest("[data-nx],[data-nxw],[data-nxback],[data-nxsave],[data-nxpdf],[data-nxsent]"); if(!b) return;
   if(b.dataset.nx) return openNxList(b.dataset.nx);
