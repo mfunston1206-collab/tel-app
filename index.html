@@ -3317,7 +3317,10 @@ function nxHtml(c,e,k,r){ const ln=t=>`<div class="nxa">${t}</div>`, items=(a,b,
   const pr=(r.pr||[]).map(i=>`<div class="nxa" style="margin-top:6px"><b>📌 Vấn đề: ${esc(NX.prob[i][0])}</b></div><div class="nxa">✅ Đề xuất</div>${NX.prob[i][1].split("\n").map(x=>ln(nxBr(x))).join("")}`).join("")+(r.n3?r.n3.split("\n").map(x=>ln(esc(x))).join(""):"");
   const sc=NX.sc.map(([id,l,m])=>ln(`+ ${l}: ${r.sc&&r.sc[id]!=null?String(r.sc[id]).replace(".",","):"..."}/${m}`)).join("");
   return `<div style="width:720px;padding:6px 18px 10px;font-family:'Times New Roman',Times,serif;font-size:15px;line-height:1.4;color:#000;background:#fff">
-  <div style="text-align:center;margin:0 0 10px"><img src="nx-logo.png" style="width:380px" alt="The English Lovers"></div>
+  <table style="width:100%;border-collapse:collapse;margin:0 0 14px"><tr>
+    <td style="width:25%;vertical-align:middle;padding:34px 0 0"><div style="height:34px;background:${BL}"></div><div style="height:6px;background:#b23a32;margin-top:3px"></div></td>
+    <td style="text-align:center;vertical-align:bottom;padding:0 10px"><img src="nx-heart.png" style="width:56px;display:block;margin:0 auto 4px" alt=""><img src="nx-logo.png" style="width:300px;display:block;margin:0 auto" alt="The English Lovers"></td>
+    <td style="width:25%;vertical-align:middle;padding:34px 0 0"><div style="height:34px;background:${BL}"></div><div style="height:6px;background:#b23a32;margin-top:3px"></div></td></tr></table>
   <div style="background:${BL};color:#fff;text-align:center;font-weight:700;font-size:21px;padding:30px 10px;margin:0 0 14px">NHẬN XÉT ${NXK[k].toUpperCase()} LỚP TA GIAO TIẾP</div>
   <table style="width:100%;border-collapse:collapse;background:${LB};margin-bottom:12px">
     <tr>${lab("Student’s full name",`color:${TX}`)}${cell(`<b>${esc(e.name)}</b>`,"text-align:center")}${lab("Testing Date",`color:${TX};width:24%`)}</tr>
@@ -3334,7 +3337,10 @@ function nxHtml(c,e,k,r){ const ln=t=>`<div class="nxa">${t}</div>`, items=(a,b,
     <tr>${lab("ĐIỂM/ LEVEL ĐẦU VÀO","color:#e00000")}${cell(ln(esc(r.lvIn||"—")),"text-align:center")}</tr>
     <tr>${lab("ĐIỂM/ LEVEL ĐẦU RA","color:#e00000")}${cell(ln(esc(r.lvOut||(k==="mid"?"(Giữa kì)":"—"))),"text-align:center")}</tr></table>
   <div class="nxa" style="background:${CB};margin-top:18px;padding:12px 12px 10px;text-align:center"><b>Trân trọng cảm ơn,</b><br><b style="color:#e00000">THE ENGLISH LOVERS</b>
-    <div style="margin-top:14px;font-size:13px;color:#1c3d8f">🏢 Số 173 Lê Hồng Phong, P. Tân Tiến, Nha Trang &nbsp;&nbsp; 📞 0935909774 &nbsp;&nbsp; 📧 theenglishlovers.edu@gmail.com</div></div></div>`; }
+    </div>
+  <div class="nxa" style="margin-top:14px;border-top:3px solid ${BL};padding-top:8px;text-align:center;font-size:13.5px;line-height:1.5">
+    <div style="font-weight:700;color:#b23a32">Chuyên đào tạo tiếng Anh 4 kĩ năng: Nghe - Nói - Đọc - Viết thực chiến</div>
+    <div style="color:#1c3d8f">🏢 Số 173 Lê Hồng Phong, P. Tân Tiến, Nha Trang &nbsp;·&nbsp; 📞 Hotline: 0935 909 774 &nbsp;·&nbsp; 📧 theenglishlovers.edu@gmail.com</div></div></div>`; }
 let NXLIB=null; const nxLib=()=>NXLIB||(NXLIB=new Promise((ok,no)=>{ if(window.html2pdf) return ok(); const s=document.createElement("script"); s.src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"; s.onload=()=>ok(); s.onerror=()=>{ NXLIB=null; no(new Error("Không tải được thư viện PDF")); }; document.head.appendChild(s); }));
 async function nxPdf(cid,eid,k){ const c=cById(cid), e=(c&&c.students||[]).find(x=>x.id===eid), r=c&&nxGet(c,eid,k); if(!r) return toast("Chưa có nhận xét");
   toast("Đang tạo PDF…"); await nxLib();
