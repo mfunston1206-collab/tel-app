@@ -2994,6 +2994,7 @@ function syncKeys(){ if(!S.db) return; let keys=[];
   flatten(); }
 function decideRole(){ const prev=S.role; if(S.owner) S.role="ceo"; else { const p=S.meDoc; S.role=p&&p.role||"pending"; }
   $("#whoName").textContent=(S.names[S.uid]||"")+(S.role&&S.role!=="pending"?` · ${ROLES[S.role]}`:"")+(myTeacher()?` (${myTeacher()})`:"");
+  { const w=$("#whoName"); if(w) w.title=window.TELemail||""; let em=$("#whoEmail"); if(!em&&w){ em=document.createElement("div"); em.id="whoEmail"; em.className="sub"; em.style.cssText="font-size:12px;opacity:.85"; w.after(em); } if(em) em.textContent=window.TELemail||""; }
   if(prev!==S.role) buildTabs(); syncKeys(); subStaff(); if(S.role==="manager") subPay(); if(S.role==="teacher") subPayMine(); }
 function videoBadge(){ const b=$("#tab-vid"); if(!b) return; let n=0;
   S.lessons.forEach(l=>{ if(l.kind!=="taught"||isTut(cById(l.classId))) return; Object.entries(l.att||{}).forEach(([sid,v])=>{ if((v==="P"||v==="A")&&!(l.video&&l.video[sid]&&l.video[sid].sent)) n++; }); });

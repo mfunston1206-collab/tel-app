@@ -116,6 +116,7 @@ async function start(){
   ME={id:u.id,name:(u.user_metadata&&u.user_metadata.name)||u.email,email:u.email,isOwner:owner,canEdit:true,avatarUrl:"",color:"#B0365A"};
   try{ const ex=await sb.from("docs").select("data").eq("col","names").eq("id",u.id).maybeSingle(); const old=(ex&&ex.data&&ex.data.data)||{};
     await sb.from("docs").upsert({col:"names",id:u.id,data:Object.assign({},old,{name:ME.name,email:u.email})}); if(old.alias) ME.name=old.alias; }catch(e){} // giữ tên hiển thị CEO đặt (alias)
+  window.TELemail=u.email||"";
   live(); readyVal=true; waiters.splice(0).forEach(r=>r());
   const so=document.getElementById("telSignOut"); if(so){ so.hidden=false; so.title=u.email; } const pw=document.getElementById("telPwd"); if(pw) pw.hidden=!owner; // chỉ CEO tự đổi mật khẩu; nhân viên do CEO đặt
 }
