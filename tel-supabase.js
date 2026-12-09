@@ -88,7 +88,7 @@ function live(){ sb.channel("tel-docs").on("postgres_changes",{event:"*",schema:
 
 /* ---------- who is signed in ---------- */
 const user={ me:async()=>ME, id:async()=>ME.id,
-  profiles:async ids=>{ await loadCol("names").catch(()=>{}); const o={}; ids.forEach(i=>{ const n=col("names").docs.get(i)||{}; o[i]={id:i,name:n.name||n.email||"",email:n.email||null,avatarUrl:"",color:"#888",isMe:i===ME.id,guest:false}; }); return o; },
+  profiles:async ids=>{ await loadCol("names").catch(()=>{}); const o={}; ids.forEach(i=>{ const n=col("names").docs.get(i)||{}; o[i]={id:i,name:n.alias||n.name||n.email||"",email:n.email||null,avatarUrl:"",color:"#888",isMe:i===ME.id,guest:false}; }); return o; },
   isOwner:()=>!!(ME&&ME.isOwner), canEdit:()=>true };
 const downloads={ save:async x=>{ const blob=x.data instanceof Blob?x.data:new Blob([x.data]); const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=x.filename; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },3000); return {status:"saved"}; } };
 window.claude={use:n=>n==="db"||n==="user"||n==="downloads"?whenReady().then(()=>({db,user,downloads})[n]):Promise.resolve(null)};
@@ -114,7 +114,8 @@ async function start(){
   if(!info||info.app!=="tel"){ authScreen("in","Không tìm thấy dữ liệu TEL ở máy chủ này (kiểm tra config.js và mục Exposed schemas). App dừng lại để không ghi nhầm chỗ."); const b=document.querySelector("#telAuthForm button[type=submit]"); if(b) b.disabled=true; return; }
   const owner=!!info.is_owner;
   ME={id:u.id,name:(u.user_metadata&&u.user_metadata.name)||u.email,email:u.email,isOwner:owner,canEdit:true,avatarUrl:"",color:"#B0365A"};
-  try{ await sb.from("docs").upsert({col:"names",id:u.id,data:{name:ME.name,email:u.email}}); }catch(e){}
+  try{ const ex=await sb.from("docs").select("data").eq("col","names").eq("id",u.id).maybeSingle(); const old=(ex&&ex.data&&ex.data.data)||{};
+    await sb.from("docs").upsert({col:"names",id:u.id,data:Object.assign({},old,{name:ME.name,email:u.email})}); if(old.alias) ME.name=old.alias; }catch(e){} // giữ tên hiển thị CEO đặt (alias)
   live(); readyVal=true; waiters.splice(0).forEach(r=>r());
   const so=document.getElementById("telSignOut"); if(so){ so.hidden=false; so.title=u.email; } const pw=document.getElementById("telPwd"); if(pw) pw.hidden=!owner; // chỉ CEO tự đổi mật khẩu; nhân viên do CEO đặt
 }

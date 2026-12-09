@@ -1995,10 +1995,15 @@ async function renderPpl(){ if(S.owner&&S.defPw===undefined){ S.defPw=null; awai
   if(S.user&&ids.length){ try{ const ps=await S.user.profiles(ids); ids.forEach(id=>{ const p=ps[id]||{}; S.names[id]=p.name||""; S.avatars[id]=p.avatarUrl||""; }); }catch(e){} }
   $("#pplTable").innerHTML=ids.length?`<table><thead><tr><th>Người dùng</th><th>Vai trò</th><th>Là giáo viên</th><th></th></tr></thead><tbody>`+ids.map(id=>{ const p=S.people.find(x=>x.id===id)||{};
     const em=S.owner?((S.nameDocs||{})[id]||{}).email||"":"";
-    return `<tr><td><div class="who">${S.avatars[id]?`<img src="${esc(S.avatars[id])}" alt="">`:""}<span>${esc(S.names[id]||"Người dùng")}</span></div>${em?`<div class="note" style="margin:2px 0 0">${esc(em)}</div>`:""}${S.owner?pwCell(id):""}</td>
+    return `<tr><td><div class="who">${S.avatars[id]?`<img src="${esc(S.avatars[id])}" alt="">`:""}<span>${esc(S.names[id]||"Người dùng")}</span></div>${em?`<div class="note" style="margin:2px 0 0">${esc(em)}</div>`:""}${S.owner?`<button class="linkbtn" type="button" data-alias="${id}" style="margin-top:2px">Đổi tên hiển thị</button><span id="al-${id}"></span>`:""}${S.owner?pwCell(id):""}</td>
       <td><select data-prole="${id}" aria-label="Vai trò"><option value="">— Chưa phân —</option>${["manager","teacher","reception"].map(r=>`<option value="${r}"${p.role===r?" selected":""}>${ROLES[r]}</option>`).join("")}</select></td>
       <td><select data-pteach="${id}" aria-label="Tên giáo viên">${tOpts(p.teacher||"","— Không —")}</select></td><td>${p.role?'<span class="pill ok">Đã phân</span>':'<span class="pill warn">Chờ</span>'}</td></tr>`; }).join("")+`</tbody></table>`
     :`<div class="empty">Chưa có ai tạo tài khoản. Gửi địa chỉ trang này cho giáo viên, lễ tân và quản lý; họ tạo tài khoản là sẽ hiện ở đây.</div>`; }
+// CEO: đổi tên hiển thị của tài khoản (VD: tài khoản quản lý dùng chung → "Quản lý TEL")
+document.addEventListener("click",async e=>{ if(!S.owner) return; let b=e.target.closest("[data-alias]");
+  if(b){ const id=b.dataset.alias, box=$("#al-"+id); if(!box) return; box.innerHTML=box.innerHTML?"":`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><input id="alv-${id}" type="text" value="${esc(S.names[id]||"")}" style="width:180px;padding:4px 8px;font-size:13px"><button class="btn small" type="button" id="alg-${id}">Lưu tên</button></div>`; return; }
+  b=e.target.closest("[id^=alg-]"); if(!b) return; const id=b.id.slice(4), v=(($("#alv-"+id)||{}).value||"").trim(); if(!v) return toast("Nhập tên"); b.disabled=true;
+  try{ const d=Object.assign({},(S.nameDocs||{})[id]||{}); delete d.id; d.alias=v; await S.db.doc("names/"+id).set(d); S.names[id]=v; if(S.nameDocs&&S.nameDocs[id]) S.nameDocs[id].alias=v; toast("Đã đổi tên hiển thị"); renderPpl(); }catch(err){ b.disabled=false; toast("Không lưu được: "+(err&&err.message||"")); } });
 // CEO: danh sách mật khẩu mặc định + đưa mật khẩu nhân viên về mặc định (cần chạy supabase/set-password.sql một lần)
 function pwCell(id){ const P=S.defPw, has=P&&P[id];
   if(P===false) return `<div class="note" style="margin:4px 0 0">Mật khẩu: chưa bật chức năng (chạy set-password.sql)</div>`;
