@@ -15,6 +15,11 @@
 <script src="tel-tour.js" defer></script>
 <style>body{margin:0}.tdtab tr.tdover td{color:var(--a)}
 .tdsort{all:unset;cursor:pointer;font:inherit;font-weight:700;color:inherit;white-space:nowrap}.tdsort:focus-visible{outline:2px solid var(--p);outline-offset:2px}
+.nxs{border:1px solid color-mix(in srgb,var(--nxc) 35%,transparent);border-left:5px solid var(--nxc);background:var(--nxb);border-radius:10px;padding:12px 14px;margin:14px 0}
+.nxs .nxh{margin:0 0 10px;color:var(--nxc);font-size:17px;letter-spacing:.01em}
+.nxt{margin:8px 0 4px;font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.04em}.nxt.ok{color:#15803d}.nxt.bad{color:#b91c1c}
+.nxguide{border:1px solid #f3b8b3;border-left:5px solid #dc2626;background:rgba(220,38,38,.06);border-radius:10px;padding:10px 14px;margin:6px 0 4px;color:inherit;font-size:14px}
+.nxguide b:first-child{color:#b91c1c}.nxguide ol{margin:6px 0 0;padding-left:20px;display:grid;gap:3px}
 </style>
 </head>
 <body>
@@ -3285,29 +3290,36 @@ function openNxList(cid){ const c=cById(cid); if(!c) return; const st=(c.student
     <div class="tablewrap"><table><thead><tr><th>Học viên</th><th>Giữa kì</th><th>Cuối kì</th></tr></thead><tbody>${st.map(e=>`<tr><td><b>${esc(e.name)}</b>${e.left?' <span class="note">(đã nghỉ)</span>':""}</td><td>${cell(e,"mid")}</td><td>${cell(e,"end")}</td></tr>`).join("")||`<tr><td colspan="3">Lớp chưa có học viên.</td></tr>`}</tbody></table></div>`;
   $("#modalBody").classList.add("wide"); $("#modal").hidden=false; }
 function openNxForm(cid,eid,k){ const c=cById(cid), e=(c&&c.students||[]).find(x=>x.id===eid); if(!c||!e) return; const r=nxGet(c,eid,k)||{}, a=nxAtt(c,e), sg=nxSuggest(c,e);
-  const ck=(grp,arr)=>arr.map((t,i)=>`<label class="chk" style="align-items:flex-start"><input type="checkbox" data-nxc="${grp}" value="${i}"${(r[grp]||[]).includes(i)?" checked":""} style="flex:none;margin-top:3px"> ${esc(t)}</label>`).join("");
+  const ck=(grp,arr)=>arr.map((t,i)=>`<label class="chk" style="display:flex;width:100%;align-items:flex-start;gap:6px;margin:3px 0"><input type="checkbox" data-nxc="${grp}" value="${i}"${(r[grp]||[]).includes(i)?" checked":""} style="flex:none;margin-top:3px"> ${esc(t)}</label>`).join("");
   $("#modalBody").innerHTML=`<div class="split"><h2 id="modalTitle" style="margin:0">Nhận xét ${NXK[k]} · ${esc(e.name)}</h2><button class="btn ghost small" type="button" data-nxback="${c.id}">← Danh sách</button></div>
   <p class="note" style="margin:4px 0 10px">${esc(c.code||c.name)} · GV ${esc(c.teacher||"")} · Chuyên cần trong app: có mặt ${a.x}/${a.n} buổi đã điểm danh, làm BT ${a.hw}/${a.n}</p>
+  <div class="nxguide"><b>Hướng dẫn nhận xét</b>
+    <ol><li>Chọn <b>Kỳ nhận xét</b> (Giữa kì / Cuối kì) và <b>ngày test</b>. Giữa kì không có phần điểm bài test và level.</li>
+    <li>Chọn <b>Xếp loại</b>: app gợi ý sẵn theo chuyên cần đã điểm danh, Thầy/Cô đổi lại nếu cần.</li>
+    <li>Ở mục <b>1, 2</b>: tick các nhận xét đúng với học viên (cả phần <b>Tốt</b> và <b>Chưa tốt</b>). Ô <b>Ghi thêm</b> dùng để ghi lỗi cụ thể.</li>
+    <li>Ở mục <b>3</b>: tick vấn đề của học viên; phần <b>✅ Đề xuất</b> bên dưới sẽ tự đưa vào phiếu. Nếu HV không yếu kĩ năng nào, tick ô “đề xuất thêm”.</li>
+    <li>Bấm <b>Lưu nhận xét</b>. Nếu còn mục chưa chọn, app báo đỏ; chọn tiếp hoặc bấm Lưu lần nữa để vẫn lưu. Sau khi lưu, <b>lễ tân</b> nhận việc gửi phiếu PDF cho học viên.</li>
+    <li>Có thể mở lại bấm <b>Sửa</b> bất cứ lúc nào trước khi lễ tân gửi.</li></ol></div>
   <div class="row"><div class="field sm"><label>Kỳ nhận xét</label><select id="nx-k"><option value="mid"${k==="mid"?" selected":""}>Giữa kì</option><option value="end"${k==="end"?" selected":""}>Cuối kì</option></select></div>
     <div class="field sm"><label>Ngày test / báo cáo</label><input type="date" id="nx-d" value="${esc(r.date||today())}"></div></div>
-  <h3 style="margin:14px 0 6px">Xếp loại performance trong khoá học</h3>
-  <div style="display:grid;gap:4px">${NX.grades.map(([g,d])=>`<label class="chk" style="align-items:flex-start"><input type="radio" name="nx-g" value="${g}"${(r.grade||sg)===g?" checked":""}> <b>${g}</b>&nbsp;(${esc(d)})${g===sg?' <span class="pill ok">gợi ý theo điểm danh</span>':""}</label>`).join("")}</div>
-  <div id="nx-test"${k==="mid"?" hidden":""}><h3 style="margin:14px 0 6px">A. Kết quả bài test <span class="note" style="font-weight:400">(chỉ cuối kì)</span></h3>
+  <div class="nxs" style="--nxc:#7c3aed;--nxb:rgba(124,58,237,.07)"><h3 class="nxh">🏅 Xếp loại performance trong khoá học</h3>
+  <div style="display:grid;gap:4px">${NX.grades.map(([g,d])=>`<label class="chk" style="align-items:flex-start"><input type="radio" name="nx-g" value="${g}"${(r.grade||sg)===g?" checked":""}> <b>${g}</b>&nbsp;(${esc(d)})${g===sg?' <span class="pill ok">gợi ý theo điểm danh</span>':""}</label>`).join("")}</div></div>
+  <div id="nx-test"${k==="mid"?" hidden":""}><div class="nxs" style="--nxc:#2563eb;--nxb:rgba(37,99,235,.07)"><h3 class="nxh">📝 Kết quả bài test cuối kì</h3>
   <div class="row">${NX.sc.map(([id,l,m])=>`<div class="field sm" style="flex-basis:120px"><label>${l} /${m}</label><input type="number" min="0" max="${m}" step="0.5" id="nx-s-${id}" value="${esc((r.sc||{})[id]??"")}"></div>`).join("")}</div>
-  <div class="field"><label>Target phù hợp</label><input id="nx-tg" value="${esc(r.target||"")}" placeholder="VD: lên Level 2 – Giao tiếp nâng cao"></div></div>
-  <h3 style="margin:14px 0 6px">1. Khả năng Speaking / tiếp thu bài trên lớp</h3>
-  <p class="note" style="margin:0 0 4px"><b>Tốt</b></p>${ck("s1ok",NX.s1ok)}<p class="note" style="margin:6px 0 4px"><b>Chưa tốt</b></p>${ck("s1bad",NX.s1bad)}
-  <div class="field"><label>Ghi thêm (lỗi cụ thể về từ vựng / ngữ pháp / phát âm)</label><textarea id="nx-n1" rows="2">${esc(r.n1||"")}</textarea></div>
-  <h3 style="margin:14px 0 6px">2. Thái độ học tập & Chuyên cần</h3>
-  <p class="note" style="margin:0 0 4px"><b>Tốt</b></p>${ck("s2ok",NX.s2ok)}<p class="note" style="margin:6px 0 4px"><b>Chưa tốt</b></p>${ck("s2bad",NX.s2bad)}
-  <div class="field"><label>Ghi thêm</label><textarea id="nx-n2" rows="2">${esc(r.n2||"")}</textarea></div>
-  <h3 style="margin:14px 0 6px">3. Vấn đề của HV và đề xuất của GV</h3>
+  <div class="field"><label>Target phù hợp</label><input id="nx-tg" value="${esc(r.target||"")}" placeholder="VD: lên Level 2 – Giao tiếp nâng cao"></div></div></div>
+  <div class="nxs" style="--nxc:#0e7490;--nxb:rgba(14,116,144,.07)"><h3 class="nxh">🗣️ 1. Khả năng Speaking / tiếp thu bài trên lớp</h3>
+  <p class="nxt ok">Tốt</p>${ck("s1ok",NX.s1ok)}<p class="nxt bad">Chưa tốt</p>${ck("s1bad",NX.s1bad)}
+  <div class="field"><label>Ghi thêm (lỗi cụ thể về từ vựng / ngữ pháp / phát âm)</label><textarea id="nx-n1" rows="2">${esc(r.n1||"")}</textarea></div></div>
+  <div class="nxs" style="--nxc:#15803d;--nxb:rgba(21,128,61,.07)"><h3 class="nxh">🙋 2. Thái độ học tập &amp; Chuyên cần</h3>
+  <p class="nxt ok">Tốt</p>${ck("s2ok",NX.s2ok)}<p class="nxt bad">Chưa tốt</p>${ck("s2bad",NX.s2bad)}
+  <div class="field"><label>Ghi thêm</label><textarea id="nx-n2" rows="2">${esc(r.n2||"")}</textarea></div></div>
+  <div class="nxs" style="--nxc:#c2410c;--nxb:rgba(194,65,12,.07)"><h3 class="nxh">💡 3. Vấn đề của HV và đề xuất của GV</h3>
   <p class="note" style="margin:0 0 4px">Tick vấn đề của HV: phần ✅ Đề xuất bên dưới mỗi vấn đề sẽ được đưa vào phiếu. Nếu HV không yếu kĩ năng nào mà GV vẫn tick đề xuất, tiêu đề tự đổi thành “Đề xuất thêm từ GV để HV có thể tự cải thiện thêm” khi tick ô bên dưới.</p>
   <div style="display:grid;gap:6px">${NX.prob.map(([t,d],i)=>`<label class="chk" style="align-items:flex-start;border:1px solid var(--line);border-radius:8px;padding:8px 10px"><input type="checkbox" data-nxc="pr" value="${i}"${(r.pr||[]).includes(i)?" checked":""} style="flex:none;margin-top:3px"> <span><b>📌 Vấn đề: ${esc(t)}</b><span class="note" style="display:block;margin:3px 0 0;white-space:pre-line">✅ Đề xuất
 ${esc(d)}</span></span></label>`).join("")}</div>
   <label class="chk" style="margin-top:6px"><input type="checkbox" id="nx-extra"${r.extra?" checked":""}> HV không yếu kĩ năng nào – đây là đề xuất thêm</label>
-  <div class="field"><label>Ghi thêm</label><textarea id="nx-n3" rows="2">${esc(r.n3||"")}</textarea></div>
-  <div class="row" id="nx-lv"${k==="mid"?" hidden":""}><div class="field"><label>Điểm / Level đầu vào</label><input id="nx-in" value="${esc(r.lvIn||"")}"></div><div class="field"><label>Điểm / Level đầu ra (để trống nếu giữa kì)</label><input id="nx-out" value="${esc(r.lvOut||"")}" placeholder="VD: Level 1 – có tiến bộ, học tiếp Level 2"></div></div>
+  <div class="field"><label>Ghi thêm</label><textarea id="nx-n3" rows="2">${esc(r.n3||"")}</textarea></div></div>
+  <div id="nx-lv"${k==="mid"?" hidden":""}><div class="nxs" style="--nxc:#be123c;--nxb:rgba(190,18,60,.07)"><h3 class="nxh">🎯 Điểm / Level đầu vào – đầu ra</h3><div class="row"><div class="field"><label>Điểm / Level đầu vào</label><input id="nx-in" value="${esc(r.lvIn||"")}"></div><div class="field"><label>Điểm / Level đầu ra (để trống nếu giữa kì)</label><input id="nx-out" value="${esc(r.lvOut||"")}" placeholder="VD: Level 1 – có tiến bộ, học tiếp Level 2"></div></div></div></div>
   <div id="nx-warn" hidden style="margin-top:10px;padding:10px 12px;border-radius:8px;background:#fdecea;color:#a12020;border:1px solid #f3b8b3"></div>
   <div class="actions" style="justify-content:flex-end;margin-top:10px"><button class="btn ghost" type="button" data-nxback="${c.id}">Huỷ</button><button class="btn ghost" type="button" data-nxsave="${c.id}|${e.id}|${k}|pdf">Lưu & tải PDF</button><button class="btn" type="button" data-nxsave="${c.id}|${e.id}|${k}">Lưu nhận xét</button></div>`;
   $("#modalBody").classList.add("wide"); $("#modal").hidden=false; $("#modalBody").scrollTop=0; }
