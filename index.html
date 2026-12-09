@@ -3309,33 +3309,36 @@ function nxRead(){ const g=n=>[...document.querySelectorAll(`#modalBody [data-nx
   return {date:$("#nx-d").value||today(),grade:(document.querySelector('#modalBody [name="nx-g"]:checked')||{}).value||"",sc,target:$("#nx-tg").value.trim(),s1ok:g("s1ok"),s1bad:g("s1bad"),s2ok:g("s2ok"),s2bad:g("s2bad"),pr:g("pr"),extra:$("#nx-extra").checked,
     n1:$("#nx-n1").value.trim(),n2:$("#nx-n2").value.trim(),n3:$("#nx-n3").value.trim(),lvIn:$("#nx-in").value.trim(),lvOut:$("#nx-out").value.trim(),teacher:myTeacher()||S.names[S.uid]||"",by:S.uid||"",at:Date.now()}; }
 const nxBr=t=>esc(t).replace(/\n/g,"<br>").replace(/(https?:\/\/[^\s<]+)/g,'<span style="color:#1a56b8">$1</span>');
-function nxHtml(c,e,k,r){ const sec=(a,b,n)=>[...(r[a]||[]).map(i=>"- "+esc(NX[a][i])),...(r[b]||[]).map(i=>"- "+esc(NX[b][i])),...(n?[nxBr(n)]:[])].join("<br>")||"—";
-  const sc=NX.sc.map(([id,l,m])=>`+ ${l}: ${r.sc&&r.sc[id]!=null?String(r.sc[id]).replace(".",","):"..."}/${m}`).join("<br>"), G=NX.grades.find(x=>x[0]===r.grade);
-  const pr=(r.pr||[]).map(i=>`📌 <b>Vấn đề: ${esc(NX.prob[i][0])}</b><br>✅ Đề xuất<br>${nxBr(NX.prob[i][1])}`).join("<br><br>")+(r.n3?`${(r.pr||[]).length?"<br><br>":""}${nxBr(r.n3)}`:"");
-  const td='style="border:1px solid #9db3e0;padding:9px 12px;vertical-align:top"', th='style="border:1px solid #9db3e0;padding:9px 12px;vertical-align:middle;text-align:center;font-weight:700;color:#1f3d99;width:30%;background:#dce6f8"';
-  return `<div style="width:740px;padding:24px 26px;font-family:'Times New Roman',Times,serif;font-size:15px;line-height:1.45;color:#111;background:#fff">
-    <div style="text-align:center;margin-bottom:14px"><img src="wordmark.png" style="height:46px" alt="The English Lovers"></div>
-    <div style="background:#4472c4;color:#fff;text-align:center;font-weight:700;font-size:21px;padding:18px 10px;margin-bottom:12px">NHẬN XÉT ${NXK[k].toUpperCase()} LỚP TA GIAO TIẾP</div>
-    <table style="width:100%;border-collapse:collapse;margin-bottom:12px">
-      <tr><td ${th}>Student’s full name</td><td ${td}><b>${esc(e.name)}</b></td></tr>
-      <tr><td ${th}>Testing Date</td><td ${td}>${dmy(r.date)}</td></tr>
-      <tr><td ${th}>Class’s name</td><td ${td}><b>${esc(c.code||c.name)}</b></td></tr>
-      <tr><td ${th}>Giáo viên<br>Teacher’s Name</td><td ${td}><b>${esc(c.teacher||r.teacher||"")}</b></td></tr>
-      <tr><td ${th}>Xếp loại performance trong khóa học</td><td ${td}>${G?`<b>${G[0]}</b> (${esc(G[1])})`:"—"}</td></tr></table>
-    <table style="width:100%;border-collapse:collapse">
-      <tr><td ${th}>NỘI DUNG</td><td ${th.replace("width:30%;","")}>ĐÁNH GIÁ CHI TIẾT</td></tr>
-      ${k==="mid"?"":`<tr><td ${th}>Kết quả bài test</td><td ${td}>${sc}${r.target?`<br>- Target phù hợp: ${esc(r.target)}`:""}</td></tr>`}
-      <tr><td ${th}>Khả năng Speaking<br><span style="font-weight:400">(Từ vựng/ Ngữ pháp/ Phát âm)</span></td><td ${td}><b>Khả năng tiếp thu bài trên lớp</b><br>${sec("s1ok","s1bad",r.n1)}</td></tr>
-      <tr><td ${th}>Thái độ học tập</td><td ${td}><b>Thái độ học tập & Chuyên cần</b><br>${sec("s2ok","s2bad",r.n2)}</td></tr>
-      <tr><td ${th}>Đề xuất từ giáo viên</td><td ${td}><b>${r.extra?"Đề xuất thêm từ GV để HV có thể tự cải thiện thêm":"Vấn đề của HV và đề xuất của GV"}</b><br>${pr||"—"}</td></tr>
-      <tr><td ${th}>ĐIỂM/ LEVEL ĐẦU VÀO</td><td ${td}>${esc(r.lvIn||"—")}</td></tr>
-      <tr><td ${th}>ĐIỂM/ LEVEL ĐẦU RA</td><td ${td}>${esc(r.lvOut||(k==="mid"?"(Giữa kì)":"—"))}</td></tr></table>
-    <p style="margin:16px 0 2px">Trân trọng cảm ơn,</p><p style="margin:0;font-weight:700">THE ENGLISH LOVERS</p>
-    <p style="margin:6px 0 0;font-size:13px">🏢 Số 173 Lê Hồng Phong, P. Tân Tiến, Nha Trang · 📞 0935909774 · 📧 theenglishlovers.edu@gmail.com</p></div>`; }
+function nxHtml(c,e,k,r){ const ln=t=>`<div class="nxa">${t}</div>`, items=(a,b,n)=>[...(r[a]||[]).map(i=>ln("- "+esc(NX[a][i]))),...(r[b]||[]).map(i=>ln("- "+esc(NX[b][i]))),...(n?n.split("\n").map(x=>ln(esc(x))):[])].join("")||ln("—");
+  const G=NX.grades.find(x=>x[0]===r.grade), GC={"A++":"#e00000","A":"#e00000","B":"#d4b000","C":"#00b5d8","D":"#1b2fe0"};
+  const BL="#4472c4", LB="#a4c2f4", CB="#cfe2f3", BD="1px solid #6d9eeb", TX="#1a2fd6";
+  const cell=(x,st="")=>`<td style="border:${BD};padding:8px 10px;vertical-align:middle;${st}">${x}</td>`;
+  const lab=(x,st="")=>cell(x,`text-align:center;font-weight:700;width:27%;${st}`);
+  const pr=(r.pr||[]).map(i=>`<div class="nxa" style="margin-top:6px"><b>📌 Vấn đề: ${esc(NX.prob[i][0])}</b></div><div class="nxa">✅ Đề xuất</div>${NX.prob[i][1].split("\n").map(x=>ln(nxBr(x))).join("")}`).join("")+(r.n3?r.n3.split("\n").map(x=>ln(esc(x))).join(""):"");
+  const sc=NX.sc.map(([id,l,m])=>ln(`+ ${l}: ${r.sc&&r.sc[id]!=null?String(r.sc[id]).replace(".",","):"..."}/${m}`)).join("");
+  return `<div style="width:720px;padding:6px 18px 10px;font-family:'Times New Roman',Times,serif;font-size:15px;line-height:1.4;color:#000;background:#fff">
+  <div style="text-align:center;margin:0 0 10px"><img src="nx-logo.png" style="width:380px" alt="The English Lovers"></div>
+  <div style="background:${BL};color:#fff;text-align:center;font-weight:700;font-size:21px;padding:30px 10px;margin:0 0 14px">NHẬN XÉT ${NXK[k].toUpperCase()} LỚP TA GIAO TIẾP</div>
+  <table style="width:100%;border-collapse:collapse;background:${LB};margin-bottom:12px">
+    <tr>${lab("Student’s full name",`color:${TX}`)}${cell(`<b>${esc(e.name)}</b>`,"text-align:center")}${lab("Testing Date",`color:${TX};width:24%`)}</tr>
+    <tr>${lab("Class’s name",`color:${TX}`)}${cell(`<b>${esc(c.code||c.name)}</b>`,"text-align:center")}${cell(dmy(r.date),"text-align:center")}</tr></table>
+  <table style="width:100%;border-collapse:collapse;background:${LB};margin-bottom:16px">
+    <tr>${lab(`Giáo viên<br><span style="color:${TX}">Teacher’s Name</span>`)}${cell(`<b>${esc(c.teacher||r.teacher||"")}</b>`,"text-align:center")}</tr>
+    <tr>${lab("Xếp loại performance trong khóa học",`color:${TX}`)}${cell(G?`<div style="font-size:22px;font-weight:700;color:${GC[G[0]]}">${G[0]}</div><div>(${esc(G[1])})</div>`:"—","text-align:center;padding:14px 12px")}</tr></table>
+  <table style="width:100%;border-collapse:collapse;background:${CB}">
+    <tr>${lab("NỘI DUNG",`background:${BL};color:#fff;padding:14px 10px`)}${cell("ĐÁNH GIÁ CHI TIẾT",`background:${BL};color:#fff;font-weight:700;text-align:center`)}</tr>
+    ${k==="mid"?"":`<tr>${lab("Kết quả bài test")}${cell(sc+(r.target?ln(`- Target phù hợp: ${esc(r.target)}`):""))}</tr>`}
+    <tr>${lab(`Khả năng Speaking<br><span style="font-weight:400">(Từ vựng/ Ngữ pháp/ Phát âm)</span>`)}${cell(ln("<b>Khả năng tiếp thu bài trên lớp</b>")+items("s1ok","s1bad",r.n1))}</tr>
+    <tr>${lab("Thái độ học tập")}${cell(ln("<b>Thái độ học tập & Chuyên cần</b>")+items("s2ok","s2bad",r.n2))}</tr>
+    <tr>${lab("Đề xuất từ giáo viên")}${cell(ln(`<b>${r.extra?"Đề xuất thêm từ GV để HV có thể tự cải thiện thêm":"Vấn đề của HV và đề xuất của GV"}</b>`)+(pr||ln("—")))}</tr>
+    <tr>${lab("ĐIỂM/ LEVEL ĐẦU VÀO","color:#e00000")}${cell(ln(esc(r.lvIn||"—")),"text-align:center")}</tr>
+    <tr>${lab("ĐIỂM/ LEVEL ĐẦU RA","color:#e00000")}${cell(ln(esc(r.lvOut||(k==="mid"?"(Giữa kì)":"—"))),"text-align:center")}</tr></table>
+  <div class="nxa" style="background:${CB};margin-top:18px;padding:12px 12px 10px;text-align:center"><b>Trân trọng cảm ơn,</b><br><b style="color:#e00000">THE ENGLISH LOVERS</b>
+    <div style="margin-top:14px;font-size:13px;color:#1c3d8f">🏢 Số 173 Lê Hồng Phong, P. Tân Tiến, Nha Trang &nbsp;&nbsp; 📞 0935909774 &nbsp;&nbsp; 📧 theenglishlovers.edu@gmail.com</div></div></div>`; }
 let NXLIB=null; const nxLib=()=>NXLIB||(NXLIB=new Promise((ok,no)=>{ if(window.html2pdf) return ok(); const s=document.createElement("script"); s.src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"; s.onload=()=>ok(); s.onerror=()=>{ NXLIB=null; no(new Error("Không tải được thư viện PDF")); }; document.head.appendChild(s); }));
 async function nxPdf(cid,eid,k){ const c=cById(cid), e=(c&&c.students||[]).find(x=>x.id===eid), r=c&&nxGet(c,eid,k); if(!r) return toast("Chưa có nhận xét");
-  toast("Đang tạo PDF…"); await nxLib(); const box=document.createElement("div"); box.style.cssText="position:fixed;left:-10000px;top:0"; box.innerHTML=nxHtml(c,e,k,r); document.body.appendChild(box);
-  try{ const blob=await window.html2pdf().set({margin:[8,8,8,8],image:{type:"jpeg",quality:0.95},html2canvas:{scale:2,useCORS:true,backgroundColor:"#ffffff"},jsPDF:{unit:"mm",format:"a4",orientation:"portrait"},pagebreak:{mode:["css","legacy"],avoid:"tr"}}).from(box.firstElementChild).outputPdf("blob");
+  toast("Đang tạo PDF…"); await nxLib(); const box=document.createElement("div"); box.style.cssText="position:absolute;left:0;top:0;z-index:-1;opacity:1"; box.innerHTML=nxHtml(c,e,k,r); document.body.appendChild(box);
+  try{ const blob=await window.html2pdf().set({margin:[8,8,8,8],image:{type:"jpeg",quality:0.95},html2canvas:{scale:2,useCORS:true,backgroundColor:"#ffffff",scrollX:0,scrollY:0,windowWidth:800},jsPDF:{unit:"mm",format:"a4",orientation:"portrait"},pagebreak:{mode:["css"],avoid:[".nxa","tr.nxr"]}}).from(box.firstElementChild).outputPdf("blob");
     const fn=`${e.name}_${c.code||c.name}_NHẬN XÉT ${NXK[k].toUpperCase()}.pdf`.replace(/[\\/:*?"<>|]/g,"-");
     await S.dl.save({filename:fn,data:blob}); }catch(err){ if(!err||err.code!=="declined") toast("Không tạo được PDF: "+(err&&err.message||"")); } finally{ box.remove(); } }
 document.addEventListener("change",e=>{ if(e.target.id==="nx-k"){ const t=$("#nx-test"); if(t) t.hidden=e.target.value==="mid"; } });
