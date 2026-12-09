@@ -2985,7 +2985,7 @@ async function fixKeys(){ if(S.fixing||S.moving||!S.db||!staff()) return; const 
     for(const l of S.lessons.filter(l=>l.classId===c.id&&l._k===c._k)){ await S.db.doc(`t/${to}/lessons/${l.id}`).set(strip(l)); await S.db.doc(`t/${l._k}/lessons/${l.id}`).delete(); }
     await S.db.doc(cPath(c)).delete(); n++; } }catch(err){ console.warn("fixKeys",err); } S.fixing=false; if(n) toast(`Đã chuyển ${n} lớp vào tài khoản giáo viên`); }
 function syncKeys(){ if(!S.db) return; let keys=[];
-  if(staff()) keys=S.teachers.map(t=>keyOf(t.name)).concat(S.teachers.map(t=>"x"+t.id)).concat(S.people.filter(p=>p.role&&p.teacher).map(p=>p.id)); // old "x…" keys too, so classes left there get moved
+  if(staff()) keys=S.teachers.map(t=>keyOf(t.name)).concat(S.teachers.map(t=>"x"+t.id)).concat(S.people.map(p=>p.id)); // old "x…" keys + every account (lớp còn nằm ở tài khoản vừa bỏ nối GV vẫn được tải và chuyển đi), so classes left there get moved
   else if(S.role==="teacher"&&S.uid) keys=[S.uid];
   keys=[...new Set(keys)];
   Object.keys(SUBS).forEach(k=>{ if(!keys.includes(k)){ SUBS[k].forEach(u=>u&&u()); delete SUBS[k]; delete S.byKey[k]; } });
