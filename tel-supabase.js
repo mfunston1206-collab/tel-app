@@ -32,7 +32,7 @@ function authScreen(mode,note){ let el=document.getElementById("telAuth");
     ${mode==="newpass"?"":`<div class="tabsA">${tab("in","Đăng nhập")}${tab("up","Tạo tài khoản")}</div><p style="margin:6px 0 0;font-size:13px;opacity:.8">Quên mật khẩu? Liên hệ CEO để được đặt lại.</p>`}
     ${mode==="up"?`<div class="field"><label for="au-name">Họ tên</label><input id="au-name" autocomplete="name" required></div>`:""}
     ${mode==="newpass"?"":`<div class="field"><label for="au-email">Email</label><input id="au-email" type="email" autocomplete="email" required></div>`}
-    ${mode==="reset"?"":`<div class="field"><label for="au-pass">${mode==="newpass"?"Mật khẩu mới":"Mật khẩu"}</label><input id="au-pass" type="password" minlength="6" autocomplete="${mode==="in"?"current-password":"new-password"}" required></div>`}
+    ${mode==="reset"?"":`<div class="field"><label for="au-pass">${mode==="newpass"?"Mật khẩu mới":"Mật khẩu"}</label><div style="position:relative"><input id="au-pass" type="password" minlength="6" autocomplete="${mode==="in"?"current-password":"new-password"}" required style="padding-right:84px"><button type="button" id="au-peek" aria-pressed="false" aria-controls="au-pass" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:transparent;color:#1f3d99;font:inherit;font-size:13px;font-weight:600;cursor:pointer;padding:6px 8px">👁 Hiện</button></div></div>`}
     <button class="btn" type="submit">${{in:"Đăng nhập",up:"Tạo tài khoản",reset:"Gửi link đặt lại mật khẩu",newpass:"Lưu mật khẩu mới"}[mode]}</button>
     ${mode==="newpass"&&session&&!window.__telRec?`<button class="btn ghost" type="button" data-amclose>Huỷ</button>`:""}
     <div id="au-msg" class="msg"${note?"":" hidden"}>${note||""}</div>
@@ -41,6 +41,7 @@ function authScreen(mode,note){ let el=document.getElementById("telAuth");
 function say(t,ok){ const m=document.getElementById("au-msg"); if(!m) return; m.hidden=false; m.className="msg"+(ok?" ok":""); m.textContent=t; }
 const ERR={"Invalid login credentials":"Sai email hoặc mật khẩu.","Email not confirmed":"Email chưa được xác nhận. Mở email xác nhận rồi đăng nhập lại.","User already registered":"Email này đã có tài khoản. Hãy đăng nhập."};
 document.addEventListener("click",e=>{ const b=e.target.closest("[data-am]"); if(b) authScreen(b.dataset.am); if(e.target.closest("[data-amclose]")){ const el=document.getElementById("telAuth"); if(el) el.hidden=true; } });
+document.addEventListener("click",e=>{ const b=e.target.closest("#au-peek"); if(!b) return; const i=document.getElementById("au-pass"); if(!i) return; const show=i.type==="password"; i.type=show?"text":"password"; b.textContent=show?"🙈 Ẩn":"👁 Hiện"; b.setAttribute("aria-pressed",show?"true":"false"); i.focus(); });
 window.TELchangePassword=()=>authScreen("newpass","Nhập mật khẩu mới cho tài khoản của bạn (ít nhất 6 ký tự).");
 document.addEventListener("submit",async e=>{ if(e.target.id!=="telAuthForm") return; e.preventDefault(); const mode=document.getElementById("telAuth").dataset.mode, v=id=>(document.getElementById(id)||{}).value||"";
   const btn=e.target.querySelector("button[type=submit]"); btn.disabled=true;
