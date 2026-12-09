@@ -3279,16 +3279,16 @@ function openNxList(cid){ const c=cById(cid); if(!c) return; const st=(c.student
     <div class="tablewrap"><table><thead><tr><th>Học viên</th><th>Giữa kì</th><th>Cuối kì</th></tr></thead><tbody>${st.map(e=>`<tr><td><b>${esc(e.name)}</b>${e.left?' <span class="note">(đã nghỉ)</span>':""}</td><td>${cell(e,"mid")}</td><td>${cell(e,"end")}</td></tr>`).join("")||`<tr><td colspan="3">Lớp chưa có học viên.</td></tr>`}</tbody></table></div>`;
   $("#modalBody").classList.add("wide"); $("#modal").hidden=false; }
 function openNxForm(cid,eid,k){ const c=cById(cid), e=(c&&c.students||[]).find(x=>x.id===eid); if(!c||!e) return; const r=nxGet(c,eid,k)||{}, a=nxAtt(c,e), sg=nxSuggest(c,e);
-  const ck=(grp,arr)=>arr.map((t,i)=>`<label class="chk" style="align-items:flex-start"><input type="checkbox" data-nxc="${grp}" value="${i}"${(r[grp]||[]).includes(i)?" checked":""}> ${esc(t)}</label>`).join("");
+  const ck=(grp,arr)=>arr.map((t,i)=>`<label class="chk" style="align-items:flex-start"><input type="checkbox" data-nxc="${grp}" value="${i}"${(r[grp]||[]).includes(i)?" checked":""} style="flex:none;margin-top:3px"> ${esc(t)}</label>`).join("");
   $("#modalBody").innerHTML=`<div class="split"><h2 id="modalTitle" style="margin:0">Nhận xét ${NXK[k]} · ${esc(e.name)}</h2><button class="btn ghost small" type="button" data-nxback="${c.id}">← Danh sách</button></div>
   <p class="note" style="margin:4px 0 10px">${esc(c.code||c.name)} · GV ${esc(c.teacher||"")} · Chuyên cần trong app: có mặt ${a.x}/${a.n} buổi đã điểm danh, làm BT ${a.hw}/${a.n}</p>
   <div class="row"><div class="field sm"><label>Kỳ nhận xét</label><select id="nx-k"><option value="mid"${k==="mid"?" selected":""}>Giữa kì</option><option value="end"${k==="end"?" selected":""}>Cuối kì</option></select></div>
     <div class="field sm"><label>Ngày test / báo cáo</label><input type="date" id="nx-d" value="${esc(r.date||today())}"></div></div>
   <h3 style="margin:14px 0 6px">Xếp loại performance trong khoá học</h3>
   <div style="display:grid;gap:4px">${NX.grades.map(([g,d])=>`<label class="chk" style="align-items:flex-start"><input type="radio" name="nx-g" value="${g}"${(r.grade||sg)===g?" checked":""}> <b>${g}</b>&nbsp;(${esc(d)})${g===sg?' <span class="pill ok">gợi ý theo điểm danh</span>':""}</label>`).join("")}</div>
-  <h3 style="margin:14px 0 6px">A. Kết quả bài test</h3>
+  <div id="nx-test"${k==="mid"?" hidden":""}><h3 style="margin:14px 0 6px">A. Kết quả bài test <span class="note" style="font-weight:400">(chỉ cuối kì)</span></h3>
   <div class="row">${NX.sc.map(([id,l,m])=>`<div class="field sm" style="flex-basis:120px"><label>${l} /${m}</label><input type="number" min="0" max="${m}" step="0.5" id="nx-s-${id}" value="${esc((r.sc||{})[id]??"")}"></div>`).join("")}</div>
-  <div class="field"><label>Target phù hợp</label><input id="nx-tg" value="${esc(r.target||"")}" placeholder="VD: lên Level 2 – Giao tiếp nâng cao"></div>
+  <div class="field"><label>Target phù hợp</label><input id="nx-tg" value="${esc(r.target||"")}" placeholder="VD: lên Level 2 – Giao tiếp nâng cao"></div></div>
   <h3 style="margin:14px 0 6px">1. Khả năng Speaking / tiếp thu bài trên lớp</h3>
   <p class="note" style="margin:0 0 4px"><b>Tốt</b></p>${ck("s1ok",NX.s1ok)}<p class="note" style="margin:6px 0 4px"><b>Chưa tốt</b></p>${ck("s1bad",NX.s1bad)}
   <div class="field"><label>Ghi thêm (lỗi cụ thể về từ vựng / ngữ pháp / phát âm)</label><textarea id="nx-n1" rows="2">${esc(r.n1||"")}</textarea></div>
@@ -3297,7 +3297,7 @@ function openNxForm(cid,eid,k){ const c=cById(cid), e=(c&&c.students||[]).find(x
   <div class="field"><label>Ghi thêm</label><textarea id="nx-n2" rows="2">${esc(r.n2||"")}</textarea></div>
   <h3 style="margin:14px 0 6px">3. Vấn đề của HV và đề xuất của GV</h3>
   <p class="note" style="margin:0 0 4px">Tick vấn đề của HV: phần ✅ Đề xuất bên dưới mỗi vấn đề sẽ được đưa vào phiếu. Nếu HV không yếu kĩ năng nào mà GV vẫn tick đề xuất, tiêu đề tự đổi thành “Đề xuất thêm từ GV để HV có thể tự cải thiện thêm” khi tick ô bên dưới.</p>
-  <div style="display:grid;gap:6px">${NX.prob.map(([t,d],i)=>`<label class="chk" style="align-items:flex-start;border:1px solid var(--line);border-radius:8px;padding:8px 10px"><input type="checkbox" data-nxc="pr" value="${i}"${(r.pr||[]).includes(i)?" checked":""}> <span><b>📌 Vấn đề: ${esc(t)}</b><span class="note" style="display:block;margin:3px 0 0;white-space:pre-line">✅ Đề xuất
+  <div style="display:grid;gap:6px">${NX.prob.map(([t,d],i)=>`<label class="chk" style="align-items:flex-start;border:1px solid var(--line);border-radius:8px;padding:8px 10px"><input type="checkbox" data-nxc="pr" value="${i}"${(r.pr||[]).includes(i)?" checked":""} style="flex:none;margin-top:3px"> <span><b>📌 Vấn đề: ${esc(t)}</b><span class="note" style="display:block;margin:3px 0 0;white-space:pre-line">✅ Đề xuất
 ${esc(d)}</span></span></label>`).join("")}</div>
   <label class="chk" style="margin-top:6px"><input type="checkbox" id="nx-extra"${r.extra?" checked":""}> HV không yếu kĩ năng nào – đây là đề xuất thêm</label>
   <div class="field"><label>Ghi thêm</label><textarea id="nx-n3" rows="2">${esc(r.n3||"")}</textarea></div>
@@ -3324,7 +3324,7 @@ function nxHtml(c,e,k,r){ const sec=(a,b,n)=>[...(r[a]||[]).map(i=>"- "+esc(NX[a
       <tr><td ${th}>Xếp loại performance trong khóa học</td><td ${td}>${G?`<b>${G[0]}</b> (${esc(G[1])})`:"—"}</td></tr></table>
     <table style="width:100%;border-collapse:collapse">
       <tr><td ${th}>NỘI DUNG</td><td ${th.replace("width:30%;","")}>ĐÁNH GIÁ CHI TIẾT</td></tr>
-      <tr><td ${th}>Kết quả bài test</td><td ${td}>${sc}${r.target?`<br>- Target phù hợp: ${esc(r.target)}`:""}</td></tr>
+      ${k==="mid"?"":`<tr><td ${th}>Kết quả bài test</td><td ${td}>${sc}${r.target?`<br>- Target phù hợp: ${esc(r.target)}`:""}</td></tr>`}
       <tr><td ${th}>Khả năng Speaking<br><span style="font-weight:400">(Từ vựng/ Ngữ pháp/ Phát âm)</span></td><td ${td}><b>Khả năng tiếp thu bài trên lớp</b><br>${sec("s1ok","s1bad",r.n1)}</td></tr>
       <tr><td ${th}>Thái độ học tập</td><td ${td}><b>Thái độ học tập & Chuyên cần</b><br>${sec("s2ok","s2bad",r.n2)}</td></tr>
       <tr><td ${th}>Đề xuất từ giáo viên</td><td ${td}><b>${r.extra?"Đề xuất thêm từ GV để HV có thể tự cải thiện thêm":"Vấn đề của HV và đề xuất của GV"}</b><br>${pr||"—"}</td></tr>
@@ -3338,6 +3338,7 @@ async function nxPdf(cid,eid,k){ const c=cById(cid), e=(c&&c.students||[]).find(
   try{ const blob=await window.html2pdf().set({margin:[8,8,8,8],image:{type:"jpeg",quality:0.95},html2canvas:{scale:2,useCORS:true,backgroundColor:"#ffffff"},jsPDF:{unit:"mm",format:"a4",orientation:"portrait"},pagebreak:{mode:["css","legacy"],avoid:"tr"}}).from(box.firstElementChild).outputPdf("blob");
     const fn=`${e.name}_${c.code||c.name}_NHẬN XÉT ${NXK[k].toUpperCase()}.pdf`.replace(/[\\/:*?"<>|]/g,"-");
     await S.dl.save({filename:fn,data:blob}); }catch(err){ if(!err||err.code!=="declined") toast("Không tạo được PDF: "+(err&&err.message||"")); } finally{ box.remove(); } }
+document.addEventListener("change",e=>{ if(e.target.id==="nx-k"){ const t=$("#nx-test"); if(t) t.hidden=e.target.value==="mid"; } });
 document.addEventListener("click",async e=>{ const b=e.target.closest("[data-nx],[data-nxw],[data-nxback],[data-nxsave],[data-nxpdf],[data-nxsent]"); if(!b) return;
   if(b.dataset.nx) return openNxList(b.dataset.nx);
   if(b.dataset.nxback) return openNxList(b.dataset.nxback);
@@ -3345,7 +3346,7 @@ document.addEventListener("click",async e=>{ const b=e.target.closest("[data-nx]
   if(b.dataset.nxpdf){ const [c,s,k]=b.dataset.nxpdf.split("|"); return nxPdf(c,s,k); }
   if(b.dataset.nxsent){ const [cid,s,k]=b.dataset.nxsent.split("|"), c=cById(cid), r=nxGet(c,s,k); if(!r) return; b.disabled=true;
     try{ await nxSave(c,s,k,Object.assign({},r,{sentAt:r.sentAt?"":today(),sentBy:r.sentAt?"":S.uid})); toast(r.sentAt?"Đã bỏ đánh dấu":"Đã đánh dấu đã gửi"); setTimeout(()=>openNxList(cid),500); }catch(err){ b.disabled=false; toast("Không lưu được"); } return; }
-  if(b.dataset.nxsave){ const [cid,s,k0,pdf]=b.dataset.nxsave.split("|"), c=cById(cid); if(!c) return; const r=nxRead(), k=$("#nx-k").value||k0;
+  if(b.dataset.nxsave){ const [cid,s,k0,pdf]=b.dataset.nxsave.split("|"), c=cById(cid); if(!c) return; const r=nxRead(), k=$("#nx-k").value||k0; if(k==="mid"){ r.sc={}; r.target=""; }
     if(!r.grade) return toast("Chọn xếp loại performance"); if(!r.s1ok.length&&!r.s1bad.length&&!r.n1) return toast("Tick ít nhất 1 nhận xét ở mục 1");
     const old=nxGet(c,s,k); if(old&&old.sentAt){ r.sentAt=old.sentAt; r.sentBy=old.sentBy; }
     b.disabled=true; try{ const d=strip(c); d.reviews=Object.assign({},c.reviews||{}); if(k!==k0) delete d.reviews[s+"|"+k0]; d.reviews[s+"|"+k]=r; d.at=Date.now(); await S.db.doc(cPath(c)).set(d); toast("Đã lưu nhận xét");
