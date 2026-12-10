@@ -104,6 +104,8 @@ window.TELsignOut=async()=>{ try{ await sb.auth.signOut(); }catch(e){} location.
 /* ---------- start ---------- */
 async function start(){
   if(!window.supabase||!C.url||!C.anonKey||/YOUR_/.test(C.url+C.anonKey)){ authScreen("in","Chưa cấu hình máy chủ. Mở file config.js và điền địa chỉ + khoá Supabase."); return; }
+  // Link cũ trong mail hết hạn để lại "#error=...otp_expired" trên địa chỉ: Supabase thấy lỗi này sẽ xoá phiên đăng nhập mỗi lần tải lại → bị đá ra. Xoá phần đó trước khi khởi động.
+  if(/(^|[#&])error(_code|_description)?=/.test(location.hash)){ try{ history.replaceState(null,"",location.pathname+location.search); }catch(e){ location.hash=""; } }
   sb=window.supabase.createClient(C.url,C.anonKey,{db:{schema:"tel"},auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
   let recovery=window.__telRec=/type=recovery/.test(location.hash);
   sb.auth.onAuthStateChange(ev=>{ if(ev==="PASSWORD_RECOVERY"){ recovery=window.__telRec=true; authScreen("newpass","Nhập mật khẩu mới cho tài khoản của bạn."); } if(ev==="SIGNED_OUT"&&readyVal) location.reload(); });
