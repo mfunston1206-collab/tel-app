@@ -797,6 +797,7 @@ const REASONS=["Ốm","Việc riêng","Việc gia đình gấp","Nghỉ phép","
 const NOTICE=["Báo trước 24h+","Báo gấp (dưới 24h)","Không báo"];
 const ROLES={ceo:"CEO",manager:"Quản lý",teacher:"Giáo viên",reception:"Lễ tân"};
 const WD=["CN","T2","T3","T4","T5","T6","T7"];
+const FMIN=45; // GV nước ngoài dạy cố định 45 phút/buổi
 const TABS={info:"Khoá học & học phí",home:"Trang chủ",att:"Điểm danh",lop:"Danh sách lớp",todo:"Việc cần làm",vid:"Video bù",cls:"Lớp học",stu:"Học viên",fee:"Học phí",reg:"Hồ sơ đăng ký",sum:"Tổng kết tháng",tch:"Giáo viên",pay:"Lương",rcpay:"Lương lễ tân",rcme:"Ca làm & lương",mypay:"Lương của tôi",ppl:"Phân quyền",set:"Cài đặt",crm:"Tư vấn",tkb:"Thời khoá biểu"};
 const ROLE_TABS={ceo:["home","todo","crm","att","lop","tkb","vid","cls","stu","fee","reg","info","sum","tch","pay","rcpay","ppl","set"],manager:["home","todo","crm","att","lop","tkb","cls","sum","tch","pay","rcpay","ppl"],reception:["home","todo","crm","rcme","att","lop","tkb","vid","cls","stu","fee","reg","info","sum"],teacher:["home","att","lop","todo","mypay","sum"]};
 /* ---------- helpers ---------- */
@@ -1557,7 +1558,7 @@ function renderEditor(){ const E=S.edit, c=E&&cById(E.classId), ed=$("#editor");
        <div class="field sm"><label for="e-billamt">Số tiền trên bill</label><input type="number" id="e-billamt" min="0" step="1000" value="${b.amount||""}" placeholder="VD 150000"></div>
        ${b.img?`<button type="button" class="btn ghost small" data-billdel>Xoá ảnh</button>`:""}</div></div>`; })():""}
      <div class="field"><label for="e-foreign">GV nước ngoài dạy cùng</label><select id="e-foreign">${tOpts(E.foreign,"— Không có —",t=>t.name!==E.teacher)}</select></div>
-     <div class="field sm"><label for="e-fmin">Số phút GVNN</label><input type="number" id="e-fmin" min="0" step="5" value="${esc(E.foreignMin)}" placeholder="60"></div></div>
+     <div class="field sm"><label for="e-fmin">Số phút GVNN</label><input type="number" id="e-fmin" value="${E.foreign?FMIN:""}" placeholder="${FMIN}" readonly title="Cố định ${FMIN} phút"></div></div>
    ${cover?`<p class="note" style="margin:0">Quy định GV xin nghỉ / đổi lịch: báo QL tối thiểu 6 tiếng trước buổi học, trong khung 7:00–22:00 (đột xuất: gọi QL trước 4 tiếng). Off 1 ngày báo trước 2 tuần, nhiều ngày báo trước 1 tháng. GV chính tự tìm GV cover, không được thì báo QL.</p><div class="row"><div class="field"><label for="e-reason">Lý do ${esc(owner)} nghỉ</label><select id="e-reason">${REASONS.map(r=>`<option${E.reason===r?" selected":""}>${r}</option>`).join("")}</select></div>
      <div class="field"><label for="e-notice">Báo trước</label><select id="e-notice">${NOTICE.map(r=>`<option${E.notice===r?" selected":""}>${r}</option>`).join("")}</select></div></div>`:""}
    <div class="row">
@@ -1598,7 +1599,7 @@ $("#editor").addEventListener("click",async e=>{ const E=S.edit; if(!E) return; 
   if(q("data-delyes")){ if(!S.db) return toast("Chưa kết nối"); if(dayLocked(E.date)) return toast("Chỉ sửa được trong ngày học"); try{ await S.db.doc(lPath(cById(E.classId),lid(E.classId,E.date))).delete(); toast("Đã xoá"); S.edit=null; }catch(err){ toast("Không xoá được"); } } });
 $("#editor").addEventListener("change",e=>{ const E=S.edit; if(!E) return; const id=e.target.id, v=e.target.value;
   if(id==="e-teacher"){ E.teacher=v; if(E.foreign===v) E.foreign=""; renderEditor(); } if(id==="e-appr"){ E.approved=e.target.checked; updDur(); }
-  if(id==="e-tstart"){ E.tstart=v; if(v&&!E.tend) { E.tend=addMin(v,+(cById(E.classId)||{}).minutes||90); $("#e-tend").value=E.tend; } updDur(); } if(id==="e-foreign") E.foreign=v; if(id==="e-reason") E.reason=v; if(id==="e-notice") E.notice=v;
+  if(id==="e-tstart"){ E.tstart=v; if(v&&!E.tend) { E.tend=addMin(v,+(cById(E.classId)||{}).minutes||90); $("#e-tend").value=E.tend; } updDur(); } if(id==="e-foreign"){ E.foreign=v; E.foreignMin=v?FMIN:""; const fi=$("#e-fmin"); if(fi) fi.value=v?FMIN:""; } if(id==="e-reason") E.reason=v; if(id==="e-notice") E.notice=v;
   if(id==="e-outdoor"){ E.outdoor=e.target.checked; renderEditor(); updDur(); }
   if(id==="e-billamt") saveBill(E,{amount:+v||0}).then(ok=>ok&&toast("Đã lưu số tiền bill"));
   if(id==="e-billimg"&&e.target.files&&e.target.files[0]){ toast("Đang tải ảnh…"); shrinkImg(e.target.files[0]).then(d=>saveBill(E,{img:d})).then(ok=>{ if(ok){ toast("Đã lưu ảnh bill"); setTimeout(()=>{ renderEditor(); updDur(); },600); } }).catch(()=>toast("Không đọc được ảnh")); }
@@ -1628,7 +1629,7 @@ async function saveLesson(){ const E=S.edit, c=cById(E.classId); if(!S.db) retur
   else if(E.kind==="stuabs"){ const m0=monthOf(E.date), p0=S.lessons.filter(l=>l.classId===c.id&&l.kind==="stuabs"&&monthOf(l.date)===m0&&l.absKind===E.absKind&&l.date<E.date&&l.id!==(ex&&ex.id)).length, over=E.absKind==="urgent"?p0>=1:p0>=2, wv=over&&E.waive&&(staff()||!!(ex&&ex.waive));
     if(wv&&!String(E.note||"").trim()) return toast("Ghi lý do hỗ trợ không trừ buổi vào ô Ghi chú"); doc=Object.assign(base,{teacher:c.teacher||"",absKind:E.absKind,waive:wv}); if(wv) doc.waiveBy=S.uid||""; }
   else { const sc=schedule(c); if(!E.exists&&sc.done>=sc.total) return toast(`Lớp đã đủ ${sc.total} buổi`); if(!E.teacher) return toast("Chọn người dạy");
-    if(E.foreign&&!(+E.foreignMin>0)) return toast("Nhập số phút GV nước ngoài dạy");
+    if(E.foreign) E.foreignMin=FMIN;
     { const L=edStu(c,E.date); if(!L.length) return toast("Buổi này chưa có học viên nào. Kiểm tra danh sách HV và ngày bắt đầu học của HV (tab Lớp học → Sửa)."); const noA=L.filter(s=>!E.att[s.id]), noH=L.filter(s=>E.hw[s.id]!==true&&E.hw[s.id]!==false);
       document.querySelectorAll("#editor .stu.need").forEach(x=>x.classList.remove("need"));
       if(noA.length||noH.length){ [...noA,...noH].forEach(s=>{ const r=document.querySelector(`#editor [data-att^="${s.id}|"]`); if(r) r.closest(".stu").classList.add("need"); });
@@ -3834,7 +3835,7 @@ const EN={
 "Mở điểm danh":"Open attendance",
 "Nhập số tiền":"Enter the amount",
 "Số buổi khoá":"Lessons per course",
-"Số phút GVNN":"Foreign teacher minutes",
+"Số phút GVNN":"Foreign teacher minutes","Cố định":"Fixed",
 "Tiêu chuẩn C":"Standard C","Tiêu chuẩn D":"Standard D","Tiêu chuẩn S":"Standard S",
 "dưới 3 tiếng":"under 3 hours",
 "phụ trách từ":"in charge from",
