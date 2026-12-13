@@ -77,7 +77,13 @@ const CH=[
  {vi:r=>["Sau khi lưu","Buổi đã lưu được tính vào giờ dạy và lương của người dạy. Nếu có học viên vắng, app nhắc gửi video bài học, và tên học viên hiện ở mục <b>Video bù</b> cho lễ tân."+(r==="teacher"?"<br><br><b>Lưu ý:</b> giáo viên chỉ điểm danh được <b>trong ngày học</b>. Quên điểm danh hoặc cần sửa buổi cũ thì báo lễ tân hoặc quản lý.":"<br><br>Giáo viên chỉ điểm danh được trong ngày học; buổi cũ cần sửa thì lễ tân, quản lý hoặc CEO sửa giúp.")],
   en:r=>["After saving","A saved lesson counts toward the teacher's hours and pay. If students were absent, the app reminds you to send the lesson video, and their names appear under <b>Make-up videos</b> for reception."+(r==="teacher"?"<br><br><b>Note:</b> teachers can only mark attendance <b>on the lesson day</b>. If you forgot, or an old lesson needs fixing, tell reception or the manager.":"<br><br>Teachers can only mark on the lesson day; reception, the manager or the CEO fix older lessons for them.")]},
  {tab:"att", el:"#a-head .actions", opt:1, vi:r=>["Khi lịch thay đổi (lớp kèm)","<b>Hôm nay có dạy</b>: hôm nay có buổi nhưng không nằm trong lịch.<br><b>+ Buổi ngoài lịch</b>: thêm buổi dạy bù vào một ngày khác.<br><b>Đổi lịch cố định</b>: lịch tuần đổi từ một ngày trở đi.<br>Trong danh sách buổi, nút <b>Dời</b> chuyển một buổi sang ngày khác."+(r==="teacher"?"":"<br><b>Đổi GV phụ trách</b>: lớp chuyển cho giáo viên khác từ một ngày trở đi.")],
-  en:r=>["When the schedule changes (tutoring)","<b>Taught today</b>: there was a lesson today that isn't on the schedule.<br><b>+ Off-schedule lesson</b>: add a make-up lesson on another day.<br><b>Change fixed schedule</b>: the weekly schedule changes from a given date.<br>In the lesson list, <b>Move</b> shifts one lesson to another day."+(r==="teacher"?"":"<br><b>Change teacher in charge</b>: the class passes to another teacher from a given date.")]}
+  en:r=>["When the schedule changes (tutoring)","<b>Taught today</b>: there was a lesson today that isn't on the schedule.<br><b>+ Off-schedule lesson</b>: add a make-up lesson on another day.<br><b>Change fixed schedule</b>: the weekly schedule changes from a given date.<br>In the lesson list, <b>Move</b> shifts one lesson to another day."+(r==="teacher"?"":"<br><b>Change teacher in charge</b>: the class passes to another teacher from a given date.")]},
+ {tab:"att", el:"#a-head .actions", opt:1, vi:["GV nghỉ – chuyển GV cover","Chọn buổi GV nghỉ, bấm <b>Chuyển GV cover</b>, chọn giáo viên cover, lý do và thời gian báo trước. Buổi đó hiện trong tài khoản GV cover và <b>GV cover tự điểm danh</b>, lương tính là dạy thay.<br><br>Cả lớp nghỉ (không có cover): <b>Đổi lịch ▾ → Nghỉ nhiều buổi → Lớp tạm nghỉ</b>, không trừ buổi, không tính lương."],
+  en:["Teacher off – assign a cover","Choose the lesson, press <b>Assign cover teacher</b>, pick the cover teacher, the reason and the notice. The lesson appears in the cover teacher's account and <b>the cover teacher marks it</b>; it's paid as a cover.<br><br>Whole class off (no cover): <b>Change schedule ▾ → Several days off → Class paused</b> – no lesson deducted, no pay."]},
+ {tab:"att", el:"#a-sched", vi:["Học viên vắng","<b>Lớp đông:</b> chọn <b>P</b> (có phép) hoặc <b>A</b> (không phép) và ghi lý do ở ô dưới tên.<br><b>Lớp kèm:</b> bấm <b>Học viên nghỉ</b>, chọn <b>Báo trước</b> hoặc <b>Đột xuất</b>. Mỗi tháng được nghỉ 2 buổi báo trước và 1 buổi đột xuất không trừ buổi; vượt mức thì trừ 1 buổi, GV vẫn có lương. Lễ tân tự nhận việc xếp buổi bù."],
+  en:["Absent students","<b>Group class:</b> choose <b>P</b> (excused) or <b>A</b> (unexcused) and note the reason under the name.<br><b>Tutoring:</b> press <b>Student absent</b>, choose <b>With notice</b> or <b>Urgent</b>. Each month 2 with-notice and 1 urgent absence are free; beyond that 1 lesson is deducted and the teacher is still paid. Reception gets a task to arrange the make-up."]},
+ {tab:"att", el:"#a-sched", vi:["Buổi có GV nước ngoài","Chọn tên ở ô <b>GV nước ngoài dạy cùng</b>. Số phút GVNN cố định <b>45 phút</b>, app tự điền. GV Việt nhận đủ lương phần dạy một mình; phần dạy cùng tính theo % trong Cài đặt."],
+  en:["Lessons with a foreign teacher","Pick a name under <b>Foreign teacher co-teaching</b>. Foreign-teacher time is fixed at <b>45 minutes</b> and filled in automatically. The Vietnamese teacher gets full pay for the minutes taught alone; co-taught minutes are paid at the % in Settings."]}
 ]},
 
 {id:"todo", need:"todo", vi:"Việc cần làm", en:"To do", steps:[
@@ -113,7 +119,11 @@ const CH=[
  {tab:"stu", el:"#stuTable", vi:["Bảo lưu, nghỉ, chuyển lớp","Dùng các nút <b>Bảo lưu</b>, <b>Nghỉ học</b>, <b>Chuyển lớp</b> và <b>Học lại</b> trong hồ sơ. Khi chuyển lớp, số buổi đã đóng được chuyển theo sang lớp mới."],
   en:["Pause, leave, change class","Use <b>Paused</b>, <b>Leave class</b>, <b>Change class</b> and <b>Return</b> in the profile. When a student changes class, their paid lessons move with them."]},
  {tab:"stu", el:"#stuAddBtn", vi:["Thêm học viên mới","Bấm đây để thêm một học viên mới, rồi thêm vào lớp và ghi học phí."],
-  en:["Add a new student","Press here to add a new student, then put them in a class and record their tuition."]}
+  en:["Add a new student","Press here to add a new student, then put them in a class and record their tuition."]},
+ {tab:"stu", el:"#stuTable", vi:["HV nghỉ hẳn","Mở hồ sơ → bảng <b>Lớp học</b> → bấm <b>Nghỉ học</b> ở dòng lớp đó → chọn <b>Nghỉ từ ngày</b> → Lưu. HV không còn trong điểm danh từ ngày đó; lịch sử và học phí vẫn giữ. Nghỉ tạm thì dùng <b>Bảo lưu</b> (nhập phí bảo lưu, ngày và hình thức đóng)."],
+  en:["Student quits","Open the profile → <b>Classes</b> table → press <b>Leave class</b> on that class → choose <b>Leaving from</b> → Save. The student drops off attendance from that date; history and tuition are kept. For a temporary break use <b>Pause</b> (enter the reserve fee, date and payment method)."]},
+ {tab:"stu", el:"#stuTable", vi:["Tên trùng / gộp hồ sơ","App báo khi có hồ sơ trùng tên. Tick <b>Gộp</b> các hồ sơ là cùng một người, bấm <b>Người khác</b> nếu không phải. Cùng người mà khác tên (VD Đạt và Thành Đạt): trong hồ sơ đúng, dùng <b>Gộp hồ sơ khác tên vào hồ sơ này</b> và nhập mã HV. Gộp nhầm thì bấm <b>Tách</b>."],
+  en:["Duplicate names / merging","The app flags records with the same name. Tick <b>Merge</b> for records that are the same person, or press <b>Different person</b>. Same person under different names (e.g. Đạt and Thành Đạt): in the correct record use <b>Merge a differently named record into this one</b> with the student code. Merged by mistake? Press <b>Split</b>."]}
 ]},
 
 {id:"sum", need:"sum", vi:"Tổng kết tháng", en:"Monthly summary", steps:[
@@ -148,14 +158,49 @@ const CH=[
 
 {id:"mypay", need:"mypay", vi:"Lương của tôi", en:"My pay", steps:[
  {tab:"mypay", el:"#panel-mypay .card", vi:["Phiếu lương của bạn","Phiếu lương hiện ở đây sau khi CEO hoặc quản lý kiểm tra và gửi: từng buổi đã dạy, mức lương, thưởng và số thực nhận. Chỉ bạn thấy phiếu này.<br><br>Thấy chỗ nào chưa đúng thì báo quản lý."],
-  en:["Your payslip","Your payslip appears here once the CEO or manager has checked and sent it: every lesson you taught, your rate, bonuses and take-home pay. Only you can see it.<br><br>If something looks wrong, tell the manager."]}
+  en:["Your payslip","Your payslip appears here once the CEO or manager has checked and sent it: every lesson you taught, your rate, bonuses and take-home pay. Only you can see it.<br><br>If something looks wrong, tell the manager."]},
+ {tab:"mypay", el:"#myRecCard", opt:1, vi:["Thưởng / phạt trong tháng","Các khoản thưởng, chế tài, ứng lương quản lý đã ghi cho bạn. Đổi tháng ở ô bên phải. Có thắc mắc về chế tài: giải trình với quản lý trong 3 ngày làm việc, kèm bằng chứng."],
+  en:["Bonuses & penalties this month","Bonuses, penalties and advances the manager recorded for you. Change the month on the right. To dispute a penalty, explain to the manager within 3 working days with evidence."]}
 ]},
 
 {id:"ppl", need:"ppl", vi:"Phân quyền nhân viên", en:"Staff roles", steps:[
  {tab:"ppl", el:"#pplTable", vi:["Phân quyền","Người mới tạo tài khoản hiện ở đây. Chọn vai trò <b>Quản lý</b>, <b>Lễ tân</b> hoặc <b>Giáo viên</b>. Giáo viên phải được nối với đúng tên giáo viên thì mới thấy lớp của mình. Người chưa được phân quyền chỉ thấy màn hình chờ.<br><br>Chọn xong, bấm <b>Lưu thay đổi</b> ở cuối màn hình. Ô nào đổi mà chưa lưu sẽ có viền cam."],
   en:["Assigning roles","New accounts appear here. Choose <b>Manager</b>, <b>Reception</b> or <b>Teacher</b>. Teachers must be linked to the right teacher name before they can see their classes. Anyone without a role only sees a waiting screen.<br><br>When you're done, press <b>Save changes</b> at the bottom of the screen. Boxes changed but not yet saved have an orange outline."]},
  {tab:"ppl", el:"#pplTable", vi:["Khi nhân viên nghỉ việc","Đặt vai trò về <b>— Chưa phân —</b>. Người đó vẫn đăng nhập được nhưng không còn thấy dữ liệu nào. Dữ liệu cũ (buổi dạy, lương) vẫn được giữ."],
-  en:["When someone leaves","Set their role back to <b>— Unassigned —</b>. They can still sign in but see no data at all. Their past lessons and pay are kept."]}
+  en:["When someone leaves","Set their role back to <b>— Unassigned —</b>. They can still sign in but see no data at all. Their past lessons and pay are kept."]},
+ {tab:"ppl", el:"#pwBar", opt:1, only:["ceo"], vi:["Mật khẩu nhân viên","Nhân viên không tự đổi mật khẩu được. <b>Tạo mật khẩu mặc định cho người chưa có</b>, tải danh sách bằng Excel và cất kỹ. Ai quên mật khẩu: bấm <b>Đưa về mặc định</b> ở dòng của họ (bấm 2 lần) rồi báo họ."],
+  en:["Staff passwords","Staff can't change their own passwords. Use <b>Create default passwords for those without one</b>, download the list in Excel and keep it safe. If someone forgets: press <b>Reset to default</b> on their row (twice) and tell them."]},
+ {tab:"ppl", el:"#pplTable", vi:["Lưu thay đổi","Đổi vai trò hoặc nối giáo viên xong phải bấm <b>Lưu thay đổi</b> ở thanh dưới màn hình. <b>Đổi tên hiển thị</b> để đặt tên dễ nhận ra (VD Quản lý TEL)."],
+  en:["Save changes","After changing a role or linking a teacher, press <b>Save changes</b> in the bar at the bottom. Use <b>Change display name</b> to give an account a clear name (e.g. TEL Manager)."]}
+]},
+
+{id:"nx", need:"att", vi:"Nhận xét giữa / cuối kì", en:"Mid / end-term reviews", steps:[
+ {tab:"att", el:"#a-head .actions", opt:1, vi:["Viết nhận xét","Chọn lớp, bấm <b>Nhận xét giữa/cuối kì</b>, rồi <b>Viết nhận xét</b> cạnh tên học viên. Chọn kì và ngày; xếp loại được gợi ý theo chuyên cần. Tick nhận xét ở mục 1, 2 và vấn đề ở mục 3 – phần đề xuất tự vào phiếu. Giữa kì không có điểm test và level."],
+  en:["Writing a review","Choose the class, press <b>Mid/end-term review</b>, then <b>Write review</b> next to a student. Pick the period and date; the grade is suggested from attendance. Tick comments in sections 1–2 and issues in section 3 – the suggestions go into the form automatically. Mid-term has no test scores or level."]},
+ {tab:"att", el:"#a-head .actions", opt:1, vi:r=>["Sau khi lưu",r==="reception"||r==="ceo"||r==="manager"?"Lễ tân nhận việc trong <b>Việc cần làm</b>: mở danh sách nhận xét, bấm <b>Tải PDF</b>, gửi phụ huynh/học viên qua Zalo, rồi bấm <b>Đã gửi</b>.":"Lễ tân nhận việc xuất PDF và gửi cho học viên. Bạn vẫn sửa được cho đến khi lễ tân bấm Đã gửi. Khi lớp còn 2 buổi, app nhắc viết nhận xét cuối kì."],
+  en:r=>["After saving",r==="reception"||r==="ceo"||r==="manager"?"Reception gets a task in <b>To do</b>: open the review list, press <b>Download PDF</b>, send it to the parent/student on Zalo, then press <b>Sent</b>.":"Reception exports the PDF and sends it to the student. You can still edit until reception marks it Sent. When 2 lessons are left, the app reminds you to write the end-term review."]}
+]},
+
+{id:"crm", need:"crm", vi:"Sổ tư vấn (khách mới)", en:"Consultation log (leads)", steps:[
+ {tab:"crm", el:"#crm-add", vi:["Thêm khách tư vấn","Mỗi khách hỏi là 1 dòng. Bấm <b>+ Thêm khách</b>, điền ngày, tên, SĐT, nhu cầu, nguồn, người tư vấn (các ô có * bắt buộc)."],
+  en:["Add a lead","One row per enquiry. Press <b>+ Add lead</b> and fill in date, name, phone, need, source and consultant (fields with * are required)."]},
+ {tab:"crm", el:"#crmBody", vi:["Theo dõi & chốt","Nhập <b>Ngày hẹn gọi lại</b> và <b>Ngày học thử</b>: đến ngày, app tự đưa vào Việc cần làm. Khách đăng ký: chọn kết quả <b>Đã chốt</b>, bấm <b>Tạo hồ sơ HV</b> rồi thêm vào lớp và thu học phí."],
+  en:["Follow up & sign up","Enter a <b>Callback date</b> and <b>Trial dates</b>: on the day the app adds a task to To do. When a lead enrols: set the result to <b>Signed up</b>, press <b>Create student</b>, then add them to a class and collect tuition."]}
+]},
+
+{id:"tkb", need:"tkb", vi:"Thời khoá biểu", en:"Timetable", steps:[
+ {tab:"tkb", el:"#tkbBody", vi:["Thời khoá biểu trung tâm","Bảng tự cập nhật theo lịch lớp: buổi sáng/chiều/tối × phòng × thứ. Lớp trùng phòng tô đỏ. Chọn phòng cho từng lớp ở bảng <b>Xếp phòng</b> bên dưới."],
+  en:["Centre timetable","Updates automatically from class schedules: session × room × weekday. Room clashes are red. Assign each class a room in the <b>Assign rooms</b> table below."]}
+]},
+
+{id:"rcme", need:"rcme", vi:"Ca làm của lễ tân", en:"Reception shifts", steps:[
+ {tab:"rcme", el:"#panel-rcme .card", vi:["Vào ca / Kết ca","Đến trung tâm bấm <b>Vào ca</b>, về bấm <b>Kết ca</b>. Quên bấm thì thêm ca bằng tay – ca đó chờ quản lý duyệt. Lương theo giờ, bậc lương và thưởng/phạt hiện ở đây."],
+  en:["Clock in / out","Press <b>Clock in</b> when you arrive and <b>Clock out</b> when you leave. Forgot? Add the shift by hand – it waits for manager approval. Hourly pay, pay level and bonuses/penalties show here."]}
+]},
+
+{id:"rcpay", need:"rcpay", vi:"Lương lễ tân", en:"Reception pay", steps:[
+ {tab:"rcpay", el:"#panel-rcpay .card", vi:["Duyệt ca & ghi lỗi","Duyệt các ca lễ tân thêm tay, sửa giờ nếu cần. <b>+ Ghi vi phạm</b> theo Nội quy lễ tân (app tự tính lần thứ mấy trong tháng), ghi thưởng và ứng lương. Cuối tháng bấm <b>Gửi phiếu lương cho lễ tân</b>."],
+  en:["Approve shifts & record violations","Approve manually added reception shifts and fix hours if needed. Use <b>+ Record violation</b> per the Reception rules (the app counts repeats in the month), record bonuses and advances. At month end press <b>Send payslip to reception</b>."]}
 ]},
 
 {id:"set", need:"set", vi:"Cài đặt & sao lưu", en:"Settings & backup", steps:[
