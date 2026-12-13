@@ -1131,6 +1131,15 @@ function buildTasks(){ const t=today(), T=[], t1=addDays(t,1), t3=addDays(t,3);
     const left=scOf(c).rows.filter(r=>r.status==="planned").length, miss=st.filter(e=>!nxGet(c,e.id,"end"));
     if(left<=2&&miss.length) add({c,tag:c.code||c.name,teacher:c.teacher,store:"class",key:`nxend|${c.end||""}`,kind:"adm",auto:true,from:t,due:addDays(t,left?left*2:1),
       txt:`<b>Nhận xét cuối kì:</b> lớp còn ${left} buổi. Điểm danh → lớp → <b>Nhận xét giữa/cuối kì</b>, tick nhận xét cho ${miss.length} HV: ${miss.map(e=>esc(e.name)).join(", ")}.`}); });
+  // ngày 3 hằng tháng: QL gửi phiếu lương chính thức trước 15:00; GV kiểm tra và xác nhận qua Zalo trước 24:00 cùng ngày
+  { const d3=t.slice(0,8)+"03", pm=monthLabel(monthOf(addDays(d3,-5))); if(t>=d3&&t<=addDays(d3,4)){ const act=S.classes.filter(c=>c.active!==false&&!c.coverOnly).sort((a,b)=>a.id.localeCompare(b.id));
+    const seen={}; act.forEach(c=>{ const tn=c.teacher; if(!tn||seen[tn]) return; seen[tn]=1;
+      add({c,tag:"Lương",teacher:tn,store:"class",noRec:true,key:`slipok|${d3}|${tn}`,kind:"adm",from:d3,due:d3,dueT:"23:59",txt:`<b>Xác nhận phiếu lương ${pm}:</b> phiếu chính thức có sau 15:00 ngày 3 ở <b>Lương của tôi</b>. Kiểm tra rồi xác nhận (hoặc báo sai lệch) với quản lý qua Zalo <b>trước 24:00 hôm nay</b> để kịp sửa.`}); }); } }
+  // test tự luận cuối khoá (Liveworksheets): lễ tân tự check điểm, gửi GV để nhập nhận xét cuối kì – GV không cần báo
+  S.classes.filter(c=>c.active!==false&&!c.coverOnly&&!isTut(c)&&nxOK(c)&&(c.students||[]).length).forEach(c=>{ const rows=scOf(c).rows.filter(r=>r.no&&r.status!=="off"); if(rows.length<2) return;
+    const last=rows[rows.length-1], prev=rows[rows.length-2]; if(t<prev.date||t>addDays(last.date,3)) return;
+    add({c,tag:c.code||c.name,teacher:"Lễ tân",store:"class",rec:true,key:`lwtest|${last.date}`,kind:"stu",from:prev.date,due:addDays(last.date,1),
+      txt:`<b>Check điểm test tự luận</b> (thi ${dm(last.date)}): vào <b>liveworksheets.com</b>, đăng nhập tài khoản <b>theenglishlovers</b> → <b>Mailbox</b>, xem bài của lớp này. Gửi điểm cho GV ${esc(c.teacher||"")} để nhập vào nhận xét cuối kì (GV có 48 tiếng sau buổi test).`}); });
   S.classes.filter(c=>nxOK(c)&&c.reviews).forEach(c=>Object.entries(c.reviews).forEach(([key,r])=>{ if(!r||r.sentAt) return; const [eid,k]=key.split("|"), e=(c.students||[]).find(x=>x.id===eid); if(!e) return;
     add({c,tag:c.code||c.name,teacher:"Lễ tân",store:"class",rec:true,key:`nxsend|${key}`,kind:"stu",auto:true,from:r.date||t,due:addDays(r.date||t,2),
       txt:`<b>Gửi phiếu nhận xét ${NXK[k]||""}</b> cho <b>${esc(e.name)}</b>: Điểm danh → lớp → Nhận xét giữa/cuối kì → Tải PDF, gửi HV/PH rồi bấm Đã gửi.`}); }));
@@ -1151,8 +1160,8 @@ function buildTasks(){ const t=today(), T=[], t1=addDays(t,1), t3=addDays(t,3);
     if(day>=dim-1) add(Object.assign({},b,{key:`pay|${ym}`,kind:"adm",from:addDays(eom,-1),due:eom,txt:`<b>Chốt lương ngày cuối tháng (${dm(eom)}):</b> kiểm tra điểm danh đầy đủ tất cả các buổi trong tháng, tick hoàn thành, rồi xác nhận bảng lương.`})); });
   if(day<=3){ const pm=monthOf(addDays(ym+"-01",-1)), due=ym+"-03", boss=S.people.filter(p=>p.role==="manager").map(p=>({uid:p.id,teacher:S.names[p.id]||"Quản lý"}));
     if(S.role==="ceo"&&S.uid&&!boss.some(a=>a.uid===S.uid)) boss.push({uid:S.uid,teacher:S.names[S.uid]||"CEO"});
-    boss.forEach(a=>add({store:"person",uid:a.uid,teacher:a.teacher,tag:"",key:`slip|${pm}`,kind:"adm",from:ym+"-01",due,
-      txt:`<b>Gửi phiếu lương chính thức ${monthLabel(pm)} (hạn ${dm(due)}):</b> tab Lương → chọn ${monthLabel(pm)} → kiểm tra cảnh báo, thưởng, điều chỉnh → bấm Gửi phiếu lương.`})); }
+    boss.forEach(a=>add({store:"person",uid:a.uid,teacher:a.teacher,tag:"",key:`slip|${pm}`,kind:"adm",from:ym+"-01",due,dueT:"15:00",
+      txt:`<b>Gửi phiếu lương chính thức ${monthLabel(pm)} (hạn 15:00 ${dm(due)}):</b> tab Lương → chọn ${monthLabel(pm)} → kiểm tra cảnh báo, thưởng, điều chỉnh → bấm Gửi phiếu lương. GV xác nhận qua Zalo trước 24:00 cùng ngày.`})); }
   return T.filter(x=>!x.due||x.due>=TASKS_FROM).map(x=>{ const st=x.store==="lead"?(((leadById(x.lid)||{}).tasks||{})[x.key]):x.store==="class"?((x.c.tasks||{})[x.key]):(((S.nameDocs||{})[x.uid]||{}).tasks||{})[x.key]; const dn=st&&st.st!=="doing"?st:null, dg=st&&st.st==="doing"?st:null; return Object.assign(x,{done:dn,doing:dg,over:!dn&&x.due&&(x.due<t||(x.due===t&&x.dueT&&nowHM()>=x.dueT))}); }); }
 const nowHM=()=>{ const d=new Date(); return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"); };
 function taskLi(x,canTick){ const st=x.done;
@@ -2933,7 +2942,7 @@ function renderMyBonus(){ const box=$("#myBonus"); if(!box) return; const me=myT
   const tot=R.reduce((a,r)=>a+(+r[4]||0),0);
   box.innerHTML=`<div class="bcards">${R.map(r=>`<div class="bcard"><div class="bc-top"><b>${r[0]}</b><span class="bc-amt">${money(r[4])}</span></div>${r[1]?`<div class="note"><b>Mức:</b> ${r[1]}</div>`:""}<div class="note">${r[2]}</div>${r[3]?`<div class="bc-exp">${r[3]}</div>`:""}</div>`).join("")}
     <div class="bcard bc-total"><div class="bc-top"><b>Tổng bonus & cover đã ghi nhận ${monthLabel(m)}</b><span class="bc-amt"><b>${fmt(tot)}đ</b></span></div></div></div>
-  <p class="note" style="margin:8px 0 0">Số tiền bên phải mỗi mục: đã được quản lý ghi nhận trong ${monthLabel(m)} (cover là lương các buổi dạy thay). “Dự kiến” là số có thể nhận khi đủ điều kiện. Bonus chính thức nằm trong phiếu lương gửi trước ngày 3 tháng sau. Vi phạm, nhắc nhở trên 2 lần/tháng có thể bị hạ 1 cấp.</p>`; }
+  <p class="note" style="margin:8px 0 0">Số tiền bên phải mỗi mục: đã được quản lý ghi nhận trong ${monthLabel(m)} (cover là lương các buổi dạy thay). “Dự kiến” là số có thể nhận khi đủ điều kiện. Bonus chính thức nằm trong phiếu lương có sau 15:00 ngày 3 tháng sau. Vi phạm, nhắc nhở trên 2 lần/tháng có thể bị hạ 1 cấp.</p>`; }
 function renderMyBills(){ const box=$("#myBills"); if(!box) return; const me=myTeacher(), t=today(), m0=monthOf(t), m1=monthOf(addDays(m0+"-01",-1));
   const L=S.lessons.filter(l=>l.kind==="taught"&&l.outdoor&&(!me||l.teacher===me)&&[m0,m1].includes(monthOf(l.date))).sort((a,b)=>b.date.localeCompare(a.date));
   { const miss=L.filter(l=>!(billOf(l.id)||{}).img).length; $("#myBillSum").textContent=L.length?`· ${L.length} buổi outdoor${miss?` · ${miss} chưa up bill`:" · đã up đủ"}`:"· chưa có buổi outdoor"; if(miss&&!S.billFoldSet){ $("#myBillCard").open=true; S.billFoldSet=1; } }
@@ -2977,7 +2986,7 @@ function renderMyPay(){ subSlips(); renderMyBonus(); renderMyRec(); renderMyBill
   else if(est&&est.lessons){ const x=est, tot=x.base+(x.bonuses||[]).reduce((a,b)=>a+(+b.amount||0),0);
     h=`<div class="paytop"><div><span class="note">Tạm tính ${monthLabel(k)} · ${x.lessons} buổi</span><div class="paybig">${fmt(tot)}đ</div></div><span class="pill p">Tạm tính</span></div>
       ${x.noRate?'<p class="note" style="color:var(--a)">Có buổi chưa có mốc lương – báo quản lý.</p>':""}
-      ${clsPayTable(x.rows,x.bonuses)}<p class="note" style="margin:6px 0 0">Cập nhật ngay khi điểm danh. Chưa gồm thưởng và điều chỉnh; phiếu chính thức gửi trước ngày 3 tháng sau.</p>`; }
+      ${clsPayTable(x.rows,x.bonuses)}<p class="note" style="margin:6px 0 0">Cập nhật ngay khi điểm danh. Chưa gồm thưởng và điều chỉnh; phiếu chính thức có sau 15:00 ngày 3 tháng sau – xác nhận qua Zalo trước 24:00 cùng ngày.</p>`; }
   else h=`<div class="empty">Chưa có buổi dạy nào trong ${monthLabel(k)}.</div>`;
   $("#myPay").innerHTML=h; }
 $("#mp-month").addEventListener("change",e=>{ S.mpMonth=e.target.value; renderMyPay(); });
@@ -5138,6 +5147,12 @@ const EN={
   "Không chuẩn bị phòng, vệ sinh trước giờ học và khi đóng ca":"Not preparing or cleaning rooms before class and at close",
   "Theo Lộ trình lương và Nội quy Lễ tân TEL 2026. Lễ tân tự bấm":"Per the Pay path and TEL Reception Rules 2026. Reception clicks",
   "Nghe /20":"Listening /20",
+  "Chưa gồm thưởng và điều chỉnh; phiếu chính thức có sau 15:00 ngày 3 tháng sau – xác nhận qua Zalo trước 24:00 cùng ngày.":"Excludes bonuses and adjustments; the official payslip is out after 15:00 on the 3rd of next month – confirm on Zalo before midnight that day.",
+  "Bonus chính thức nằm trong phiếu lương có sau 15:00 ngày 3 tháng sau.":"Official bonuses are in the payslip out after 15:00 on the 3rd of next month.",
+  "Check điểm test tự luận":"Check written test scores","đăng nhập tài khoản":"sign in to account","để nhập vào nhận xét cuối kì (GV có 48 tiếng sau buổi test).":"to enter in the end-term review (teachers have 48 hours after the test).","Gửi điểm cho GV":"Send the scores to teacher","xem bài của lớp này.":"find this class's answers.",
+  "Gửi phiếu lương chính thức":"Send official payslips","cho giáo viên trước 15:00 hôm nay (tab Lương → Gửi phiếu lương). GV xác nhận qua Zalo trước 24:00 cùng ngày.":"to teachers before 15:00 today (Pay tab → Send payslips). Teachers confirm on Zalo before midnight.",
+  "Xác nhận phiếu lương":"Confirm payslip","phiếu chính thức có sau 15:00 ngày 3 ở":"the official payslip is out after 15:00 on the 3rd under","Kiểm tra rồi xác nhận (hoặc báo sai lệch) với quản lý qua Zalo":"Check it, then confirm (or report errors) to the manager on Zalo","trước 24:00 hôm nay":"before midnight today","để kịp sửa.":"so it can be fixed in time.",
+
   "Không nhận lương tháng đó.":"No pay for that month.",
   "→ cần":"→ needs",
   "Tên, mã GT/K, SĐT, mã lớp…":"Name, ID/receipt code, phone, class code…",
