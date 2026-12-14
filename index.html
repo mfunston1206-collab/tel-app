@@ -1608,8 +1608,7 @@ function openEditor(cid,date){ const c=cById(cid); if(!c) return; const ex0=S.le
     foreign:ex&&ex.foreign||"",foreignMin:ex&&ex.foreignMin||"",content:ex&&ex.content||"",note:ex&&ex.note||"",att,hw,snote,done:ex?ex.done!==false:false,outdoor:!!(ex&&ex.outdoor),mode:ex&&ex.mode||"",onl:Object.assign({},ex&&ex.onl||{}),
     unit:ex&&ex.unit||"",lname:ex&&ex.lname||"",late:ex&&ex.late||"",approved:!!(ex&&ex.approved),contentOk:!!(ex&&ex.contentOk),review:!!(ex&&ex.review),tstart:ex&&ex.tstart||(pl&&pl.tstart)||timeOn(c,date,(mvInto(cid,date)||{}).movedTime),tend:ex&&ex.tend||""};
   if(!ex&&!isTut(c)){ const r0=schedule(c).rows.find(r=>r.date===date), pl=planAt(c,r0&&r0.no); if(pl){ const x=planSplit(pl); S.edit.unit=x.unit; S.edit.lname=x.lname; } }
-  if(!S.edit.mode){ const wd=new Date(date+"T00:00").getDay(), prev=S.lessons.filter(l=>l.classId===cid&&l.kind==="taught"&&l.mode&&l.date<date&&new Date(l.date+"T00:00").getDay()===wd).sort((a,b)=>b.date.localeCompare(a.date))[0];
-    S.edit.mode=prev?prev.mode:defMode(c); if(prev&&prev.mode==="hybrid"&&!ex) S.edit.onl=Object.fromEntries(Object.entries(prev.onl||{}).filter(([k,v])=>v&&S.edit.att[k]!==undefined)); }
+  if(!S.edit.mode) S.edit.mode=defMode(c); // mặc định theo hình thức lễ tân chọn khi tạo lớp (loại lớp online / offline); GV đổi được cho từng buổi
   if(!ex){ const cp=coverPlan(cid,date), cd=c.coverOnly&&(c.coverDates||{})[date]; if(cp&&S.role!=="teacher"){ S.edit.teacher=cp.teacher; S.edit.reason=cp.reason||S.edit.reason; S.edit.notice=cp.notice||S.edit.notice; } if(cd&&cd.reason) S.edit.reason=cd.reason; }
   if(!S.edit.tend&&S.edit.tstart) S.edit.tend=addMin(S.edit.tstart,+c.minutes||90);
   renderEditor(); updDur(); $("#editor").scrollIntoView({block:"start",behavior:"smooth"}); }
