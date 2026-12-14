@@ -1163,9 +1163,10 @@ function buildTasks(){ const t=today(), T=[], t1=addDays(t,1), t3=addDays(t,3);
   const accts=S.people.filter(p=>p.teacher&&["teacher","manager"].includes(p.role)).map(p=>({uid:p.id,teacher:p.teacher}));
   if(S.role==="teacher"&&!accts.some(a=>a.uid===S.uid)&&myTeacher()) accts.push({uid:S.uid,teacher:myTeacher()});
   accts.forEach(a=>{ const b={store:"person",uid:a.uid,teacher:a.teacher,tag:""};
-    { const nm=monthOf(addDays(eom,1)), pm=monthOf(addDays(ym+"-01",-1)), obs=(mm,from)=>add(Object.assign({},b,{key:`obs2|${mm}`,kind:"adm",from,due:mm+"-10",txt:`<b>Dự giờ chéo ${monthLabel(mm)}:</b> từ ngày 1 đến ngày 10 đăng ký với QL lịch dự giờ 1 GV khác trong tháng.`}));
-      obs(ym,pm+"-28"); if(day>=28) obs(nm,ym+"-28");
-      if(day>=9) add(Object.assign({},b,{key:`obsok|${ym}`,kind:"adm",from:ym+"-09",due:ym+"-10",txt:`<b>Xác nhận dự giờ chéo ${monthLabel(ym)}:</b> đã chốt lịch dự giờ với QL (ngày, lớp, GV được dự giờ). Chọn Đã xử lý khi QL đã xác nhận.`})); }
+    { // Dự giờ chéo: nhắc đăng ký từ ngày 1, ngày 9 xác nhận lịch với QL, form dự giờ hoàn thành trong 48 tiếng sau buổi dự giờ
+      add(Object.assign({},b,{key:`obs2|${ym}`,kind:"adm",from:ym+"-01",due:ym+"-09",txt:`<b>Dự giờ chéo ${monthLabel(ym)}:</b> từ ngày 1 đăng ký với QL lịch dự giờ 1 GV khác trong tháng; ngày 9 xác nhận lịch với QL.`}));
+      if(day>=9) add(Object.assign({},b,{key:`obsok|${ym}`,kind:"adm",from:ym+"-09",due:ym+"-09",txt:`<b>Xác nhận dự giờ chéo ${monthLabel(ym)}:</b> chốt lịch dự giờ với QL (ngày, lớp, GV được dự giờ). Chọn Đã xử lý khi QL đã xác nhận.`}));
+      if(day>=9) add(Object.assign({},b,{key:`obsform|${ym}`,kind:"adm",from:ym+"-09",due:eom,txt:`<b>Form dự giờ ${monthLabel(ym)}:</b> sau buổi dự giờ, hoàn thành form dự giờ <b>trong 48 tiếng</b>. Chọn Đã xử lý khi đã nộp form.`})); }
     if(day>=dim-1) add(Object.assign({},b,{key:`pay|${ym}`,kind:"adm",from:addDays(eom,-1),due:eom,txt:`<b>Chốt lương ngày cuối tháng (${dm(eom)}):</b> kiểm tra điểm danh đầy đủ tất cả các buổi trong tháng, tick hoàn thành, rồi xác nhận bảng lương.`})); });
   if(day<=3){ const pm=monthOf(addDays(ym+"-01",-1)), due=ym+"-03", boss=S.people.filter(p=>p.role==="manager").map(p=>({uid:p.id,teacher:S.names[p.id]||"Quản lý"}));
     if(S.role==="ceo"&&S.uid&&!boss.some(a=>a.uid===S.uid)) boss.push({uid:S.uid,teacher:S.names[S.uid]||"CEO"});
@@ -5173,6 +5174,7 @@ const EN={
   "Không chuẩn bị phòng, vệ sinh trước giờ học và khi đóng ca":"Not preparing or cleaning rooms before class and at close",
   "Theo Lộ trình lương và Nội quy Lễ tân TEL 2026. Lễ tân tự bấm":"Per the Pay path and TEL Reception Rules 2026. Reception clicks",
   "Nghe /20":"Listening /20",
+  "từ ngày 1 đăng ký với QL lịch dự giờ 1 GV khác trong tháng; ngày 9 xác nhận lịch với QL.":"from the 1st, book with the manager a time to observe another teacher this month; confirm the schedule with the manager on the 9th.","chốt lịch dự giờ với QL (ngày, lớp, GV được dự giờ). Chọn Đã xử lý khi QL đã xác nhận.":"agree the observation with the manager (date, class, teacher observed). Mark Done once the manager confirms.","Form dự giờ":"Observation form","sau buổi dự giờ, hoàn thành form dự giờ":"after the observation, complete the observation form","trong 48 tiếng":"within 48 hours","Chọn Đã xử lý khi đã nộp form.":"Mark Done once submitted.",
   "Giáo viên xin nghỉ 1 ngày cần báo Quản lý trước 2 tuần.":"Teachers taking 1 day off must tell the manager 2 weeks ahead.","Giáo viên xin nghỉ trên 1 ngày cần báo trước 1 tháng.":"Teachers taking more than 1 day off must give 1 month's notice.","Giáo viên chính tự tìm GV cover, không được thì báo Quản lý":"The main teacher finds a cover teacher; if not possible, tell the manager",
   "Quy định GV xin nghỉ / đổi lịch: báo QL tối thiểu 6 tiếng trước buổi học, trong khung 7:00–22:00 (đột xuất: gọi QL trước 4 tiếng).":"Teacher leave / reschedule rules: tell the manager at least 6 hours before the lesson, between 7:00 and 22:00 (urgent: call the manager 4 hours ahead).",
   "Đã báo Quản lý trước khi đổi nội dung dạy":"Told the manager before changing the lesson content",
