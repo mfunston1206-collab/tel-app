@@ -1466,8 +1466,9 @@ $("#panel-att").addEventListener("click",e=>{ let b=e.target.closest("[data-offr
   b=e.target.closest("[data-covsave]"); if(b){ const [cid,d]=b.dataset.covsave.split("|"); return saveCover(cid,d,b.closest(".sub-card")); }
   b=e.target.closest("[data-covdel]"); if(b){ const [cid,d]=b.dataset.covdel.split("|"); return cancelCover(cid,d); } });
 /* ---------- đổi lịch: dời buổi, hẹn bù, buổi ngoài lịch, đổi lịch cố định ---------- */
-const gvOffDates=(cid,ym,skip)=>[...new Set(S.lessons.filter(l=>l.classId===cid&&monthOf(l.date)===ym&&l.date!==skip&&(l.kind==="offreq"||(l.kind==="moved"&&l.who==="gv"))).map(l=>l.date))];
-const gvOffWarn=(cid,date)=>{ const n=gvOffDates(cid,monthOf(date),date).length; return n?`<p class="note" style="margin:0;color:var(--a)">⚠ Lớp này đã có ${n} lần GV xin nghỉ / dời buổi trong ${monthLabel(monthOf(date))}. Quy định: GV nghỉ đột xuất tối đa 1 lần/tháng/lớp – báo Quản lý trước.</p>`:""; };
+const urgentOff=l=>!l.at||new Date(l.at).toISOString().slice(0,10)>addDays(l.date,-14); // báo trước dưới 2 tuần = nghỉ đột xuất
+const gvOffDates=(cid,ym,skip)=>[...new Set(S.lessons.filter(l=>l.classId===cid&&monthOf(l.date)===ym&&l.date!==skip&&(l.kind==="offreq"||(l.kind==="moved"&&l.who==="gv"))&&urgentOff(l)).map(l=>l.date))];
+const gvOffWarn=(cid,date)=>{ if(date>=addDays(today(),14)) return ""; const n=gvOffDates(cid,monthOf(date),date).length; return n?`<p class="note" style="margin:0;color:var(--a)">⚠ Lớp này đã có ${n} lần GV nghỉ đột xuất / dời buổi trong ${monthLabel(monthOf(date))}. Quy định: GV nghỉ đột xuất tối đa 1 lần/tháng/lớp – báo Quản lý trước.</p>`:""; };
 function mvForm(cid,date,k){ const c=cById(cid); if(!c) return ""; const L=S.lessons.find(l=>l.id===lid(cid,date)), cur=L&&L.movedTo||"", ct=L&&L.movedTime||timeOn(c,date);
   return `<div class="sub-card"><b>${k==="bu"?"Hẹn buổi bù":"Dời buổi"} ${dm(date)} · ${esc(c.name)}</b><div class="row">
     <div class="field"><label for="m-to">${k==="bu"?"Ngày học bù":"Dời sang ngày"}</label><input type="date" id="m-to" value="${esc(cur)}" min="${staff()?"":today()}"></div>
@@ -5225,7 +5226,7 @@ const EN={
   "rồi nhắc GV trong nhóm HỖ TRỢ GV xác nhận trên app (Lương của tôi) trước 24:00 cùng ngày. Cột Trạng thái hiện GV nào đã xác nhận / báo sai lệch.":"then remind teachers in the TEACHER SUPPORT group to confirm in the app (My pay) before midnight. The Status column shows who confirmed or reported an error.",
   "Ai xin dời":"Who asked to move","Học viên xin dời":"Student asked to move","Giáo viên xin dời (bận / nghỉ gấp)":"Teacher asked to move (busy / urgent leave)","Giáo viên xin dời":"Teacher asked to move",
   "CEO, Quản lý và lễ tân nhận thông báo.":"The CEO, manager and reception are notified.","Lý do:":"Reason:","Lễ tân: ghim lịch mới vào nhóm lớp, đặt nhắc hẹn.":"Reception: pin the new date in the class group and set a reminder.",
-  "Quy định: GV nghỉ đột xuất tối đa 1 lần/tháng/lớp – báo Quản lý trước.":"Rule: a teacher may take urgent leave at most once per month per class – tell the manager first.","(quy định 1 lần/tháng/lớp).":"(rule: once per month per class).",
+  "Lớp này đã có":"This class already has","lần GV nghỉ đột xuất / dời buổi trong":"urgent teacher absences / moves in","Quy định: GV nghỉ đột xuất tối đa 1 lần/tháng/lớp – báo Quản lý trước.":"Rule: a teacher may take urgent leave at most once per month per class – tell the manager first.","(quy định 1 lần/tháng/lớp).":"(rule: once per month per class).",
   "Buổi ôn tập cuối level – nhờ lễ tân gửi link test tự luận":"End-of-level review lesson – ask reception to send the written test link",
   "Gửi link test tự luận":"Send the written test link","gửi link test tự luận đúng level lên nhóm lớp, hướng dẫn HV làm trong 60 phút, xong trước buổi test Speaking. Sau khi HV làm: vào":"post the written test link for the right level in the class group; students have 60 minutes and must finish before the Speaking test. After they finish, go to","check điểm và gửi GV.":"check the score and send it to the teacher.","trước 24:00 hôm nay":"before midnight today","để kịp sửa.":"so it can be fixed in time.",
 
