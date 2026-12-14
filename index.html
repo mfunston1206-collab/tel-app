@@ -1136,14 +1136,22 @@ function buildTasks(){ const t=today(), T=[], t1=addDays(t,1), t3=addDays(t,3);
   if(S.role==="ceo"&&S.uid) Object.entries(S.pay||{}).filter(([k,v])=>k.startsWith("log_")&&v&&v.date>=addDays(t,-30)).forEach(([k,v])=>
     add({store:"person",uid:S.uid,teacher:S.names[S.uid]||"CEO",tag:"Lương",key:`paylog|${k}`,kind:"adm",from:v.date,due:v.date,
       txt:`<b>${esc(v.by||"Quản lý")}</b> đã sửa <b>${esc(v.what)}</b> của GV <b>${esc(v.teacher)}</b>: ${esc(v.from||"—")} → <b>${esc(v.to||"—")}</b>. Kiểm tra ở tab Giáo viên.`}));
+  // dời buổi (lớp 1:1) → CEO, Quản lý, lễ tân cùng nhận thông báo
+  S.lessons.filter(l=>l.kind==="moved"&&l.who&&l.at&&l.at>=Date.now()-7*864e5).forEach(l=>{ const c=cById(l.classId); if(!c) return; const d0=new Date(l.at).toISOString().slice(0,10), n=gvOffDates(c.id,monthOf(l.date)).length;
+    add({c,tag:c.code||c.name,teacher:"Quản lý",store:"class",rec:true,key:`mv|${l.date}`,kind:"stu",from:d0,due:addDays(d0,1),
+      txt:`<b>Dời buổi ${dm(l.date)}</b> → <b>${dm(l.movedTo)}${l.movedTime?" "+esc(l.movedTime):""}</b> (GV ${esc(l.teacher||c.teacher||"")}). Lý do: <b>${l.who==="gv"?"Giáo viên xin dời":"Học viên xin dời"}</b>${l.note?" – "+esc(l.note):""}. Lễ tân: ghim lịch mới vào nhóm lớp, đặt nhắc hẹn.${l.who==="gv"&&n>1?` <b style="color:var(--a)">⚠ GV đã nghỉ / dời ${n} lần ở lớp này trong ${monthLabel(monthOf(l.date))} (quy định 1 lần/tháng/lớp).</b>`:""}`}); });
   // GV xin off trên app → việc cho QL chuyển GV cover (tự xong khi đã chuyển cover)
   S.lessons.filter(l=>l.kind==="offreq"&&l.date>=t).forEach(o=>{ const c=cById(o.classId); if(!c||coverPlan(c.id,o.date)) return;
     add({c,tag:c.code||c.name,teacher:"Quản lý",store:"class",noRec:true,key:`offreq|${o.date}`,kind:"adm",from:new Date(o.at||Date.now()).toISOString().slice(0,10),due:addDays(o.date,-1),
-      txt:`<b>${esc(o.teacher)}</b> xin off buổi ${dm(o.date)} (${esc(o.reason||"")}${o.note?" – "+esc(o.note):""}). GV cover: <b>${esc(o.cover||"chưa tìm được – QL hỗ trợ tìm")}</b> → Điểm danh, chọn lớp, bấm <b>Chuyển GV cover</b> ở buổi ${dm(o.date)}.`}); });
+      txt:`<b>${esc(o.teacher)}</b> xin off buổi ${dm(o.date)} (${esc(o.reason||"")}${o.note?" – "+esc(o.note):""}). GV cover: <b>${esc(o.cover||"chưa tìm được – QL hỗ trợ tìm")}</b> → Điểm danh, chọn lớp, bấm <b>Chuyển GV cover</b> ở buổi ${dm(o.date)}.${gvOffDates(c.id,monthOf(o.date)).length>1?` <b style="color:var(--a)">⚠ ${gvOffDates(c.id,monthOf(o.date)).length} lần GV nghỉ ở lớp này trong tháng (quy định 1 lần/tháng/lớp).</b>`:""}`}); });
   // ngày 3 hằng tháng: QL gửi phiếu lương chính thức trước 15:00; GV kiểm tra và xác nhận qua Zalo trước 24:00 cùng ngày
   { const d3=t.slice(0,8)+"03", pm=monthLabel(monthOf(addDays(d3,-5))); if(t>=d3&&t<=addDays(d3,4)){ const act=S.classes.filter(c=>c.active!==false&&!c.coverOnly).sort((a,b)=>a.id.localeCompare(b.id));
-    const seen={}; act.forEach(c=>{ const tn=c.teacher; if(!tn||seen[tn]) return; seen[tn]=1;
-      add({c,tag:"Lương",teacher:tn,store:"class",noRec:true,key:`slipok|${d3}|${tn}`,kind:"adm",from:d3,due:d3,dueT:"23:59",txt:`<b>Xác nhận phiếu lương ${pm}:</b> phiếu chính thức có sau 15:00 ngày 3 ở <b>Lương của tôi</b>. Kiểm tra rồi xác nhận (hoặc báo sai lệch) với quản lý qua Zalo <b>trước 24:00 hôm nay</b> để kịp sửa.`}); }); } }
+    const seen={}, pym=monthOf(addDays(d3,-5)); act.forEach(c=>{ const tn=c.teacher; if(!tn||seen[tn]) return; seen[tn]=1; if(slipCf(uidOfTeacher(tn),pym)) return;
+      add({c,tag:"Lương",teacher:tn,store:"class",noRec:true,key:`slipok|${d3}|${tn}`,kind:"adm",from:d3,due:d3,dueT:"23:59",txt:`<b>Xác nhận phiếu lương ${pm}:</b> phiếu chính thức có sau 15:00 ngày 3 ở <b>Lương của tôi</b>. Kiểm tra rồi bấm <b>Xác nhận phiếu lương</b> (hoặc <b>Báo sai lệch</b>) ngay dưới phiếu, <b>trước 24:00 hôm nay</b> để kịp sửa.`}); }); } }
+  // lớp 1:1: GV tick "Buổi ôn tập cuối level" khi điểm danh → lễ tân gửi link test tự luận, rồi check điểm gửi GV
+  S.lessons.filter(l=>l.review&&l.date>=addDays(t,-7)).forEach(l=>{ const c=cById(l.classId); if(!c) return;
+    add({c,tag:c.code||c.name,teacher:"Lễ tân",store:"class",rec:true,key:`tuttest|${l.date}`,kind:"stu",from:l.date,due:addDays(l.date,1),
+      txt:`<b>Gửi link test tự luận</b> (lớp 1:1, GV ${esc(l.teacher||c.teacher||"")} đã dạy buổi ôn tập ${dm(l.date)}): gửi link test tự luận đúng level lên nhóm lớp, hướng dẫn HV làm trong 60 phút, xong trước buổi test Speaking. Sau khi HV làm: vào <b>liveworksheets.com</b> (tài khoản <b>theenglishlovers</b> → <b>Mailbox</b>) check điểm và gửi GV.`}); });
   // test tự luận cuối khoá (Liveworksheets): lễ tân tự check điểm, gửi GV để nhập nhận xét cuối kì – GV không cần báo
   S.classes.filter(c=>c.active!==false&&!c.coverOnly&&!isTut(c)&&nxOK(c)&&(c.students||[]).length).forEach(c=>{ const rows=scOf(c).rows.filter(r=>r.no&&r.status!=="off"); if(rows.length<2) return;
     const last=rows[rows.length-1], prev=rows[rows.length-2]; if(t<prev.date||t>addDays(last.date,3)) return;
@@ -1172,7 +1180,7 @@ function buildTasks(){ const t=today(), T=[], t1=addDays(t,1), t3=addDays(t,3);
   if(day<=3){ const pm=monthOf(addDays(ym+"-01",-1)), due=ym+"-03", boss=S.people.filter(p=>p.role==="manager").map(p=>({uid:p.id,teacher:S.names[p.id]||"Quản lý"}));
     if(S.role==="ceo"&&S.uid&&!boss.some(a=>a.uid===S.uid)) boss.push({uid:S.uid,teacher:S.names[S.uid]||"CEO"});
     boss.forEach(a=>add({store:"person",uid:a.uid,teacher:a.teacher,tag:"",key:`slip|${pm}`,kind:"adm",from:ym+"-01",due,dueT:"15:00",
-      txt:`<b>Gửi phiếu lương chính thức ${monthLabel(pm)} (hạn 15:00 ${dm(due)}):</b> tab Lương → chọn ${monthLabel(pm)} → kiểm tra cảnh báo, thưởng, điều chỉnh → bấm Gửi phiếu lương. GV xác nhận qua Zalo trước 24:00 cùng ngày.`})); }
+      txt:`<b>Gửi phiếu lương chính thức ${monthLabel(pm)} (hạn 15:00 ${dm(due)}):</b> tab Lương → chọn ${monthLabel(pm)} → kiểm tra cảnh báo, thưởng, điều chỉnh → bấm Gửi phiếu lương, rồi nhắc GV trong nhóm HỖ TRỢ GV xác nhận trên app (Lương của tôi) trước 24:00 cùng ngày. Cột Trạng thái hiện GV nào đã xác nhận / báo sai lệch.`})); }
   return T.filter(x=>!x.due||x.due>=TASKS_FROM).map(x=>{ const st=x.store==="lead"?(((leadById(x.lid)||{}).tasks||{})[x.key]):x.store==="class"?((x.c.tasks||{})[x.key]):(((S.nameDocs||{})[x.uid]||{}).tasks||{})[x.key]; const dn=st&&st.st!=="doing"?st:null, dg=st&&st.st==="doing"?st:null; return Object.assign(x,{done:dn,doing:dg,over:!dn&&x.due&&(x.due<t||(x.due===t&&x.dueT&&nowHM()>=x.dueT))}); }); }
 const nowHM=()=>{ const d=new Date(); return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"); };
 function taskLi(x,canTick){ const st=x.done;
@@ -1404,7 +1412,7 @@ function offForm(cid,date){ const c=cById(cid); if(!c) return ""; const me=teach
     <div class="field"><label for="of-t">GV cover đã nhận dạy</label><select id="of-t">${tOpts("","— Chưa tìm được, nhờ QL —",t=>t.name!==me)}</select></div>
     <div class="field"><label for="of-r">Lý do</label><select id="of-r">${REASONS.map(r=>`<option>${r}</option>`).join("")}</select></div>
     <div class="field"><label for="of-n">Ghi chú</label><input id="of-n" placeholder="VD: bận việc gia đình"></div>
-    <div class="field sm"><button class="btn" type="button" data-offsave="${esc(cid)}|${date}">Gửi QL</button></div></div></div>`; }
+    <div class="field sm"><button class="btn" type="button" data-offsave="${esc(cid)}|${date}">Gửi QL</button></div></div>${gvOffWarn(cid,date)}</div>`; }
 async function saveOff(cid,date,w){ const c=cById(cid); if(!c||!S.db) return toast("Chưa kết nối");
   try{ await S.db.doc(`t/${c._k}/lessons/${lid(cid,date)}_off`).set({classId:cid,date,kind:"offreq",teacher:teacherOn(c,date)||c.teacher||"",cover:w.querySelector("#of-t").value,reason:w.querySelector("#of-r").value,note:w.querySelector("#of-n").value.trim(),by:S.uid||"",at:Date.now()});
     $("#chgBox").innerHTML=""; toast("Đã gửi xin off – chờ quản lý duyệt"); }catch(err){ toast("Không lưu được: "+(err&&err.message||"")); } }
@@ -1458,13 +1466,16 @@ $("#panel-att").addEventListener("click",e=>{ let b=e.target.closest("[data-offr
   b=e.target.closest("[data-covsave]"); if(b){ const [cid,d]=b.dataset.covsave.split("|"); return saveCover(cid,d,b.closest(".sub-card")); }
   b=e.target.closest("[data-covdel]"); if(b){ const [cid,d]=b.dataset.covdel.split("|"); return cancelCover(cid,d); } });
 /* ---------- đổi lịch: dời buổi, hẹn bù, buổi ngoài lịch, đổi lịch cố định ---------- */
+const gvOffDates=(cid,ym,skip)=>[...new Set(S.lessons.filter(l=>l.classId===cid&&monthOf(l.date)===ym&&l.date!==skip&&(l.kind==="offreq"||(l.kind==="moved"&&l.who==="gv"))).map(l=>l.date))];
+const gvOffWarn=(cid,date)=>{ const n=gvOffDates(cid,monthOf(date),date).length; return n?`<p class="note" style="margin:0;color:var(--a)">⚠ Lớp này đã có ${n} lần GV xin nghỉ / dời buổi trong ${monthLabel(monthOf(date))}. Quy định: GV nghỉ đột xuất tối đa 1 lần/tháng/lớp – báo Quản lý trước.</p>`:""; };
 function mvForm(cid,date,k){ const c=cById(cid); if(!c) return ""; const L=S.lessons.find(l=>l.id===lid(cid,date)), cur=L&&L.movedTo||"", ct=L&&L.movedTime||timeOn(c,date);
   return `<div class="sub-card"><b>${k==="bu"?"Hẹn buổi bù":"Dời buổi"} ${dm(date)} · ${esc(c.name)}</b><div class="row">
     <div class="field"><label for="m-to">${k==="bu"?"Ngày học bù":"Dời sang ngày"}</label><input type="date" id="m-to" value="${esc(cur)}" min="${staff()?"":today()}"></div>
     <div class="field sm"><label for="m-time">Giờ</label><input type="time" id="m-time" value="${esc(ct)}"></div>
+    ${k==="bu"?"":`<div class="field"><label for="m-who">Ai xin dời</label><select id="m-who"><option value="hv"${L&&L.who==="hv"?" selected":""}>Học viên xin dời</option><option value="gv"${L&&L.who==="gv"?" selected":""}>Giáo viên xin dời (bận / nghỉ gấp)</option></select></div>`}
     <div class="field"><label for="m-note">Ghi chú</label><input id="m-note" value="${esc(L&&k!=="bu"&&L.note||"")}" placeholder="VD: HV bận, đổi sang tối"></div>
     <div class="field sm"><button class="btn" type="button" data-mvsave="${esc(cid)}|${date}|${k}">Lưu</button></div></div>
-    <p class="note" style="margin:0">${k==="bu"?"Buổi bù hiện trong lịch đúng ngày đã hẹn để GV điểm danh. Buổi nghỉ vẫn không bị trừ.":"Buổi cũ ghi “dời”, không tính. Buổi mới hiện trong lịch để GV điểm danh vào đúng ngày đó. Số buổi khoá không đổi."}</p></div>`; }
+    <p class="note" style="margin:0">${k==="bu"?"Buổi bù hiện trong lịch đúng ngày đã hẹn để GV điểm danh. Buổi nghỉ vẫn không bị trừ.":"Buổi cũ ghi “dời”, không tính. Buổi mới hiện trong lịch để GV điểm danh vào đúng ngày đó. Số buổi khoá không đổi. CEO, Quản lý và lễ tân nhận thông báo."}</p>${k==="bu"?"":gvOffWarn(cid,date)}</div>`; }
 async function saveMove(cid,date,k,to,time,note){ const c=cById(cid); if(!c||!S.db) return void toast("Chưa kết nối");
   if(!to) return void toast("Chọn ngày mới"); if(to===date) return void toast("Ngày mới trùng ngày cũ"); if(!staff()&&to<today()) return void toast("Chỉ dời sang hôm nay hoặc ngày sau");
   const busy=S.lessons.find(l=>l.classId===cid&&l.date===to&&l.kind!=="moved"), other=mvInto(cid,to);
@@ -1472,7 +1483,7 @@ async function saveMove(cid,date,k,to,time,note){ const c=cById(cid); if(!c||!S.
   if(schedOn(c,to).days.includes(pdate(to).getDay())&&!S.holidays.some(h=>h.date===to)) return void toast(`${dm(to)} đã có buổi theo lịch cố định. Chọn ngày khác.`);
   const ex=S.lessons.find(l=>l.id===lid(cid,date));
   try{ if(k==="bu"){ if(!ex) return void toast("Không tìm thấy buổi nghỉ"); const doc=strip(ex); doc.movedTo=to; doc.movedTime=time||""; doc.at=Date.now(); await S.db.doc(lPath(c,ex.id)).set(doc); }
-    else await S.db.doc(lPath(c,lid(cid,date))).set({classId:cid,date,kind:"moved",movedTo:to,movedTime:time||"",note:note||"",teacher:teacherOn(c,date)||"",by:S.uid||"",at:Date.now()});
+    else await S.db.doc(lPath(c,lid(cid,date))).set({classId:cid,date,kind:"moved",movedTo:to,movedTime:time||"",note:note||"",who:(($("#m-who")||{}).value)||"",teacher:teacherOn(c,date)||"",by:S.uid||"",at:Date.now()});
     $("#chgBox").innerHTML=""; toast(`${k==="bu"?"Hẹn bù":"Dời"} ${dm(date)} → ${dm(to)}${time?" "+time:""}`); return true; }catch(err){ toast("Không lưu được"); return false; } }
 async function unmove(id){ const l=S.lessons.find(x=>x.id===id), c=l&&cById(l.classId); if(!c||!S.db) return;
   if(S.lessons.some(x=>x.classId===c.id&&x.date===l.movedTo&&x.kind!=="moved")) return toast(`Buổi ${dm(l.movedTo)} đã điểm danh. Xoá buổi đó trước.`);
@@ -1549,7 +1560,7 @@ function openEditor(cid,date){ const c=cById(cid); if(!c) return; const ex0=S.le
   const att={}, hw={}, snote={}; edStu(c,date).forEach(s=>{ att[s.id]=(ex&&ex.att&&ex.att[s.id])||(ex&&ex.kind==="taught"?"x":""); hw[s.id]=ex&&ex.kind==="taught"?!!(ex.hw&&ex.hw[s.id]):null; snote[s.id]=(ex&&ex.snote&&ex.snote[s.id])||""; });
   S.edit={classId:cid,date,exists:!!ex,kind:ex?ex.kind:"taught",absKind:ex&&ex.absKind||"urgent",waive:!!(ex&&ex.waive),teacher:ex?ex.teacher:(S.role==="teacher"&&me?me:teacherOn(c,date)),reason:ex&&ex.reason||REASONS[0],notice:ex&&ex.notice||NOTICE[0],
     foreign:ex&&ex.foreign||"",foreignMin:ex&&ex.foreignMin||"",content:ex&&ex.content||"",note:ex&&ex.note||"",att,hw,snote,done:ex?ex.done!==false:false,outdoor:!!(ex&&ex.outdoor),mode:ex&&ex.mode||"",onl:Object.assign({},ex&&ex.onl||{}),
-    unit:ex&&ex.unit||"",lname:ex&&ex.lname||"",late:ex&&ex.late||"",approved:!!(ex&&ex.approved),contentOk:!!(ex&&ex.contentOk),tstart:ex&&ex.tstart||(pl&&pl.tstart)||timeOn(c,date,(mvInto(cid,date)||{}).movedTime),tend:ex&&ex.tend||""};
+    unit:ex&&ex.unit||"",lname:ex&&ex.lname||"",late:ex&&ex.late||"",approved:!!(ex&&ex.approved),contentOk:!!(ex&&ex.contentOk),review:!!(ex&&ex.review),tstart:ex&&ex.tstart||(pl&&pl.tstart)||timeOn(c,date,(mvInto(cid,date)||{}).movedTime),tend:ex&&ex.tend||""};
   if(!ex){ const r0=schedule(c).rows.find(r=>r.date===date), pl=planAt(c,r0&&r0.no); if(pl){ const x=planSplit(pl); S.edit.unit=x.unit; S.edit.lname=x.lname; } }
   if(!S.edit.mode){ const wd=new Date(date+"T00:00").getDay(), prev=S.lessons.filter(l=>l.classId===cid&&l.kind==="taught"&&l.mode&&l.date<date&&new Date(l.date+"T00:00").getDay()===wd).sort((a,b)=>b.date.localeCompare(a.date))[0];
     S.edit.mode=prev?prev.mode:defMode(c); if(prev&&prev.mode==="hybrid"&&!ex) S.edit.onl=Object.fromEntries(Object.entries(prev.onl||{}).filter(([k,v])=>v&&S.edit.att[k]!==undefined)); }
@@ -1605,7 +1616,7 @@ function renderEditor(){ const E=S.edit, c=E&&cById(E.classId), ed=$("#editor");
      <div class="field sm"><label for="e-tend">Kết thúc</label><input type="time" id="e-tend" value="${esc(E.tend)}"></div>
      <div class="field sm"><span class="lbl">Thời lượng</span><div id="e-dur" style="padding:9px 0;font-weight:600"></div></div></div>
    <p class="note warnline" style="margin:-4px 0 4px">⚠️ Nếu dạy khác nội dung đã ghi (theo giáo trình), GV vui lòng ghi đúng nội dung đã dạy và báo trung tâm (QL) để tránh bị chế tài.</p>
-   ${tut?`<label class="chk" style="font-size:13.5px"><input type="checkbox" id="e-appr"${E.approved?" checked":""}> Đã báo Quản lý trước khi thay đổi thời lượng</label>`:`<label class="chk" style="font-size:13.5px"><input type="checkbox" id="e-cok"${E.contentOk?" checked":""}> Đã báo Quản lý trước khi đổi nội dung dạy</label>`}
+   ${tut?`<label class="chk" style="font-size:13.5px"><input type="checkbox" id="e-appr"${E.approved?" checked":""}> Đã báo Quản lý trước khi thay đổi thời lượng</label><label class="chk" style="font-size:13.5px"><input type="checkbox" id="e-rv"${E.review?" checked":""}> Buổi ôn tập cuối level – nhờ lễ tân gửi link test tự luận</label>`:`<label class="chk" style="font-size:13.5px"><input type="checkbox" id="e-cok"${E.contentOk?" checked":""}> Đã báo Quản lý trước khi đổi nội dung dạy</label>`}
    <div class="split"><h3>Điểm danh (${edStu(c,E.date).length})</h3>${S.role==="teacher"?"":`<span class="actions"><button class="btn ghost small" type="button" data-allx>Tất cả có mặt</button><button class="btn ghost small" type="button" data-allhw>Tất cả làm BT</button></span>`}</div>
    <p class="note" style="margin:0">✓ có mặt · P vắng có phép · A vắng không phép · mỗi học viên (kể cả vắng) phải chọn <b>Làm BT</b> hoặc <b>Chưa làm</b> (chưa chọn đủ thì không lưu được) · ô bên dưới mỗi tên: ghi chú riêng cho học viên trong buổi này.</p>
    <p class="note" style="margin:6px 0 0;padding:6px 10px;border-left:3px solid var(--warn);background:var(--warn-soft);color:var(--warn);font-weight:600;border-radius:4px">GV lưu ý: tick đúng tình trạng làm homework (Làm BT / Chưa làm) của từng học viên để trung tâm theo dõi và nhắc bài.</p>
@@ -1637,7 +1648,7 @@ $("#editor").addEventListener("click",async e=>{ const E=S.edit; if(!E) return; 
   if(q("data-delno")) return renderEditor();
   if(q("data-delyes")){ if(!S.db) return toast("Chưa kết nối"); if(dayLocked(E.date)) return toast("Chỉ sửa được trong ngày học"); try{ await S.db.doc(lPath(cById(E.classId),lid(E.classId,E.date))).delete(); toast("Đã xoá"); S.edit=null; }catch(err){ toast("Không xoá được"); } } });
 $("#editor").addEventListener("change",e=>{ const E=S.edit; if(!E) return; const id=e.target.id, v=e.target.value;
-  if(id==="e-teacher"){ E.teacher=v; if(E.foreign===v) E.foreign=""; renderEditor(); } if(id==="e-appr"){ E.approved=e.target.checked; updDur(); } if(id==="e-cok"){ E.contentOk=e.target.checked; }
+  if(id==="e-teacher"){ E.teacher=v; if(E.foreign===v) E.foreign=""; renderEditor(); } if(id==="e-appr"){ E.approved=e.target.checked; updDur(); } if(id==="e-cok"){ E.contentOk=e.target.checked; } if(id==="e-rv"){ E.review=e.target.checked; }
   if(id==="e-tstart"){ E.tstart=v; if(v&&!E.tend) { E.tend=addMin(v,+(cById(E.classId)||{}).minutes||90); $("#e-tend").value=E.tend; } updDur(); } if(id==="e-foreign"){ E.foreign=v; E.foreignMin=v?FMIN:""; const fi=$("#e-fmin"); if(fi) fi.value=v?FMIN:""; } if(id==="e-reason") E.reason=v; if(id==="e-notice") E.notice=v;
   if(id==="e-outdoor"){ E.outdoor=e.target.checked; renderEditor(); updDur(); }
   if(id==="e-billamt") saveBill(E,{amount:+v||0}).then(ok=>ok&&toast("Đã lưu số tiền bill"));
@@ -1675,7 +1686,7 @@ async function saveLesson(){ const E=S.edit, c=cById(E.classId); if(!S.db) retur
         const f=document.querySelector("#editor .stu.need"); if(f) f.scrollIntoView({block:"center",behavior:"smooth"});
         return toast(noA.length?`Chưa điểm danh: ${noA.map(s=>s.name).join(", ")}`:`Chưa chọn bài tập (Làm BT / Chưa làm): ${noH.map(s=>s.name).join(", ")}`); }
     } const cover=!!(teacherOn(c,E.date)&&E.teacher!==teacherOn(c,E.date));
-    doc=Object.assign(base,{teacher:E.teacher,cover,reason:cover?E.reason:"",notice:cover?E.notice:"",foreign:E.foreign||"",foreignMin:E.foreign?+E.foreignMin:0,content:[E.unit?"U"+E.unit:"",E.lname].filter(Boolean).join(" ")||E.content||"",unit:E.unit||"",lname:E.lname||"",tstart:E.tstart||"",tend:E.tend||"",duration:durOf(E.tstart,E.tend)||(+c.minutes||90),approved:!!E.approved,contentOk:!!E.contentOk,late:+E.late||0,att:E.att,hw:E.hw,done:!!E.done,outdoor:!!E.outdoor,mode:E.mode||defMode(c),onl:E.mode==="hybrid"?Object.fromEntries(Object.entries(E.onl||{}).filter(([,v])=>v)):{},snote:Object.fromEntries(Object.entries(E.snote||{}).map(([k,v])=>[k,String(v).trim()]).filter(([,v])=>v))}); }
+    doc=Object.assign(base,{teacher:E.teacher,cover,reason:cover?E.reason:"",notice:cover?E.notice:"",foreign:E.foreign||"",foreignMin:E.foreign?+E.foreignMin:0,content:[E.unit?"U"+E.unit:"",E.lname].filter(Boolean).join(" ")||E.content||"",unit:E.unit||"",lname:E.lname||"",tstart:E.tstart||"",tend:E.tend||"",duration:durOf(E.tstart,E.tend)||(+c.minutes||90),approved:!!E.approved,contentOk:!!E.contentOk,review:!!E.review,late:+E.late||0,att:E.att,hw:E.hw,done:!!E.done,outdoor:!!E.outdoor,mode:E.mode||defMode(c),onl:E.mode==="hybrid"?Object.fromEntries(Object.entries(E.onl||{}).filter(([,v])=>v)):{},snote:Object.fromEntries(Object.entries(E.snote||{}).map(([k,v])=>[k,String(v).trim()]).filter(([,v])=>v))}); }
   if(E.kind==="stuabs"){ const sc=schedule(c), m=monthOf(E.date), prev=S.lessons.filter(l=>l.classId===c.id&&l.kind==="stuabs"&&monthOf(l.date)===m&&l.absKind===E.absKind&&l.date<E.date&&l.id!==(ex&&ex.id)).length;
     const ded=(E.absKind==="urgent"?prev>=1:prev>=2)&&!doc.waive; if(ded&&!E.exists&&sc.done>=sc.total) return toast("Gói đã hết buổi"); }
   try{ await S.db.doc(lPath(cById(E.classId),lid(E.classId,E.date))).set(doc); if(c.flex&&doc.kind!=="off"&&!S.lessons.some(l=>l.classId===c.id&&l.kind==="plan"&&l.date>E.date)) setTimeout(()=>{ const x=$("#chgBox"); if(x){ x.innerHTML=bookForm(c.id); x.scrollIntoView({block:"center",behavior:"smooth"}); } },400);
@@ -1913,7 +1924,7 @@ function renderPay(){ const m=monthSel($("#p-month")); archOpen(a=>monthOf(a.fro
   $("#p-table").innerHTML=R.length?`<table><thead><tr><th>Giáo viên</th><th class="n">Buổi</th><th class="n">Giờ</th><th class="n">Lương buổi</th><th class="n">Cố định</th><th class="n">Thưởng</th><th class="n">Điều chỉnh</th><th class="n">Chế tài</th><th class="n">Đã ứng</th><th class="n">Thực trả</th><th>Trạng thái</th></tr></thead><tbody>`+
     R.map(r=>`<tr><td><button type="button" class="linkbtn" style="margin:0;font-size:14px" data-pjump="${r.t.id}" title="Xem chi tiết lương">${esc(r.t.name)}</button>${tPay(r.t).grade?`<div class="note">${GRADES[tPay(r.t).grade].n}</div>`:""}</td><td class="n">${r.lessons}</td><td class="n">${Math.round(r.minutes/6)/10}</td><td class="n">${fmt(r.base)}</td><td class="n">${r.fixed?fmt(r.fixed):"—"}</td><td class="n">${r.bonus?fmt(r.bonus):"—"}</td>
       <td class="n"><input type="number" step="10000" style="width:110px;text-align:right;padding:5px 6px" data-adj="${r.t.id}" value="${r.adj||""}" placeholder="0" aria-label="Điều chỉnh ${esc(r.t.name)}"></td><td class="n">${r.ded?`<span style="color:var(--a)">−${fmt(r.ded)}</span>`:"—"}</td><td class="n">${r.ung?`<span style="color:var(--a)">−${fmt(r.ung)}</span>`:"—"}</td><td class="n"><b>${fmt(r.net)}</b></td>
-      <td style="white-space:nowrap">${r.paid?`<span class="pill ok">Đã trả ${esc(r.paidOn)}</span>`:`<span class="pill warn">Chưa trả</span>`} <button class="btn ghost small" type="button" data-paid="${r.t.id}">${r.paid?"Bỏ":"Đã trả hôm nay"}</button></td></tr>`).join("")+
+      <td style="white-space:nowrap">${r.paid?`<span class="pill ok">Đã trả ${esc(r.paidOn)}</span>`:`<span class="pill warn">Chưa trả</span>`} <button class="btn ghost small" type="button" data-paid="${r.t.id}">${r.paid?"Bỏ":"Đã trả hôm nay"}</button>${(()=>{ const cf=slipCf(uidOfTeacher(r.t.name),$("#p-month").value); return cf?(cf.ok?`<div class="note" style="margin:3px 0 0;color:#15803d">✓ GV đã xác nhận phiếu ${dm(new Date(cf.at).toISOString().slice(0,10))}</div>`:`<div class="note" style="margin:3px 0 0;color:var(--a)">⚠ GV báo sai lệch: ${esc(cf.note||"")}</div>`):`<div class="note" style="margin:3px 0 0">GV chưa xác nhận phiếu</div>`; })()}</td></tr>`).join("")+
     `<tr class="total"><td>Tổng</td><td class="n">${T.l}</td><td></td><td class="n">${fmt(T.b)}</td><td class="n">${fmt(T.fx)}</td><td class="n">${fmt(T.bo)}</td><td></td><td class="n">${T.d?"−"+fmt(T.d):""}</td><td class="n">${T.u?"−"+fmt(T.u):""}</td><td class="n">${fmt(T.n)}</td><td></td></tr></tbody></table>`
     :`<div class="empty">Chưa có buổi dạy nào trong ${monthLabel(m)}.</div>`;
   SUG=suggestions(m); { const f=$("#bForm"); if(f&&f.closest("#p-detail")) $("#bHome").appendChild(f); }
@@ -2783,6 +2794,7 @@ $("#impOut").addEventListener("click",async e=>{ const fx=e.target.closest("[dat
 /* ---------- PHIẾU LƯƠNG: gửi cho từng giáo viên ----------
    slips/<user id>/months/<YYYY-MM>: a snapshot of one teacher's month, readable only by that teacher (and CEO/manager). */
 S.slips=[];
+const slipCf=(u,m)=>((((S.nameDocs||{})[u]||{}).slipOk)||{})[m];
 const uidOfTeacher=name=>{ const p=S.people.find(x=>x.role&&x.teacher===name); return p?p.id:""; };
 $("#p-send").addEventListener("click",async()=>{ if(!S.db||!S.payOK) return; const m=$("#p-month").value, R=payroll(m), sent=[], skip=[];
   try{ for(const r of R){ const u=uidOfTeacher(r.t.name); if(!u){ skip.push(r.t.name); continue; }
@@ -3002,6 +3014,15 @@ function renderMyRec(){ const box=$("#myRec"), sel=$("#rec-month"); if(!box||!se
     (rows.length?`<div class="tablewrap"><table><thead><tr><th>Ngày</th><th>Loại</th><th>Nội dung</th><th class="n">Số tiền</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${r.d?dm(r.d):"—"}</td><td><span class="pill ${r.c}">${r.t}</span></td><td>${esc(r.label)}${r.note?`<div class="note" style="margin:2px 0 0">${esc(r.note)}</div>`:""}</td><td class="n"><b style="color:${r.amt>0?"#15803d":r.amt<0?"var(--a)":"inherit"}">${r.warn?'<span style="font-family:inherit;font-weight:600;color:#b45309">nhắc nhở</span>':(r.amt>0?"+":"−")+fmt(Math.abs(r.amt))+"đ"}</b></td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">Chưa có khoản thưởng / phạt nào trong ${monthLabel(k)}.</div>`)+
     `<p class="note" style="margin:8px 0 0">${slip?"Theo phiếu lương chính thức.":"Số liệu tạm tính, cập nhật khi quản lý ghi thêm; chốt trong phiếu lương chính thức đầu tháng sau."}</p>`; }
 document.addEventListener("change",e=>{ if(e.target.id==="rec-month"){ S.recMonth=e.target.value; renderMyRec(); } });
+function slipCfBox(m){ const cf=slipCf(S.uid,m);
+  if(cf) return `<div class="banner" style="margin:8px 0 0">${cf.ok?`<span class="pill ok">✓ Đã xác nhận phiếu lương</span> ${new Date(cf.at).toLocaleString("vi-VN")}`:`<span class="pill a">Đã báo sai lệch</span> ${new Date(cf.at).toLocaleString("vi-VN")}: ${esc(cf.note||"")}`} <button class="btn ghost small" type="button" data-slipundo="${m}">Sửa</button></div>`;
+  return `<div class="sub-card" style="margin-top:8px"><b>Xác nhận phiếu lương ${monthLabel(m)}</b><p class="note" style="margin:4px 0 8px">Kiểm tra phiếu, rồi xác nhận trên app <b>trước 24:00 ngày 3</b>. Có chỗ chưa đúng thì ghi rõ và bấm Báo sai lệch để quản lý sửa.</p><div class="row"><div class="field sm"><button class="btn" type="button" data-slipok="${m}">✓ Xác nhận phiếu lương đúng</button></div><div class="field"><label for="slip-note">Sai lệch (nếu có)</label><input id="slip-note" placeholder="VD: thiếu buổi 12/12 lớp A1"></div><div class="field sm"><button class="btn ghost" type="button" data-slipbad="${m}">Báo sai lệch</button></div></div></div>`; }
+async function setSlipCf(m,val){ if(!S.db||!S.uid) return; try{ const cur=Object.assign({},(S.nameDocs||{})[S.uid]||{}); delete cur.id; cur.slipOk=Object.assign({},cur.slipOk||{}); if(val) cur.slipOk[m]=val; else delete cur.slipOk[m];
+  await S.db.doc("names/"+S.uid).set(cur); S.nameDocs=Object.assign({},S.nameDocs,{[S.uid]:Object.assign({id:S.uid},cur)}); toast(val?(val.ok?"Đã xác nhận phiếu lương":"Đã báo sai lệch cho quản lý"):"Đã mở lại"); renderMyPay(); }catch(err){ toast("Không lưu được"); } }
+document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("[data-slipok],[data-slipbad],[data-slipundo]"); if(!b) return;
+  if(b.dataset.slipok) return setSlipCf(b.dataset.slipok,{ok:true,at:Date.now()});
+  if(b.dataset.slipundo) return setSlipCf(b.dataset.slipundo,null);
+  const n=(($("#slip-note")||{}).value||"").trim(); if(!n) return toast("Ghi rõ chỗ sai lệch"); setSlipCf(b.dataset.slipbad,{ok:false,note:n,at:Date.now()}); });
 function renderMyPay(){ subSlips(); renderMyBonus(); renderMyRec(); renderMyBills(); const L=S.slips||[];
   const m0=monthOf(today()), m1=monthOf(addDays(m0+"-01",-1));
   const ms=[...new Set([m0,m1].concat(L.map(x=>x.month),(S.ests||[]).map(x=>x.month)))].filter(m=>m===m0||L.some(y=>y.month===m)||(estFor(m)||{}).lessons).sort().reverse();
@@ -3013,11 +3034,11 @@ function renderMyPay(){ subSlips(); renderMyBonus(); renderMyRec(); renderMyBill
     h=`<div class="paytop"><div><span class="note">Thực nhận ${monthLabel(k)}</span><div class="paybig">${fmt(x.net)}đ</div></div>${x.paid?`<span class="pill ok">Đã trả ${esc(x.paidOn||"")}</span>`:`<span class="pill warn">Chưa trả</span>`}</div>
       <p class="note" style="margin:4px 0 8px">Lương buổi dạy ${fmt(x.base)}${+x.fixed?` + ${esc(x.fixedLabel||"lương cố định")} ${fmt(x.fixed)}`:""} + thưởng ${fmt(x.bonus)}${x.adj?` ${x.adj>0?"+":"−"} điều chỉnh ${fmt(Math.abs(x.adj))}`:""} ${+x.ded>0?`− chế tài ${fmt(x.ded)}`:""}${+x.ung>0?` − đã ứng ${fmt(x.ung)}${(x.ungL||[]).length?` (${x.ungL.map(u=>(u.d?dm(u.d)+": ":"")+fmt(u.amount)).join(", ")})`:""}`:""}${x.adjNote?` · Điều chỉnh: ${esc(x.adjNote)}`:""}</p>
       ${(x.vio||[]).length?`<div class="banner" style="margin:6px 0"><b>Chế tài tháng này</b> (theo Nội quy GV, Phần 8). Có thắc mắc, giải trình với quản lý trong 3 ngày làm việc, kèm bằng chứng.<br>${x.vio.map(v=>`${v.d?dm(v.d)+" · ":""}Lỗi ${esc(v.k)}: ${esc(v.name)}${v.note?` – ${esc(v.note)}`:""}: ${+v.amount?"−"+fmt(v.amount):"nhắc nhở"}`).join("<br>")}</div>`:""}
-      ${clsPayTable(x.rows,x.bonuses)}<p class="note" style="margin:6px 0 0">Phiếu lương chính thức · gửi ${new Date(x.sentAt||0).toLocaleString("vi-VN")}.</p>`; }
+      ${clsPayTable(x.rows,x.bonuses)}<p class="note" style="margin:6px 0 0">Phiếu lương chính thức · gửi ${new Date(x.sentAt||0).toLocaleString("vi-VN")}.</p>${slipCfBox(k)}`; }
   else if(est&&est.lessons){ const x=est, tot=x.base+(x.bonuses||[]).reduce((a,b)=>a+(+b.amount||0),0);
     h=`<div class="paytop"><div><span class="note">Tạm tính ${monthLabel(k)} · ${x.lessons} buổi</span><div class="paybig">${fmt(tot)}đ</div></div><span class="pill p">Tạm tính</span></div>
       ${x.noRate?'<p class="note" style="color:var(--a)">Có buổi chưa có mốc lương – báo quản lý.</p>':""}
-      ${clsPayTable(x.rows,x.bonuses)}<p class="note" style="margin:6px 0 0">Cập nhật ngay khi điểm danh. Chưa gồm thưởng và điều chỉnh; phiếu chính thức có sau 15:00 ngày 3 tháng sau – xác nhận qua Zalo trước 24:00 cùng ngày.</p>`; }
+      ${clsPayTable(x.rows,x.bonuses)}<p class="note" style="margin:6px 0 0">Cập nhật ngay khi điểm danh. Chưa gồm thưởng và điều chỉnh; phiếu chính thức có sau 15:00 ngày 3 tháng sau – xác nhận trên app trước 24:00 cùng ngày.</p>`; }
   else h=`<div class="empty">Chưa có buổi dạy nào trong ${monthLabel(k)}.</div>`;
   $("#myPay").innerHTML=h; }
 $("#mp-month").addEventListener("change",e=>{ S.mpMonth=e.target.value; renderMyPay(); });
@@ -5192,11 +5213,21 @@ const EN={
   "nhắn nhắc HV làm bài, báo lại GV":"remind the student to do homework, and update teacher",
   "vắng không phép 2 buổi liên tiếp":"absent without permission 2 lessons in a row","gọi / nhắn hỏi thăm lý do, động viên HV đi học, báo lại GV":"call / message to ask why, encourage the student to come back, and update teacher","trong nhóm Chăm sóc HV.":"in the Student Care group.",
   "Chỉ quản lý chuyển GV cover":"Only the manager can assign a cover teacher",
-  "Chưa gồm thưởng và điều chỉnh; phiếu chính thức có sau 15:00 ngày 3 tháng sau – xác nhận qua Zalo trước 24:00 cùng ngày.":"Excludes bonuses and adjustments; the official payslip is out after 15:00 on the 3rd of next month – confirm on Zalo before midnight that day.",
+  "Chưa gồm thưởng và điều chỉnh; phiếu chính thức có sau 15:00 ngày 3 tháng sau – xác nhận trên app trước 24:00 cùng ngày.":"Excludes bonuses and adjustments; the official payslip is out after 15:00 on the 3rd of next month – confirm it in the app before midnight that day.",
   "Bonus chính thức nằm trong phiếu lương có sau 15:00 ngày 3 tháng sau.":"Official bonuses are in the payslip out after 15:00 on the 3rd of next month.",
   "Check điểm test tự luận":"Check written test scores","đăng nhập tài khoản":"sign in to account","để nhập vào nhận xét cuối kì (GV có 48 tiếng sau buổi test).":"to enter in the end-term review (teachers have 48 hours after the test).","Gửi điểm cho GV":"Send the scores to teacher","xem bài của lớp này.":"find this class's answers.",
-  "Gửi phiếu lương chính thức":"Send official payslips","cho giáo viên trước 15:00 hôm nay (tab Lương → Gửi phiếu lương). GV xác nhận qua Zalo trước 24:00 cùng ngày.":"to teachers before 15:00 today (Pay tab → Send payslips). Teachers confirm on Zalo before midnight.",
-  "Xác nhận phiếu lương":"Confirm payslip","phiếu chính thức có sau 15:00 ngày 3 ở":"the official payslip is out after 15:00 on the 3rd under","Kiểm tra rồi xác nhận (hoặc báo sai lệch) với quản lý qua Zalo":"Check it, then confirm (or report errors) to the manager on Zalo","trước 24:00 hôm nay":"before midnight today","để kịp sửa.":"so it can be fixed in time.",
+  "Gửi phiếu lương chính thức":"Send official payslips",
+  "Xác nhận phiếu lương":"Confirm payslip","phiếu chính thức có sau 15:00 ngày 3 ở":"the official payslip is out after 15:00 on the 3rd under","Kiểm tra rồi bấm":"Check it, then press","(hoặc":"(or","ngay dưới phiếu,":"right under the payslip,",
+  "Xác nhận phiếu lương đúng":"Payslip is correct","✓ Xác nhận phiếu lương đúng":"✓ Payslip is correct","Báo sai lệch":"Report an error","Sai lệch (nếu có)":"Error (if any)","VD: thiếu buổi 12/12 lớp A1":"e.g. missing lesson 12/12 class A1",
+  "Kiểm tra phiếu, rồi xác nhận trên app":"Check the payslip, then confirm it in the app","trước 24:00 ngày 3":"before midnight on the 3rd","Có chỗ chưa đúng thì ghi rõ và bấm Báo sai lệch để quản lý sửa.":"If something is wrong, describe it and press Report an error so the manager can fix it.",
+  "✓ Đã xác nhận phiếu lương":"✓ Payslip confirmed","Đã báo sai lệch":"Error reported","Sửa":"Edit","Đã xác nhận phiếu lương":"Payslip confirmed","Đã báo sai lệch cho quản lý":"Error reported to the manager","Đã mở lại":"Reopened","Ghi rõ chỗ sai lệch":"Describe the error",
+  "✓ GV đã xác nhận phiếu":"✓ Teacher confirmed payslip","⚠ GV báo sai lệch:":"⚠ Teacher reported an error:","GV chưa xác nhận phiếu":"Teacher has not confirmed yet",
+  "rồi nhắc GV trong nhóm HỖ TRỢ GV xác nhận trên app (Lương của tôi) trước 24:00 cùng ngày. Cột Trạng thái hiện GV nào đã xác nhận / báo sai lệch.":"then remind teachers in the TEACHER SUPPORT group to confirm in the app (My pay) before midnight. The Status column shows who confirmed or reported an error.",
+  "Ai xin dời":"Who asked to move","Học viên xin dời":"Student asked to move","Giáo viên xin dời (bận / nghỉ gấp)":"Teacher asked to move (busy / urgent leave)","Giáo viên xin dời":"Teacher asked to move",
+  "CEO, Quản lý và lễ tân nhận thông báo.":"The CEO, manager and reception are notified.","Lý do:":"Reason:","Lễ tân: ghim lịch mới vào nhóm lớp, đặt nhắc hẹn.":"Reception: pin the new date in the class group and set a reminder.",
+  "Quy định: GV nghỉ đột xuất tối đa 1 lần/tháng/lớp – báo Quản lý trước.":"Rule: a teacher may take urgent leave at most once per month per class – tell the manager first.","(quy định 1 lần/tháng/lớp).":"(rule: once per month per class).",
+  "Buổi ôn tập cuối level – nhờ lễ tân gửi link test tự luận":"End-of-level review lesson – ask reception to send the written test link",
+  "Gửi link test tự luận":"Send the written test link","gửi link test tự luận đúng level lên nhóm lớp, hướng dẫn HV làm trong 60 phút, xong trước buổi test Speaking. Sau khi HV làm: vào":"post the written test link for the right level in the class group; students have 60 minutes and must finish before the Speaking test. After they finish, go to","check điểm và gửi GV.":"check the score and send it to the teacher.","trước 24:00 hôm nay":"before midnight today","để kịp sửa.":"so it can be fixed in time.",
 
   "Không nhận lương tháng đó.":"No pay for that month.",
   "→ cần":"→ needs",
