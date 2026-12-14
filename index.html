@@ -1589,8 +1589,8 @@ function renderEditor(){ const E=S.edit, c=E&&cById(E.classId), ed=$("#editor");
        <div class="field"><label for="e-billimg">${b.img?"Đổi ảnh bill":"Chụp / chọn ảnh bill"}</label><input type="file" id="e-billimg" accept="image/*"></div>
        <div class="field sm"><label for="e-billamt">Số tiền trên bill</label><input type="number" id="e-billamt" min="0" step="1000" value="${b.amount||""}" placeholder="VD 150000"></div>
        ${b.img?`<button type="button" class="btn ghost small" data-billdel>Xoá ảnh</button>`:""}</div></div>`; })():""}
-     <div class="field"><label for="e-foreign">GV nước ngoài dạy cùng</label><select id="e-foreign">${tOpts(E.foreign,"— Không có —",t=>t.name!==E.teacher)}</select></div>
-     <div class="field sm"><label for="e-fmin">Số phút GVNN</label><input type="number" id="e-fmin" value="${E.foreign?FMIN:""}" placeholder="${FMIN}" readonly title="Cố định ${FMIN} phút"></div></div>
+     ${tut?"":`<div class="field"><label for="e-foreign">GV nước ngoài dạy cùng</label><select id="e-foreign">${tOpts(E.foreign,"— Không có —",t=>t.name!==E.teacher)}</select></div>
+     <div class="field sm"><label for="e-fmin">Số phút GVNN</label><input type="number" id="e-fmin" value="${E.foreign?FMIN:""}" placeholder="${FMIN}" readonly title="Cố định ${FMIN} phút"></div>`}</div>
    ${cover?`<p class="note" style="margin:0">Quy định GV xin nghỉ / đổi lịch: báo QL tối thiểu 6 tiếng trước buổi học, trong khung 7:00–22:00 (đột xuất: gọi QL trước 4 tiếng). Off 1 ngày báo trước 2 tuần, nhiều ngày báo trước 1 tháng. GV chính tự tìm GV cover, không được thì báo QL.</p><div class="row"><div class="field"><label for="e-reason">Lý do ${esc(owner)} nghỉ</label><select id="e-reason">${REASONS.map(r=>`<option${E.reason===r?" selected":""}>${r}</option>`).join("")}</select></div>
      <div class="field"><label for="e-notice">Báo trước</label><select id="e-notice">${NOTICE.map(r=>`<option${E.notice===r?" selected":""}>${r}</option>`).join("")}</select></div></div>`:""}
    <div class="row">
@@ -1663,7 +1663,7 @@ async function saveLesson(){ const E=S.edit, c=cById(E.classId); if(!S.db) retur
   else if(E.kind==="stuabs"){ const m0=monthOf(E.date), p0=S.lessons.filter(l=>l.classId===c.id&&l.kind==="stuabs"&&monthOf(l.date)===m0&&l.absKind===E.absKind&&l.date<E.date&&l.id!==(ex&&ex.id)).length, over=E.absKind==="urgent"?p0>=1:p0>=2, wv=over&&E.waive&&(staff()||!!(ex&&ex.waive));
     if(wv&&!String(E.note||"").trim()) return toast("Ghi lý do hỗ trợ không trừ buổi vào ô Ghi chú"); doc=Object.assign(base,{teacher:c.teacher||"",absKind:E.absKind,waive:wv}); if(wv) doc.waiveBy=S.uid||""; }
   else { const sc=schedule(c); if(!E.exists&&sc.done>=sc.total) return toast(`Lớp đã đủ ${sc.total} buổi`); if(!E.teacher) return toast("Chọn người dạy");
-    if(E.foreign) E.foreignMin=FMIN;
+    if(isTut(c)){ E.foreign=""; E.foreignMin=""; } else if(E.foreign) E.foreignMin=FMIN;
     { const L=edStu(c,E.date); if(!L.length) return toast("Buổi này chưa có học viên nào. Kiểm tra danh sách HV và ngày bắt đầu học của HV (tab Lớp học → Sửa)."); const noA=L.filter(s=>!E.att[s.id]), noH=L.filter(s=>E.hw[s.id]!==true&&E.hw[s.id]!==false);
       document.querySelectorAll("#editor .stu.need").forEach(x=>x.classList.remove("need"));
       if(noA.length||noH.length){ [...noA,...noH].forEach(s=>{ const r=document.querySelector(`#editor [data-att^="${s.id}|"]`); if(r) r.closest(".stu").classList.add("need"); });
