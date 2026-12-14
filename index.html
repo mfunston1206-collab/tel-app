@@ -817,7 +817,10 @@ const monthEnd=d=>{ const x=pdate(monthOf(d)+"-01"); x.setMonth(x.getMonth()+1);
 const needBu=l=>l&&l.kind==="off"&&l.reason!=="Tạm nghỉ"&&!/^Lễ/.test(l.reason||"")&&l.date>="2026-12-01"&&!S.holidays.some(h=>h.date===l.date);
 // ngày theo giờ Việt Nam (không theo múi giờ của máy GV) – khoá điểm danh lúc 24:00 giờ VN
 const VNDATE=(()=>{ try{ return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Ho_Chi_Minh",year:"numeric",month:"2-digit",day:"2-digit"}); }catch(e){ return null; } })();
-const today=()=>{ const n=new Date(); if(VNDATE){ try{ return VNDATE.format(n); }catch(e){} } return dstr(new Date(n.getTime()+(n.getTimezoneOffset()+420)*6e4)); };
+// giờ lấy từ máy chủ (Cloudflare) – GV chỉnh giờ trên máy cũng không mở lại được điểm danh
+let SRVOFF=0; const syncClock=()=>{ if(!/^https?:/.test(location.protocol)) return; fetch(location.pathname+"?clock="+Date.now(),{method:"HEAD",cache:"no-store"}).then(r=>{ const d=Date.parse(r.headers.get("date")||""); if(d) SRVOFF=d-Date.now(); }).catch(()=>{}); };
+syncClock(); setInterval(syncClock,20*6e4);
+const today=()=>{ const n=new Date(Date.now()+SRVOFF); if(VNDATE){ try{ return VNDATE.format(n); }catch(e){} } return dstr(new Date(n.getTime()+(n.getTimezoneOffset()+420)*6e4)); };
 const monthOf=d=>(d||"").slice(0,7);
 const dm=d=>{ if(!d) return "—"; const p=pdate(d); return `${WD[p.getDay()]} ${p.getDate()}/${p.getMonth()+1}`; };
 const monthLabel=m=>{ const [y,mo]=m.split("-"); return `Tháng ${+mo}/${y}`; };
