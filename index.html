@@ -1080,8 +1080,8 @@ function buildTasks(){ const t=today(), T=[], t1=addDays(t,1), t3=addDays(t,3);
         KID_MS.forEach(([u,txt])=>{ if(maxU<u) return; const af=U.find(x=>x.u>u), due=af?af.d:(nx?nx.date:t);
           add(Object.assign({},base,{key:`kidms|${u}`,kind:"act",from:addDays(due,-3),due,teacher:teacherOn(c,due)||who,txt:`Lớp đã học đến Unit ${u}: <b>${txt}</b>. Làm trong buổi gần nhất, chấm rồi báo CS kết quả.`})); }); } }
     (c.students||[]).filter(e=>stuActive(e,t)).forEach(e=>{ const L=taught.filter(l=>l.att&&l.att[e.id]), last=L.slice(-2);
-      if(last.length===2&&last.every(l=>l.att[e.id]==="A")) add(Object.assign({},base,{key:`abs2|${e.id}|${last[1].date}`,kind:"stu",from:last[1].date,due:last[1].date,
-        txt:`<b>${esc(e.name)}</b> vắng không phép 2 buổi liên tiếp (${last.map(l=>dm(l.date)).join(", ")}) → báo CS ngay trong ngày để hỏi thăm trong nhóm Chăm sóc HV.`}));
+      if(last.length===2&&last.every(l=>l.att[e.id]==="A")) add(Object.assign({},base,{key:`abs2|${e.id}|${last[1].date}`,kind:"stu",teacher:"Lễ tân",rec:true,from:last[1].date,due:addDays(last[1].date,1),
+        txt:`<b>${esc(e.name)}</b> vắng không phép 2 buổi liên tiếp (${last.map(l=>dm(l.date)).join(", ")}) → gọi / nhắn hỏi thăm lý do, động viên HV đi học, báo lại GV ${esc(c.teacher||"")} trong nhóm Chăm sóc HV.`}));
       const NH=L.filter(l=>l.att[e.id]==="x"&&l.hw&&l.hw[e.id]===false); if(NH.length>3){ const ld=NH[NH.length-1].date; add(Object.assign({},base,{key:`hw|${e.id}|${NH.length}`,kind:"stu",from:ld,due:ld,
         txt:`<b>${esc(e.name)}</b> chưa làm bài tập ${NH.length} buổi → báo CS ngay trong ngày để trung tâm nhắc HV.`})); } });
     if(!isTut(c)&&sc.done>=12){ const r18=sc.rows.find(r=>r.no===18);
@@ -5149,6 +5149,7 @@ const EN={
   "Không chuẩn bị phòng, vệ sinh trước giờ học và khi đóng ca":"Not preparing or cleaning rooms before class and at close",
   "Theo Lộ trình lương và Nội quy Lễ tân TEL 2026. Lễ tân tự bấm":"Per the Pay path and TEL Reception Rules 2026. Reception clicks",
   "Nghe /20":"Listening /20",
+  "vắng không phép 2 buổi liên tiếp":"absent without permission 2 lessons in a row","gọi / nhắn hỏi thăm lý do, động viên HV đi học, báo lại GV":"call / message to ask why, encourage the student to come back, and update teacher","trong nhóm Chăm sóc HV.":"in the Student Care group.",
   "Chỉ quản lý chuyển GV cover":"Only the manager can assign a cover teacher",
   "Chưa gồm thưởng và điều chỉnh; phiếu chính thức có sau 15:00 ngày 3 tháng sau – xác nhận qua Zalo trước 24:00 cùng ngày.":"Excludes bonuses and adjustments; the official payslip is out after 15:00 on the 3rd of next month – confirm on Zalo before midnight that day.",
   "Bonus chính thức nằm trong phiếu lương có sau 15:00 ngày 3 tháng sau.":"Official bonuses are in the payslip out after 15:00 on the 3rd of next month.",
