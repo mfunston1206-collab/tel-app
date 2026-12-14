@@ -1600,7 +1600,7 @@ function renderEditor(){ const E=S.edit, c=E&&cById(E.classId), ed=$("#editor");
      <div class="field sm"><label for="e-tend">Kết thúc</label><input type="time" id="e-tend" value="${esc(E.tend)}"></div>
      <div class="field sm"><span class="lbl">Thời lượng</span><div id="e-dur" style="padding:9px 0;font-weight:600"></div></div></div>
    <p class="note warnline" style="margin:-4px 0 4px">⚠️ Nếu dạy khác nội dung đã ghi (theo giáo trình), GV vui lòng ghi đúng nội dung đã dạy và báo trung tâm (QL) để tránh bị chế tài.</p>
-   ${tut?`<label class="chk" style="font-size:13.5px"><input type="checkbox" id="e-appr"${E.approved?" checked":""}> Đã báo QL trước khi thay đổi thời lượng</label>`:`<label class="chk" style="font-size:13.5px"><input type="checkbox" id="e-cok"${E.contentOk?" checked":""}> Đã báo Quản lý trước khi đổi nội dung dạy</label>`}
+   ${tut?`<label class="chk" style="font-size:13.5px"><input type="checkbox" id="e-appr"${E.approved?" checked":""}> Đã báo Quản lý trước khi thay đổi thời lượng</label>`:`<label class="chk" style="font-size:13.5px"><input type="checkbox" id="e-cok"${E.contentOk?" checked":""}> Đã báo Quản lý trước khi đổi nội dung dạy</label>`}
    <div class="split"><h3>Điểm danh (${edStu(c,E.date).length})</h3>${S.role==="teacher"?"":`<span class="actions"><button class="btn ghost small" type="button" data-allx>Tất cả có mặt</button><button class="btn ghost small" type="button" data-allhw>Tất cả làm BT</button></span>`}</div>
    <p class="note" style="margin:0">✓ có mặt · P vắng có phép · A vắng không phép · mỗi học viên (kể cả vắng) phải chọn <b>Làm BT</b> hoặc <b>Chưa làm</b> (chưa chọn đủ thì không lưu được) · ô bên dưới mỗi tên: ghi chú riêng cho học viên trong buổi này.</p>
    <p class="note" style="margin:6px 0 0;padding:6px 10px;border-left:3px solid var(--warn);background:var(--warn-soft);color:var(--warn);font-weight:600;border-radius:4px">GV lưu ý: tick đúng tình trạng làm homework (Làm BT / Chưa làm) của từng học viên để trung tâm theo dõi và nhắc bài.</p>
@@ -4090,7 +4090,7 @@ const EN={
 "Đổi GV phụ trách":"Change teacher in charge",
 "+ Buổi ngoài lịch":"+ Off-schedule lesson",
 "buổi dạy thay":"cover lessons",
-"Đã báo QL trước khi thay đổi thời lượng":"Told the manager before changing the duration",
+"Đã báo Quản lý trước khi thay đổi thời lượng":"Told the manager before changing the duration",
 "Điểm danh (":"Attendance (",
 "P vắng có phép · A vắng không phép · BT: làm bài tập":"P excused · A unexcused · HW: homework done",
 "vắng có phép":"excused","vắng không phép":"unexcused","có phép":"excused","không phép":"unexcused",
