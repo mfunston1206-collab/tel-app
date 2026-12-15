@@ -1542,7 +1542,7 @@ function gvOffWarn(cid,date,kind){ const c=cById(cid); if(!c) return ""; const t
   return `<p class="note" style="margin:6px 0 0${late?";color:var(--a);font-weight:600":""}">⚠ GV phải báo Quản lý ít nhất 6 tiếng trước giờ học và trong khung 7:00–22:00. Báo muộn hơn hoặc ngoài khung giờ này sẽ tính OFF đột xuất, phạt 20.000đ (Nội quy, lỗi 1).</p>`+(W.length?`<p class="note" style="margin:4px 0 0;color:var(--a)">${W.map(x=>"⚠ "+x).join("<br>")}</p>`:""); }
 function cmdHelp(c){ if(c.coverOnly) return ""; const tut=isTut(c), T=S.role==="teacher", st=staff();
   const R=(tut?[
-    ["Học viên báo nghỉ 1 buổi","Mở buổi đó → bấm <b>Học viên nghỉ</b> → chọn <b>Báo trước</b> hoặc <b>Đột xuất</b>, ghi lý do → Lưu. App tự xếp loại off, lễ tân xếp buổi bù."],
+    ["Học viên báo nghỉ 1 buổi","Đến ngày học, bấm vào buổi đó trong lịch lớp → bấm <b>Học viên nghỉ</b> (cạnh <b>Có dạy</b> / <b>Lớp nghỉ</b>) → chọn <b>Báo trước</b> hoặc <b>Đột xuất</b>, ghi lý do → Lưu. App tự xếp loại off; nếu không trừ buổi, GV sắp xếp dạy bù trong 7 ngày."],
     ["HV xin dời 1 buổi sang ngày khác","Bấm <b>▸ Buổi tới … xem kế hoạch 2 tuần</b> → bấm "+(T?"<b>Xin nghỉ / dời</b> → <b>Dời sang ngày khác</b>":"<b>Dời</b>")+" ở buổi đó → chọn ngày giờ mới và <b>Ai xin dời</b> → Lưu. CEO, QL, lễ tân nhận thông báo."],
     ["GV nghỉ hoặc muốn dời buổi",T?"Ở buổi đó bấm <b>Xin nghỉ / dời</b> → chọn <b>Có GV dạy thay</b>, <b>Dời sang ngày khác</b> hoặc <b>Lớp nghỉ</b>.":"QL bấm <b>Chuyển GV cover</b> hoặc <b>Dời</b> ở buổi đó."],
     ["Hôm nay có dạy nhưng không đúng lịch","Bấm <b>Hôm nay có dạy</b> rồi điểm danh."],
