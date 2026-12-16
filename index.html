@@ -886,6 +886,7 @@ const attOpenDays=()=>{ const t=today(); return vnHour()<1?[t,addDays(t,-1)]:[t]
 const ATT_REOPEN="2026-12-01";
 // buổi trước ngày này không còn nhắc "chưa điểm danh" (app bắt đầu dùng từ 1/12/2026)
 const ATT_FROM="2026-12-01";
+const VID_FROM="2026-12-15"; // video bù trước ngày này lễ tân đã gửi ngoài app
 const attOpen=date=>attOpenDays().includes(date)||(!!ATT_REOPEN&&date>=ATT_REOPEN&&date<=today());
 const dayLocked=date=>S.role==="manager"||(S.role==="teacher"&&!attOpen(date)); // quản lý không điểm danh hộ (chỉ CEO, lễ tân) // teachers may only take attendance on the lesson day
 const myTeacher=()=>{ const p=S.meDoc||S.people.find(x=>x.id===S.uid); return p&&p.teacher||""; };
@@ -1403,7 +1404,7 @@ function renderHome(){ const t=today(), me=myTeacher(), role=S.role, kind=role==
   const pend=act.reduce((a,c)=>a+schedule(c).rows.filter(r=>r.status==="planned"&&r.date<t&&r.date>=ATT_FROM).length,0);
   const todayN=act.filter(c=>schedule(c).rows.some(r=>r.date===t&&r.status!=="holiday"&&r.status!=="off")).length;
   const all=myTasks().filter(x=>kind!=="reception"||x.rec), over=all.filter(x=>!x.done&&x.over).length, open=all.filter(x=>!x.done&&tStat(x)!=="up").length;
-  const vid=S.lessons.reduce((a,l)=>a+(l.kind!=="taught"||isTut(cById(l.classId))?0:Object.entries(l.att||{}).filter(([sid,v])=>(v==="P"||v==="A")&&!(l.video&&l.video[sid]&&l.video[sid].sent)).length),0);
+  const vid=S.lessons.reduce((a,l)=>a+(l.kind!=="taught"||l.date<VID_FROM||isTut(cById(l.classId))?0:Object.entries(l.att||{}).filter(([sid,v])=>(v==="P"||v==="A")&&!(l.video&&l.video[sid]&&l.video[sid].sent)).length),0);
   const K=[];
   if(kind==="boss"){ const stuN=act.reduce((a,c)=>a+stuOn(c,t).length,0); K.push(["Lớp đang học",act.length,"lop"],["Học viên đang học",stuN,"stu"],["Buổi chưa điểm danh",pend,"att",pend?"bad":""],["Việc quá hạn",over,"todo",over?"bad":""]);
     if(S.payOK){ try{ const R=payroll(m); K.push(["Lương buổi dạy "+monthLabel(m).replace("Tháng ","T"),fmt(R.reduce((a,r)=>a+r.base,0))+"đ","pay"]); }catch(e){} } }
@@ -1945,7 +1946,7 @@ const sentLine=v=>v&&v.sent?`<span class="pill ok">Đã gửi</span> <span class
 let vOpen="";
 function renderVid(){ const m=monthSel($("#v-month")), mode=$("#v-show").value, items=[];
   S.lessons.filter(l=>l.kind==="taught"&&monthOf(l.date)===m).forEach(l=>{ const c=cById(l.classId); if(!c||isTut(c)) return; // lớp kèm: không gửi video bù
-    Object.entries(l.att||{}).forEach(([sid,v])=>{ if(v!=="P"&&v!=="A") return; const s=(c.students||[]).find(x=>x.id===sid), vd=l.video&&l.video[sid], sent=!!(vd&&vd.sent);
+    Object.entries(l.att||{}).forEach(([sid,v])=>{ if(v!=="P"&&v!=="A") return; const s=(c.students||[]).find(x=>x.id===sid), vd=l.video&&l.video[sid], sent=!!(vd&&vd.sent)||l.date<VID_FROM;
       if(mode==="todo"&&sent||mode==="done"&&!sent) return; items.push({l,c,sid,name:s?s.name:"(đã xoá)",v,sent,vd}); }); });
   items.sort((a,b)=>a.l.date.localeCompare(b.l.date)||a.c.name.localeCompare(b.c.name));
   needNames(items.filter(x=>x.vd&&x.vd.by).map(x=>x.vd.by));
@@ -1954,7 +1955,7 @@ function renderVid(){ const m=monthSel($("#v-month")), mode=$("#v-show").value, 
     items.map(x=>{ const key=x.l.id+"|"+x.sid, own=teacherOn(x.c,x.l.date);
       return `<tr><td style="white-space:nowrap">${dm(x.l.date)}</td><td><b>${esc(x.c.code||"—")}</b><div class="note">${esc(x.c.name)}</div></td><td>${esc(own)}${x.l.teacher&&x.l.teacher!==own?`<div class="note">dạy thay: ${esc(x.l.teacher)}</div>`:""}</td>
       <td><b>${esc(x.name)}</b></td><td><span class="pill ${x.v==="P"?"p":"a"}">${x.v}</span></td><td>${esc(x.l.content||"")}</td>
-      <td style="white-space:nowrap">${x.sent?`<span class="pill ok">Đã gửi</span> <span class="note">${esc(S.names[x.vd.by]||"lễ tân")} · ${x.vd.at?tm(x.vd.at):""}</span> <button class="btn ghost small" type="button" data-vundo="${key}">Bỏ</button>`
+      <td style="white-space:nowrap">${x.sent&&!(x.vd&&x.vd.sent)?`<span class="pill ok">Đã gửi</span> <span class="note">trước 15/12</span>`:x.sent?`<span class="pill ok">Đã gửi</span> <span class="note">${esc(S.names[x.vd.by]||"lễ tân")} · ${x.vd.at?tm(x.vd.at):""}</span> <button class="btn ghost small" type="button" data-vundo="${key}">Bỏ</button>`
         :`<button class="btn small" type="button" data-vsent="${key}">Đã gửi video</button>`}</td></tr>`; }).join("")+`</tbody></table>`
     :`<div class="empty">${mode==="todo"?"Không còn học viên nào chờ video trong "+monthLabel(m)+".":"Chưa có dữ liệu."}</div>`); }
 $("#v-month").addEventListener("change",renderVid); $("#v-show").addEventListener("change",()=>{ vOpen=""; renderVid(); });
@@ -3373,7 +3374,7 @@ function decideRole(){ const prev=S.role; if(S.owner) S.role="ceo"; else { const
   { const w=$("#whoName"); if(w) w.title=window.TELemail||""; let em=$("#whoEmail"); if(!em&&w){ em=document.createElement("div"); em.id="whoEmail"; em.className="sub"; em.style.cssText="font-size:12px;opacity:.85"; w.after(em); } if(em) em.textContent=window.TELemail||""; }
   if(prev!==S.role) buildTabs(); syncKeys(); subStaff(); if(S.role==="manager") subPay(); if(S.role==="teacher") subPayMine(); }
 function videoBadge(){ const b=$("#tab-vid"); if(!b) return; let n=0;
-  S.lessons.forEach(l=>{ if(l.kind!=="taught"||isTut(cById(l.classId))) return; Object.entries(l.att||{}).forEach(([sid,v])=>{ if((v==="P"||v==="A")&&!(l.video&&l.video[sid]&&l.video[sid].sent)) n++; }); });
+  S.lessons.forEach(l=>{ if(l.kind!=="taught"||l.date<VID_FROM||isTut(cById(l.classId))) return; Object.entries(l.att||{}).forEach(([sid,v])=>{ if((v==="P"||v==="A")&&!(l.video&&l.video[sid]&&l.video[sid].sent)) n++; }); });
   b.innerHTML=`<span class="ti2" aria-hidden="true">${TAB_IC.vid}</span>`+(n?`Video bù (${n})`:"Video bù"); }
 // cấp của giáo viên hiện ngay dưới tên ở góc phải trên cùng
 function whoGrade(){ const w=$("#whoName"); if(!w) return; let el=$("#whoGrade"); const me=myTeacher(), t=me&&tByName(me);
@@ -4114,7 +4115,7 @@ const EN={"Trước khi lưu:":"Before saving:","báo quản lý trong nhóm CH�
 "cần quyền Editor":"needs Editor access",
 "học viên tái phí":"students re-enrolled",
 "mỗi dòng một tên":"one name per line",
-"Đã ghi gửi video":"Video marked as sent",
+"Đã ghi gửi video":"Video marked as sent","trước 15/12":"before 15/12",
 "Đã lưu mức riêng":"Custom rate saved",
 "Đổi lịch cố định":"Change fixed schedule",
 "10.000/bé/tháng":"10,000/child/month",
