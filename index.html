@@ -1414,7 +1414,7 @@ function renderHome(){ const t=today(), me=myTeacher(), role=S.role, kind=role==
   // notices
   const tasks=all.filter(x=>!x.done&&tStat(x)!=="up").sort((a,b)=>(b.over?1:0)-(a.over?1:0)||(a.due||"9").localeCompare(b.due||"9"));
   const items=[];
-  S.holidays.filter(h=>h.date>=t&&h.date<=addDays(t,30)).sort((a,b)=>a.date.localeCompare(b.date)).forEach(h=>items.push({imp:1,txt:`Ngày nghỉ: <b>${esc(h.name||"")}</b> – tất cả các lớp nghỉ`,d:h.date}));
+  S.holidays.filter(h=>h.date>=t&&h.date<=addDays(t,30)&&!(S.anns||[]).some(a=>a.kind==="ann"&&!a.to&&(a.until||"")>=t&&(a.until||"")>=h.date)).sort((a,b)=>a.date.localeCompare(b.date)).forEach(h=>items.push({imp:1,txt:`Ngày nghỉ: <b>${esc(h.name||"")}</b> – tất cả các lớp nghỉ`,d:h.date}));
   (S.anns||[]).filter(a=>(a.until||"")>=t&&annVis(a)).sort((x,y)=>(y.at||0)-(x.at||0)).forEach(a=>items.unshift({imp:1,tag:"THÔNG BÁO",txt:`<span data-noi18n>${esc(a.title||"")}</span>`,d:""}));
   if(kind==="boss"){ const byT={}; tasks.filter(x=>x.over).forEach(x=>{ const k=x.teacher||"—"; byT[k]=(byT[k]||0)+1; });
     Object.entries(byT).sort((a,b)=>b[1]-a[1]).forEach(([n,c])=>items.push({imp:1,tag:"Quá hạn",txt:`<b>${esc(n)}</b>: ${c} việc quá hạn`,d:""}));
