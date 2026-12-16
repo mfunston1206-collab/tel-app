@@ -1376,7 +1376,8 @@ function annForm(p){ p=p||{title:"",body:"",stu:"",until:addDays(today(),7)};
 function renderAnnAdmin(){ const card=$("#annCard"); if(!card) return; card.hidden=S.role!=="ceo"; if(card.hidden) return; const t=today();
   const A=(S.anns||[]).slice().sort((a,b)=>(b.at||0)-(a.at||0));
   $("#annList").innerHTML=A.length?`<table><tbody>${A.map(a=>`<tr><td style="white-space:nowrap">${dm(dstr(new Date(a.at||Date.now())))}</td><td><b>${esc(a.title||"")}</b> ${(a.until||"")>=t?'<span class="pill ok">Đang hiện</span>':'<span class="pill mut">Đã hết hạn</span>'} <span class="note">đến hết ${a.until?dm(a.until):"—"}</span></td><td class="n"><button class="btn danger small" type="button" data-anndel="${esc(a.id)}">Gỡ</button></td></tr>`).join("")}</tbody></table>`:`<div class="empty">Chưa đăng thông báo nào.</div>`; }
-function annHome(){ const t=today(), A=(S.anns||[]).filter(a=>(a.until||"")>=t).sort((a,b)=>(b.at||0)-(a.at||0));
+const annVis=a=>!a.to||staff()||a.to===myTeacher();
+function annHome(){ const t=today(), A=(S.anns||[]).filter(a=>(a.until||"")>=t&&annVis(a)).sort((a,b)=>(b.at||0)-(a.at||0));
   const seen=id=>{ try{ return localStorage.getItem("tel_ann_"+id)==="1"; }catch(e){ return false; } };
   return A.filter(a=>!seen(a.id)).map(a=>`<div class="card annbox"><div class="annhead">📣 Thông báo từ trung tâm</div><div class="anntitle" data-noi18n>${esc(a.title||"")}</div><div class="annbody" data-noi18n>${esc(a.body||"").replace(/\n/g,"<br>")}</div><div class="split" style="margin-top:10px"><span class="note">Đăng ${dm(dstr(new Date(a.at||Date.now())))}${a.by?" · "+esc(a.by):""}</span><button class="btn small" type="button" data-annseen="${esc(a.id)}">Đã đọc</button></div></div>`).join(""); }
 document.addEventListener("click",async e=>{
@@ -1408,7 +1409,7 @@ function renderHome(){ const t=today(), me=myTeacher(), role=S.role, kind=role==
   const tasks=all.filter(x=>!x.done&&tStat(x)!=="up").sort((a,b)=>(b.over?1:0)-(a.over?1:0)||(a.due||"9").localeCompare(b.due||"9"));
   const items=[];
   S.holidays.filter(h=>h.date>=t&&h.date<=addDays(t,30)).sort((a,b)=>a.date.localeCompare(b.date)).forEach(h=>items.push({imp:1,txt:`Ngày nghỉ: <b>${esc(h.name||"")}</b> – tất cả các lớp nghỉ`,d:h.date}));
-  (S.anns||[]).filter(a=>(a.until||"")>=t).sort((x,y)=>(y.at||0)-(x.at||0)).forEach(a=>items.unshift({imp:1,tag:"THÔNG BÁO",txt:`<span data-noi18n>${esc(a.title||"")}</span>`,d:""}));
+  (S.anns||[]).filter(a=>(a.until||"")>=t&&annVis(a)).sort((x,y)=>(y.at||0)-(x.at||0)).forEach(a=>items.unshift({imp:1,tag:"THÔNG BÁO",txt:`<span data-noi18n>${esc(a.title||"")}</span>`,d:""}));
   if(kind==="boss"){ const byT={}; tasks.filter(x=>x.over).forEach(x=>{ const k=x.teacher||"—"; byT[k]=(byT[k]||0)+1; });
     Object.entries(byT).sort((a,b)=>b[1]-a[1]).forEach(([n,c])=>items.push({imp:1,tag:"Quá hạn",txt:`<b>${esc(n)}</b>: ${c} việc quá hạn`,d:""}));
     act.map(c=>({c,n:schedule(c).rows.filter(r=>r.status==="planned"&&r.date<t&&r.date>=ATT_FROM).length})).filter(x=>x.n).sort((a,b)=>b.n-a.n).slice(0,4).forEach(x=>items.push({tag:"Điểm danh",txt:`<b>${esc(x.c.code||x.c.name)}</b> (${esc(x.c.teacher||"")}): ${x.n} buổi chưa điểm danh`,d:""}));
@@ -2877,6 +2878,8 @@ async function saveFee(sid){ const v=id=>+$("#"+id).value||0, c=cById($("#f-clas
   try{ const id=uid(); await S.db.doc("fees/"+id).set(rec); let autoMsg="";
     if(autoR){ try{ const old=+c.total||0, P=(Array.isArray(c.pkgs)&&c.pkgs.length?c.pkgs.map(Number):[old]).concat([lessons]), sv=sById(sid)||{}, kid=!!(sv.kid||sv.parent), k=kid?(rec.full||lessons*(+c.minutes||90)>=3*12*90?"kidRenew3":"kidRenew"):"tutor";
         await S.db.doc(cPath(c)).update({pkgs:P,total:old+lessons,renewedOn:rec.date,renewType:k});
+        try{ const e=(c.students||[]).find(x=>x.sid===sid&&(!x.left||x.left>today())), nm=(e&&e.name)||sv.name||"", nx=schedule(Object.assign({},c,{pkgs:P,total:old+lessons})).rows.find(r=>r.status==="planned"&&r.no>old), tn=c.teacher||"", cc=(c.code||c.name).split(" ")[0], ts=Date.now();
+          await S.db.doc("holidays/ann_"+ts).set({kind:"ann",to:tn,title:`🎉 Chúc mừng giáo viên ${tn}!`,body:`Cảm ơn giáo viên đã tận tâm trong các buổi dạy lớp ${cc}. Học viên ${nm} đã tái phí thêm ${lessons} buổi, bắt đầu từ buổi học tiếp theo${nx?` (${dm(nx.date)})`:""}.`,until:addDays(today(),7),at:ts,by:S.names[S.uid]||""}); }catch(err){}
         autoMsg=` · Đã thêm gói ${P.length} (${lessons} buổi) cho lớp ${(c.code||c.name).split(" ")[0]} và ghi tái phí cho ${c.teacher||"giáo viên"}`; }catch(err){ autoMsg=" · Chưa cộng được số buổi cho lớp, nhờ quản lý sửa số buổi khoá"; } }
     if(isKid(c)&&S.fees.some(f=>f.sid===sid&&f.classId===c.id&&!f.void&&["pay","opening","transfer"].includes(f.kind))){ const e=(c.students||[]).find(x=>x.sid===sid), mins=lessons*(rec.lmin||feeMinOf(c)||+c.minutes||90), k=rec.full||mins>=3*12*90?"kidRenew3":"kidRenew";
       try{ await S.db.doc(cPath(c)).update({kidRen:(c.kidRen||[]).concat([{d:rec.date,sid,n:(e&&e.name)||"",k,fee:id}])}); }catch(err){} }
