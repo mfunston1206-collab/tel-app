@@ -2448,14 +2448,12 @@ function remItems(){ const out=[];
     if(feeAlert(c,t,REM_LIST).on) out.push({c,e,s,t});
     else if(isTut(c)&&!t.bought&&!+c.unitMin&&(c.students||[]).filter(x=>stuState(x)==="active").length<=1){ const sc=schedule(c), r=(+sc.total||0)-sc.done; if(sc.total&&r<=REM_LIST) out.push({c,e,s,t:Object.assign({},t,{bought:+sc.total,rem:r,hours:false,noRc:true})}); } }));
   return out.sort((a,b)=>a.t.rem-b.t.rem||b.t.owe-a.t.owe); }
-function afterFee(x){ const c=x.c, auto=isTut(c)&&!+c.unitMin&&(c.students||[]).filter(e=>stuState(e)==="active").length<=1, nm=(x.s&&x.s.name)||x.e.name;
-  const L=[`Bấm <b>Thu học phí</b> → chọn <b>gói học phí</b>, nhập <b>số tiền thu</b>, <b>ngày thu</b> → <b>Lưu</b>.`,
-    auto?`App tự làm: <b>thêm gói mới</b> vào lớp ${esc(c.code||c.name)} (số buổi đếm lại từ 1), <b>ghi tái phí</b> và <b>đăng lời chúc mừng</b> cho giáo viên ${esc(c.teacher||"")} trên Trang chủ. Lễ tân xem dòng báo hiện ra sau khi lưu.`
-        :`Lớp này app <b>không tự cộng</b> số buổi: báo <b>quản lý</b> cập nhật <b>Số buổi khoá</b> của lớp ${esc(c.code||c.name)} và ghi tái phí.`,
-    `Gửi <b>phiếu thu</b> (hiện ra sau khi lưu) cho ${x.s&&x.s.parent?"phụ huynh":"học viên"} ${esc(nm)} qua Zalo.`,
-    `Báo <b>lịch học gói mới</b> cho ${x.s&&x.s.parent?"phụ huynh":"học viên"}: ngày học tiếp theo, giờ học.`,
-    `Mở <b>Điểm danh</b> → lớp ${esc(c.code||c.name)}: kiểm tra đầu trang hiện đúng <b>gói mới</b> và ngày học tiếp theo.`];
-  return `<div class="sub-card" style="margin:4px 0"><b>Việc cần làm sau khi thu học phí · ${esc(nm)}</b><ol style="margin:6px 0 4px;padding-left:20px;line-height:1.7">${L.map(t=>`<li>${t}</li>`).join("")}</ol><p class="note" style="margin:0"><b>Giáo viên ${esc(c.teacher||"")}:</b> không cần làm gì thêm. ${auto?"App tự xếp lịch gói mới và báo giáo viên trên Trang chủ; giáo viên điểm danh như bình thường từ buổi tiếp theo.":"Giáo viên điểm danh như bình thường sau khi quản lý cập nhật số buổi."}</p></div>`; }
+function afterFee(x){ const c=x.c, auto=isTut(c)&&!+c.unitMin&&(c.students||[]).filter(e=>stuState(e)==="active").length<=1, ph=x.s&&x.s.parent?"phụ huynh":"học viên";
+  const L=[auto?`<b>Thu học phí</b> → chọn gói, nhập số tiền, ngày thu → <b>Lưu</b> – để app tự thêm gói mới vào lớp và ghi tái phí cho giáo viên.`
+              :`<b>Thu học phí</b> → chọn gói, nhập số tiền, ngày thu → <b>Lưu</b>, rồi báo quản lý sửa <b>Số buổi khoá</b> – để lớp có lịch gói mới.`,
+    `Gửi <b>phiếu thu</b> qua Zalo – để ${ph} giữ làm biên nhận.`,
+    `Báo <b>lịch học tiếp theo</b> – để ${ph} nắm buổi đầu của gói mới.`];
+  return `<ol style="margin:4px 0;padding-left:20px;line-height:1.7">${L.map(t=>`<li>${t}</li>`).join("")}</ol>`; }
 function zaloMsg(x){ const {c,s,t}=x, nm=(s&&s.name)||x.e.name, fee=classFee(c), ph=isKid(c)||!!(s&&s.parent);
   const cur=t.curMin||+c.minutes||90, nl=t.hours&&fee.lessons?Math.floor(fee.lessons*fee.lmin/cur):fee.lessons;
   let m=`Em chào ${ph?"phụ huynh":"anh/chị"},\nTrung tâm xin thông báo học phí của ${nm} `;
