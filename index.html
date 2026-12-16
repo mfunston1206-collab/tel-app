@@ -1403,7 +1403,9 @@ document.addEventListener("change",e=>{ if(e.target.id!=="an-tpl"||e.target.valu
   $("#an-title").value=x.title; $("#an-body").value=x.body; $("#an-until").value=addDays(today(),x.d||7); const w=$("#an-stuwrap"); if(w){ w.hidden=!x.stu; $("#an-stu").value=x.stu||""; }
   toast("Đã điền mẫu – thay các chỗ trong [ngoặc vuông] rồi bấm Đăng"); });
 document.addEventListener("toggle",e=>{ const d=e.target; if(!d||!d.classList||!d.classList.contains("annbox")) return; const id=d.id.slice(4); S.annOpen=S.annOpen||new Set(); S.annOpen[d.open?"add":"delete"](id); },true);
-document.addEventListener("click",e=>{ const b=e.target.closest("[data-annopen]"); if(!b) return; const id=b.dataset.annopen; S.annOpen=S.annOpen||new Set(); S.annOpen.add(id); try{ localStorage.removeItem("tel_ann_"+id); }catch(err){} if(typeof renderHome==="function") renderHome(); const d=document.getElementById("ann_"+id); if(d){ d.open=true; d.scrollIntoView({block:"start",behavior:"smooth"}); } });
+document.addEventListener("click",e=>{ const b=e.target.closest("[data-annopen]"); if(!b) return; const a=(S.anns||[]).find(x=>x.id===b.dataset.annopen); if(!a) return;
+  $("#modalBody").innerHTML=`<div class="split"><div class="annhead" style="margin:0">📣 Thông báo từ trung tâm</div><button class="btn ghost small" type="button" data-mclose>Đóng</button></div><h2 id="modalTitle" data-noi18n style="margin:8px 0">${esc(a.title||"")}</h2><div class="annbody" data-noi18n>${esc(a.body||"").replace(/\n/g,"<br>")}</div><p class="note" data-noi18n style="margin:12px 0 0">${a.to?esc(a.by||""):`CEO${a.by&&a.by!=="CEO"?", "+esc(a.by):""}`}</p>`;
+  const M=$("#modal"); M.hidden=false; });
 document.addEventListener("click",async e=>{
   const h=e.target.closest("[data-hann]"); if(h){ const [f,to,...n]=h.dataset.hann.split("|"); $("#annBox").innerHTML=annForm(annTpl(f,to,n.join("|"))); $("#annCard").scrollIntoView({block:"start",behavior:"smooth"}); return; }
   if(e.target.closest("[data-annnew]")){ $("#annBox").innerHTML=annForm(); return; }
@@ -1445,7 +1447,7 @@ function renderHome(){ const t=today(), me=myTeacher(), role=S.role, kind=role==
   const list=ROLE_TABS[role]||[];
   $("#homeTiles").innerHTML=HOME_TILES[kind].filter(([k])=>k==="guide"||k==="handbook"||list.includes(k)).map(([k,n,c])=>`<button type="button" class="tile ${c}" ${k==="guide"?'data-guide':k==="handbook"?'data-dl="so-tay-giao-vien.pdf"':`data-gotab="${k}"`}><span class="ti">${TILE_IC[k]||""}</span><span>${n}</span></button>`).join("");
   $("#homeToday").innerHTML=todayHtml(kind==="teacher");
-  $("#homeWarn").innerHTML=kind==="teacher"?attWarn():""; $("#homeAnn").innerHTML=annHome(); }
+  $("#homeWarn").innerHTML=kind==="teacher"?attWarn():""; $("#homeAnn").innerHTML=""; }
 // giáo viên chỉ điểm danh được trong ngày học (đến 1:00 sáng hôm sau): nhắc ngay trên Trang chủ trước khi buổi bị khoá
 function attWarn(){ const t=today(), me=myTeacher(), now=new Date(), hm=String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0");
   const C=S.classes.filter(c=>c.active!==false&&(c.teacher===me||c.coverOnly));
