@@ -1125,7 +1125,7 @@ const tOpts=(sel,blank,f)=>(blank!=null?`<option value="">${blank}</option>`:"")
 
 /* ---------- ĐIỂM DANH ---------- */
 /* ---------- NHẮC VIỆC: tasks per class/teacher; teachers tick them off, CEO & manager see the status ---------- */
-const TASKS_FROM="2026-11-28"; // reminders became tasks on this day; older milestones are not listed
+const TASKS_FROM="2026-12-13"; // việc có hạn từ 12/12 trở về trước không hiện nữa (CEO yêu cầu 16/12)
 const addDays=(d,n)=>{ const x=pdate(d); x.setDate(x.getDate()+n); return dstr(x); };
 function fee2Txt(c,t){ if(!staff()||!S.fees.length) return ""; const L=(c.students||[]).filter(e=>e.sid&&stuActive(e,t)).map(e=>({e,x:tuition(c,e)})).filter(y=>y.x.owe>0||(y.x.bought>0&&y.x.bought<y.x.need));
   return L.length?` <span class="note">· ${L.map(y=>`<b>${esc(y.e.name)}</b>${y.x.owe>0?` nợ ${fmt(y.x.owe)}đ`:` đã đóng ${y.x.bought}/${y.x.need} buổi`}`).join(", ")}</span>${L.length===1?qBtns(L[0].e.sid,c.id):""}`:""; }
