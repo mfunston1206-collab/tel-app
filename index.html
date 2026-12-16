@@ -2225,23 +2225,29 @@ async function renderPpl(){ if(S.owner&&S.defPw===undefined){ S.defPw=null; awai
   const pbar=$("#pwBar"); if(pbar) pbar.innerHTML=S.owner&&S.defPw?`<div class="actions" style="margin:0 0 8px"><button class="btn ghost small" type="button" id="pwGen">Tạo mật khẩu mặc định cho người chưa có</button><button class="btn ghost small" type="button" id="pwXlsx">Tải danh sách mật khẩu (Excel)</button></div><p class="note" style="margin:0 0 8px">Nhân viên không tự đổi được mật khẩu. Khi ai quên mật khẩu: bấm <b>Đưa về mặc định</b> ở dòng của họ rồi báo họ mật khẩu mặc định. Chỉ CEO thấy phần này.</p>`:"";
   const ids=[...new Set(S.joins.map(j=>j.id).concat(S.people.map(p=>p.id)))].filter(id=>id!==S.uid||!S.owner);
   if(S.user&&ids.length){ try{ const ps=await S.user.profiles(ids); ids.forEach(id=>{ const p=ps[id]||{}; S.names[id]=p.name||""; S.avatars[id]=p.avatarUrl||""; }); }catch(e){} }
+  const fx=document.activeElement&&$("#pplTable").contains(document.activeElement)?document.activeElement.id:"";
   $("#pplTable").innerHTML=ids.length?`<table><thead><tr><th>Người dùng</th><th>Vai trò</th><th>Là giáo viên</th><th></th></tr></thead><tbody>`+ids.map(id=>{ const p=S.people.find(x=>x.id===id)||{};
     const em=S.owner?((S.nameDocs||{})[id]||{}).email||"":"";
-    return `<tr><td><div class="who">${S.avatars[id]?`<img src="${esc(S.avatars[id])}" alt="">`:""}<span>${esc(S.names[id]||"Người dùng")}</span></div>${em?`<div class="note" style="margin:2px 0 0">${esc(em)}</div>`:""}${S.owner?`<button class="linkbtn" type="button" data-alias="${id}" style="margin-top:2px">Đổi tên hiển thị</button><span id="al-${id}"></span>`:""}${S.owner?pwCell(id):""}</td>
+    return `<tr><td><div class="who">${S.avatars[id]?`<img src="${esc(S.avatars[id])}" alt="">`:""}<span>${esc(S.names[id]||"Người dùng")}</span></div>${em?`<div class="note" style="margin:2px 0 0">${esc(em)}</div>`:""}${S.owner?`<button class="linkbtn" type="button" data-alias="${id}" style="margin-top:2px">Đổi tên hiển thị</button><span id="al-${id}">${S.alOpen.has(id)?alBox(id):""}</span>`:""}${S.owner?pwCell(id):""}</td>
       <td><select data-prole="${id}" aria-label="Vai trò"><option value="">— Chưa phân —</option>${["manager","teacher","reception"].map(r=>`<option value="${r}"${p.role===r?" selected":""}>${ROLES[r]}</option>`).join("")}</select></td>
       <td><select data-pteach="${id}" aria-label="Tên giáo viên">${tOpts(p.teacher||"","— Không —")}</select></td><td>${p.role?'<span class="pill ok">Đã phân</span>':'<span class="pill warn">Chờ</span>'}</td></tr>`; }).join("")+`</tbody></table>`
-    :`<div class="empty">Chưa có ai tạo tài khoản. Gửi địa chỉ trang này cho giáo viên, lễ tân và quản lý; họ tạo tài khoản là sẽ hiện ở đây.</div>`; }
+    :`<div class="empty">Chưa có ai tạo tài khoản. Gửi địa chỉ trang này cho giáo viên, lễ tân và quản lý; họ tạo tài khoản là sẽ hiện ở đây.</div>`;
+  if(fx){ const el=document.getElementById(fx); if(el){ el.focus(); try{ const n=el.value.length; el.setSelectionRange(n,n); }catch(e){} } } }
+// Phân quyền: giữ ô đang mở và chữ đang gõ khi bảng tự vẽ lại (dữ liệu cập nhật liên tục)
+S.alOpen=new Set(); S.pplDraft={};
+const alBox=id=>`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><input id="alv-${id}" type="text" value="${esc(S.pplDraft["alv-"+id]!==undefined?S.pplDraft["alv-"+id]:(S.names[id]||""))}" aria-label="Tên hiển thị mới" style="width:180px;padding:4px 8px;font-size:13px"><button class="btn small" type="button" id="alg-${id}">Lưu tên</button></div>`;
+$("#pplTable").addEventListener("input",e=>{ const id=e.target.id||""; if(id.startsWith("alv-")||id.startsWith("pwv-")) S.pplDraft[id]=e.target.value; });
 // CEO: đổi tên hiển thị của tài khoản (ví dụ: tài khoản quản lý dùng chung → "Quản lý TEL")
 document.addEventListener("click",async e=>{ if(!S.owner) return; let b=e.target.closest("[data-alias]");
-  if(b){ const id=b.dataset.alias, box=$("#al-"+id); if(!box) return; box.innerHTML=box.innerHTML?"":`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><input id="alv-${id}" type="text" value="${esc(S.names[id]||"")}" style="width:180px;padding:4px 8px;font-size:13px"><button class="btn small" type="button" id="alg-${id}">Lưu tên</button></div>`; return; }
+  if(b){ const id=b.dataset.alias, box=$("#al-"+id); if(!box) return; if(S.alOpen.has(id)){ S.alOpen.delete(id); delete S.pplDraft["alv-"+id]; box.innerHTML=""; } else { S.alOpen.add(id); box.innerHTML=alBox(id); const el=$("#alv-"+id); if(el){ el.focus(); el.select(); } } return; }
   b=e.target.closest("[id^=alg-]"); if(!b) return; const id=b.id.slice(4), v=(($("#alv-"+id)||{}).value||"").trim(); if(!v) return toast("Nhập tên"); b.disabled=true;
-  try{ const d=Object.assign({},(S.nameDocs||{})[id]||{}); delete d.id; d.alias=v; await S.db.doc("names/"+id).set(d); S.names[id]=v; if(S.nameDocs&&S.nameDocs[id]) S.nameDocs[id].alias=v; toast("Đã đổi tên hiển thị"); renderPpl(); }catch(err){ b.disabled=false; toast("Không lưu được: "+(err&&err.message||"")); } });
+  try{ const d=Object.assign({},(S.nameDocs||{})[id]||{}); delete d.id; d.alias=v; await S.db.doc("names/"+id).set(d); S.names[id]=v; if(S.nameDocs&&S.nameDocs[id]) S.nameDocs[id].alias=v; S.alOpen.delete(id); delete S.pplDraft["alv-"+id]; toast("Đã đổi tên hiển thị"); renderPpl(); }catch(err){ b.disabled=false; toast("Không lưu được: "+(err&&err.message||"")); } });
 // CEO: danh sách mật khẩu mặc định + đưa mật khẩu nhân viên về mặc định (cần chạy supabase/set-password.sql một lần)
 function pwCell(id){ const P=S.defPw, has=P&&P[id];
   if(P===false) return `<div class="note" style="margin:4px 0 0">Mật khẩu: chưa bật chức năng (chạy set-password.sql)</div>`;
   if(!P) return "";
   return `<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px"><span class="note" style="margin:0">Mật khẩu mặc định:</span>
-    <input id="pwv-${id}" type="text" autocomplete="off" value="${esc(has||"")}" placeholder="chưa có" style="width:150px;padding:4px 8px;font-size:13px;font-family:var(--mono,monospace)">
+    <input id="pwv-${id}" type="text" autocomplete="off" value="${esc(S.pplDraft&&S.pplDraft["pwv-"+id]!==undefined?S.pplDraft["pwv-"+id]:(has||""))}" placeholder="chưa có" style="width:150px;padding:4px 8px;font-size:13px;font-family:var(--mono,monospace)">
     <button class="btn ghost small" type="button" id="pws-${id}">Lưu</button>${has?`<button class="btn small" type="button" id="pwr-${id}">Đưa về mặc định</button>`:""}</div>`; }
 async function loadDefPw(){ if(!S.owner||!window.TELrpc) return; try{ const L=await window.TELrpc("list_default_pw"); S.defPw={}; (L||[]).forEach(x=>S.defPw[x.uid]=x.pw); }catch(e){ S.defPw=false; } }
 function rndPw(){ const A="abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789", a=new Uint32Array(8); crypto.getRandomValues(a); return "TEL"+[...a].map(x=>A[x%A.length]).join(""); }
@@ -2252,7 +2258,7 @@ document.addEventListener("click",async e=>{ if(!S.owner) return; const b=e.targ
     try{ await S.dl.save({filename:`TEL-mat-khau-mac-dinh-${today()}.xlsx`,data:xlsxBlob([["Mat khau",sheet(rows,[22,32,14,20])]])}); }catch(err){ if(!err||err.code!=="declined") toast("Không tải được"); } return; }
   const id=b.id.slice(4), nm=S.names[id]||"tài khoản này";
   if(b.id.startsWith("pws-")){ const pw=(($("#pwv-"+id)||{}).value||"").trim(); if(pw.length<6) return toast("Mật khẩu tối thiểu 6 ký tự"); b.disabled=true;
-    try{ await window.TELrpc("save_default_pw",{target:id,new_password:pw}); S.defPw[id]=pw; toast(`Đã lưu mật khẩu mặc định của ${nm}`); renderPpl(); }catch(err){ b.disabled=false; toast("Không lưu được: "+(err&&err.message||"")); } return; }
+    try{ await window.TELrpc("save_default_pw",{target:id,new_password:pw}); S.defPw[id]=pw; delete S.pplDraft["pwv-"+id]; toast(`Đã lưu mật khẩu mặc định của ${nm}`); renderPpl(); }catch(err){ b.disabled=false; toast("Không lưu được: "+(err&&err.message||"")); } return; }
   if(b.id.startsWith("pwr-")){ if(!b.dataset.arm){ b.dataset.arm="1"; b.textContent="Bấm lần nữa để xác nhận"; b.classList.add("danger"); setTimeout(()=>{ if(b.isConnected){ delete b.dataset.arm; b.textContent="Đưa về mặc định"; b.classList.remove("danger"); } },5000); return; }
     b.disabled=true; try{ await window.TELrpc("reset_to_default_pw",{target:id}); toast(`Đã đưa mật khẩu của ${nm} về mặc định`); b.textContent="Đưa về mặc định"; delete b.dataset.arm; b.classList.remove("danger"); }catch(err){ toast("Không đặt được: "+(err&&err.message||"")); } b.disabled=false; } });
 $("#pplTable").addEventListener("change",async e=>{ const r=e.target.dataset.prole, t=e.target.dataset.pteach, id=r||t; if(!id||!S.db) return; const cur=S.people.find(x=>x.id===id)||{};
