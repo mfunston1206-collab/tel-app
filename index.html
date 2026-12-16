@@ -2680,9 +2680,9 @@ function renderStu(){ if(!staff()) return; SCM=new WeakMap(); document.body.clas
       <td class="n">${x.t.noRc?`<div class="note" style="font-family:var(--body)">theo lịch lớp – chưa có phiếu học phí</div>`:""}${x.t.rem>0?remTxt(x.t):`<b style="color:var(--alert)">${x.t.hours?"hết giờ":"hết buổi"}${x.t.rem<0?` (học thêm ${x.t.hours?hrs(-x.t.remMin)+"h":-x.t.rem})`:""}</b>`}</td>
       <td style="white-space:nowrap">${x.t.until?dmy(x.t.until):"—"}</td><td class="n">${x.t.owe?`<b style="color:var(--alert)">${fmt(x.t.owe)}</b>${x.t.dueDate?`<div class="note">hẹn ${dm(x.t.dueDate)}</div>`:""}`:"—"}</td>
       <td class="note mono">${esc((x.s&&(x.s.zalo||x.s.phone))||"")}</td>
-      <td style="white-space:nowrap"><span class="actions"><button class="btn small" type="button" data-zalo="${i}">Tin Zalo</button><button class="btn ghost small" type="button" data-qpay="${esc(x.e.sid)}|${esc(x.c.id)}">Thu học phí</button><button class="btn ghost small" type="button" data-afee="${i}">Việc cần làm sau khi thu</button></span></td></tr>
-      <tr data-abox="${i}" hidden><td colspan="7">${afterFee(x)}</td></tr>
-      <tr data-zbox="${i}" hidden><td colspan="7"><textarea rows="4" data-ztext="${i}" aria-label="Tin nhắn">${esc(zaloMsg(x))}</textarea><div class="actions"><button class="btn small" type="button" data-zcopy="${i}">Chép tin nhắn</button><span class="note">Sửa nếu cần, chép rồi dán vào Zalo.</span></div></td></tr>`; };
+      <td style="white-space:nowrap"><span class="actions"><button class="btn small" type="button" data-zalo="${i}" data-afk="${esc(x.e.sid+"|"+x.c.id)}">Tin Zalo</button><button class="btn ghost small" type="button" data-qpay="${esc(x.e.sid)}|${esc(x.c.id)}">Thu học phí</button><button class="btn ghost small" type="button" data-afee="${i}" data-afk="${esc(x.e.sid+"|"+x.c.id)}">Việc cần làm sau khi thu</button></span></td></tr>
+      <tr data-abox="${i}"${(S.afOpen||new Set()).has(x.e.sid+"|"+x.c.id)?"":" hidden"}><td colspan="7">${afterFee(x)}</td></tr>
+      <tr data-zbox="${i}"${(S.zOpen||new Set()).has(x.e.sid+"|"+x.c.id)?"":" hidden"}><td colspan="7"><textarea rows="4" data-ztext="${i}" aria-label="Tin nhắn">${esc(zaloMsg(x))}</textarea><div class="actions"><button class="btn small" type="button" data-zcopy="${i}">Chép tin nhắn</button><span class="note">Sửa nếu cần, chép rồi dán vào Zalo.</span></div></td></tr>`; };
   const idx=R.map((x,i)=>({x,i,g:tier(x)})).sort((a,b)=>a.g-b.g||a.x.t.rem-b.x.t.rem);
   $("#remList").innerHTML=R.length?`<div class="tablewrap"><table class="remtbl"><thead><tr><th>Học viên</th><th>Lớp</th><th class="n">Còn lại</th><th>Học đến</th><th class="n">Nợ</th><th>Số điện thoại / Zalo</th><th></th></tr></thead><tbody>${[0,1,2,3,4].map(g=>{ const L=idx.filter(y=>y.g===g); if(!L.length) return ""; const h=TIER[g];
       return `<tr class="grp ${h[1]}"><td colspan="7">${h[0]} <span class="cnt">· ${L.length} học viên</span></td></tr>`+L.map(y=>row(y.x,y.i,g)).join(""); }).join("")}</tbody></table></div>`:`<div class="empty">Không có học viên sắp hết buổi hay còn nợ.</div>`;
@@ -2932,8 +2932,8 @@ $("#panel-stu").addEventListener("click",async e=>{ const q=a=>e.target.closest(
   if(q("data-noteall")){ S.noteAll=true; $("#stuProfile").dataset.sid=""; return renderProfile(); }
   if(e.target.id==="stuMig") return migrateStudents();
   if(b=q("data-dchk")){ openDup(b.dataset.dchk); return; }
-  if(b=q("data-afee")){ const x=$(`[data-abox="${b.dataset.afee}"]`); x.hidden=!x.hidden; return; }
-  if(b=q("data-zalo")){ const x=$(`[data-zbox="${b.dataset.zalo}"]`); x.hidden=!x.hidden; return; }
+  if(b=q("data-afee")){ const x=$(`[data-abox="${b.dataset.afee}"]`); x.hidden=!x.hidden; S.afOpen=S.afOpen||new Set(); S.afOpen[x.hidden?"delete":"add"](b.dataset.afk); return; }
+  if(b=q("data-zalo")){ const x=$(`[data-zbox="${b.dataset.zalo}"]`); x.hidden=!x.hidden; if(b.dataset.afk){ S.zOpen=S.zOpen||new Set(); S.zOpen[x.hidden?"delete":"add"](b.dataset.afk); } return; }
   if(b=q("data-zcopy")){ const ta=$(`[data-ztext="${b.dataset.zcopy}"]`); try{ await navigator.clipboard.writeText(ta.value); toast("Đã chép. Dán vào Zalo phụ huynh"); }catch(err){ ta.select(); toast("Bấm Ctrl+C để chép"); } return; }
   if(b=q("data-sopen")){ S.stuOpen=b.dataset.sopen; S.noteAll=false; S.feeFor=b.dataset.sfee||""; $("#stuProfile").dataset.sid=""; renderProfile(); $("#stuProfile").scrollIntoView({block:"start",behavior:"smooth"}); return; }
   if(q("data-sclose")){ S.stuOpen=""; S.feeFor=""; renderProfile(); return; }
