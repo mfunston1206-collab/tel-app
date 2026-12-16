@@ -1789,7 +1789,6 @@ function renderEditor(){ const E=S.edit, c=E&&cById(E.classId), ed=$("#editor");
   const canOffHere=S.role==="teacher"&&!c.coverOnly&&mode!=="off"&&E.date>=today()&&!E.exists;
   ed.innerHTML=`<div class="split"><h2>${dm(E.date)}${no?` · Buổi ${no}/${sc.total}`:""}${planAt(c,no)?` · <span style="font-weight:600">${esc(planAt(c,no))}</span>`:""}</h2><span class="actions">${canOffHere?`<button class="btn small" type="button" data-offreq="${E.date}" title="Không dạy được buổi này: gửi quản lý duyệt">🗓️ Xin nghỉ / dời lịch / giáo viên cover</button>`:""}<button class="btn ghost small" type="button" data-x>Đóng</button></span></div>
    ${marksFull(c,no).length?`<div class="banner" style="background:var(--warn-soft)">Buổi ${no}:<ul style="margin:4px 0 0;padding-left:18px;font-weight:500">${marksFull(c,no).map(m=>`<li><b>${esc(m.t)}</b>${m.d?" – "+esc(m.d):""}</li>`).join("")}</ul></div>`:""}
-   ${planAt(c,no)?`<p class="note" style="margin:0">Giáo trình ${esc(curOf(c).n)}</p>`:""}
    ${lockD?`<div class="banner">Giáo viên điểm danh được buổi ${dm(E.date)} đến 1:00 sáng hôm sau. Buổi này đã khoá – muốn sửa, hãy báo lễ tân hoặc quản lý.</div>`:""}
    ${full?`<div class="banner">Lớp đã đủ ${sc.total} buổi. Không thêm buổi mới được.</div>`:""}
    ${S.role==="teacher"&&!tut&&mode!=="off"?"":`<div class="actions" role="radiogroup" aria-label="Buổi học">
