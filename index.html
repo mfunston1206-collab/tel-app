@@ -1775,15 +1775,16 @@ function renderEditor(){ const E=S.edit, c=E&&cById(E.classId), ed=$("#editor");
   let willDeduct=false; if(tut){ const m=monthOf(E.date), prev=S.lessons.filter(l=>l.classId===c.id&&l.kind==="stuabs"&&monthOf(l.date)===m&&l.absKind===E.absKind&&l.date<E.date).length; willDeduct=E.absKind==="urgent"?prev>=1:prev>=2; }
   const overLim=willDeduct; if(overLim&&E.waive) willDeduct=false;
   const lockD=dayLocked(E.date);
-  ed.innerHTML=`<div class="split"><h2>${dm(E.date)}${no?` · Buổi ${no}/${sc.total}`:""}</h2><button class="btn ghost small" type="button" data-x>Đóng</button></div>
+  const canOffHere=S.role==="teacher"&&!c.coverOnly&&mode!=="off"&&E.date>=today()&&!E.exists;
+  ed.innerHTML=`<div class="split"><h2>${dm(E.date)}${no?` · Buổi ${no}/${sc.total}`:""}${planAt(c,no)?` · <span style="font-weight:600">${esc(planAt(c,no))}</span>`:""}</h2><span class="actions">${canOffHere?`<button class="btn small" type="button" data-offreq="${E.date}" title="Không dạy được buổi này: gửi quản lý duyệt">🗓️ Xin nghỉ / dời lịch / giáo viên cover</button>`:""}<button class="btn ghost small" type="button" data-x>Đóng</button></span></div>
    ${marksFull(c,no).length?`<div class="banner" style="background:var(--warn-soft)">Buổi ${no}:<ul style="margin:4px 0 0;padding-left:18px;font-weight:500">${marksFull(c,no).map(m=>`<li><b>${esc(m.t)}</b>${m.d?" – "+esc(m.d):""}</li>`).join("")}</ul></div>`:""}
-   ${planAt(c,no)?`<p class="note" style="margin:0">Giáo trình ${esc(curOf(c).n)} – buổi ${no}: <b>${esc(planAt(c,no))}</b></p>`:""}
+   ${planAt(c,no)?`<p class="note" style="margin:0">Giáo trình ${esc(curOf(c).n)}</p>`:""}
    ${lockD?`<div class="banner">Giáo viên điểm danh được buổi ${dm(E.date)} đến 1:00 sáng hôm sau. Buổi này đã khoá – muốn sửa, hãy báo lễ tân hoặc quản lý.</div>`:""}
    ${full?`<div class="banner">Lớp đã đủ ${sc.total} buổi. Không thêm buổi mới được.</div>`:""}
-   <div class="actions" role="radiogroup" aria-label="Buổi học">
+   ${S.role==="teacher"&&!tut&&mode!=="off"?"":`<div class="actions" role="radiogroup" aria-label="Buổi học">
      <button type="button" class="btn small${mode==="taught"?"":" ghost"}" data-mode="taught">Có dạy</button>
      ${tut?`<button type="button" class="btn small${mode==="stuabs"?"":" ghost"}" data-mode="stuabs">Học viên nghỉ</button>`:""}
-     ${S.role!=="teacher"||mode==="off"?`<button type="button" class="btn small${mode==="off"?"":" ghost"}" data-mode="off">Lớp nghỉ</button>`:""}</div>${S.role==="teacher"&&mode!=="off"?`<p class="note" style="margin:0">Không dạy được buổi này? Bấm nút cam <b>Xin nghỉ / dời lịch / giáo viên cover</b> ở đầu trang lớp để gửi quản lý duyệt.</p>`:""}`+
+     ${S.role!=="teacher"||mode==="off"?`<button type="button" class="btn small${mode==="off"?"":" ghost"}" data-mode="off">Lớp nghỉ</button>`:""}</div>`}`+
   (mode==="off"?`<p class="note" style="margin:0">${OFF_RULE}</p><div class="field"><label for="e-note">Lý do lớp nghỉ</label><input id="e-note" value="${esc(E.note)}" placeholder="Ví dụ: giáo viên ốm, chưa có người dạy thay"></div>
      <p class="note" style="margin:0">Buổi nghỉ không tính vào khoá. Lịch tự lùi một buổi.</p>`:
    mode==="stuabs"?`<div class="row"><div class="field"><span class="lbl">Học viên báo nghỉ</span><div class="actions">
