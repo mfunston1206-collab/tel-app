@@ -99,7 +99,11 @@ window.TELbackup=async()=>{ const all=[]; let from=0;
   await downloads.save({filename:name,data:JSON.stringify({app:"tel",format:"tel-docs-v1",exportedAt:d.toISOString(),by:ME&&ME.email,count:all.length,rows:all})}); return all.length; };
 window.TELuserId=()=>ME&&ME.id;
 window.TELrpc=async(fn,args)=>{ const r=await sb.rpc(fn,args||{}); if(r.error) throw r.error; return r.data; };
-window.TELsignOut=async()=>{ try{ await sb.auth.signOut(); }catch(e){} location.reload(); };
+// Đăng xuất: chỉ xoá phiên trên máy này (không cần mạng); chờ tối đa 3 giây rồi tự xoá phiên và tải lại – tránh bị treo khi nhiều tab app cùng mở
+window.TELsignOut=async()=>{ const b=document.getElementById("telSignOut"); if(b){ b.disabled=true; try{ b.textContent=localStorage.getItem("tel_lang")==="en"?"Signing out…":"Đang đăng xuất…"; }catch(e){} }
+  try{ await Promise.race([sb.auth.signOut({scope:"local"}),new Promise(r=>setTimeout(r,3000))]); }catch(e){}
+  try{ Object.keys(localStorage).filter(k=>/^sb-.*-auth-token/.test(k)).forEach(k=>localStorage.removeItem(k)); }catch(e){}
+  location.reload(); };
 
 /* ---------- start ---------- */
 async function start(){
