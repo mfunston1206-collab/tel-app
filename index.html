@@ -461,6 +461,11 @@ details summary{cursor:pointer;font-weight:600}
     <div id="stuMigrate"></div>
     <div class="card fc" id="remCard">
       <div class="split"><h2>Sắp hết buổi / còn nợ học phí</h2>
+        <details class="sub-card afterfee" style="margin:0;flex:1 1 320px;max-width:560px"><summary><b>📋 Việc cần làm sau khi thu học phí</b></summary><ol style="margin:6px 0 2px;padding-left:20px;line-height:1.7">
+          <li>Bấm <b>Thu học phí</b> → chọn gói học phí, nhập số tiền thu, ngày thu → <b>Lưu</b>.</li>
+          <li>Gửi <b>phiếu thu</b> (hiện ra sau khi lưu) cho học viên / phụ huynh.</li>
+          <li>Báo <b>lịch học gói mới</b> cho học viên: ngày học tiếp theo, giờ học.</li>
+          <li>Mở <b>Điểm danh</b> của lớp, kiểm tra đầu trang hiện đúng gói mới và ngày học tiếp theo.</li></ol></details>
         <span class="note">Danh sách này gồm các học viên còn 6 buổi đã đóng trở xuống, xếp theo thứ tự: hết buổi, còn 4 buổi trở xuống, còn 5 buổi, còn 6 buổi. Với lớp Kid và lớp kèm, danh sách gồm mọi học viên; với lớp đông, chỉ gồm học viên mới đóng một phần khoá hoặc gần đến ngày hẹn đóng phần còn lại. Học viên còn 4 buổi trở xuống sẽ tự vào Việc cần làm của lễ tân.</span></div>
       <div id="remList"></div>
     </div>
@@ -2678,8 +2683,7 @@ function renderStu(){ if(!staff()) return; SCM=new WeakMap(); document.body.clas
       <td class="n">${x.t.noRc?`<div class="note" style="font-family:var(--body)">theo lịch lớp – chưa có phiếu học phí</div>`:""}${x.t.rem>0?remTxt(x.t):`<b style="color:var(--alert)">${x.t.hours?"hết giờ":"hết buổi"}${x.t.rem<0?` (học thêm ${x.t.hours?hrs(-x.t.remMin)+"h":-x.t.rem})`:""}</b>`}</td>
       <td style="white-space:nowrap">${x.t.until?dmy(x.t.until):"—"}</td><td class="n">${x.t.owe?`<b style="color:var(--alert)">${fmt(x.t.owe)}</b>${x.t.dueDate?`<div class="note">hẹn ${dm(x.t.dueDate)}</div>`:""}`:"—"}</td>
       <td class="note mono">${esc((x.s&&(x.s.zalo||x.s.phone))||"")}</td>
-      <td style="white-space:nowrap"><span class="actions"><button class="btn small" type="button" data-zalo="${i}" data-afk="${esc(x.e.sid+"|"+x.c.id)}">Tin Zalo</button><button class="btn ghost small" type="button" data-qpay="${esc(x.e.sid)}|${esc(x.c.id)}">Thu học phí</button><button class="btn ghost small" type="button" data-afee="${i}" data-afk="${esc(x.e.sid+"|"+x.c.id)}">Việc cần làm sau khi thu</button></span></td></tr>
-      <tr data-abox="${i}"${(S.afOpen||new Set()).has(x.e.sid+"|"+x.c.id)?"":" hidden"}><td colspan="7">${afterFee(x)}</td></tr>
+      <td style="white-space:nowrap"><span class="actions"><button class="btn small" type="button" data-zalo="${i}" data-afk="${esc(x.e.sid+"|"+x.c.id)}">Tin Zalo</button><button class="btn ghost small" type="button" data-qpay="${esc(x.e.sid)}|${esc(x.c.id)}">Thu học phí</button></span></td></tr>
       <tr data-zbox="${i}"${(S.zOpen||new Set()).has(x.e.sid+"|"+x.c.id)?"":" hidden"}><td colspan="7"><textarea rows="4" data-ztext="${i}" aria-label="Tin nhắn">${esc(zaloMsg(x))}</textarea><div class="actions"><button class="btn small" type="button" data-zcopy="${i}">Chép tin nhắn</button><span class="note">Sửa nếu cần, chép rồi dán vào Zalo.</span></div></td></tr>`; };
   const idx=R.map((x,i)=>({x,i,g:tier(x)})).sort((a,b)=>a.g-b.g||a.x.t.rem-b.x.t.rem);
   $("#remList").innerHTML=R.length?`<div class="tablewrap"><table class="remtbl"><thead><tr><th>Học viên</th><th>Lớp</th><th class="n">Còn lại</th><th>Học đến</th><th class="n">Nợ</th><th>Số điện thoại / Zalo</th><th></th></tr></thead><tbody>${[0,1,2,3,4].map(g=>{ const L=idx.filter(y=>y.g===g); if(!L.length) return ""; const h=TIER[g];
