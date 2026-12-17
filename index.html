@@ -854,7 +854,7 @@ const NOTICE=["Báo trước 6 tiếng+","Báo gấp (dưới 6 tiếng)","Khôn
 const ROLES={ceo:"CEO",manager:"Quản lý",teacher:"Giáo viên",reception:"Lễ tân"};
 const WD=["CN","T2","T3","T4","T5","T6","T7"];
 const FMIN=45; // giáo viên nước ngoài dạy cố định 45 phút/buổi
-const TABS={info:"Khoá học & học phí",home:"Trang chủ",att:"Điểm danh",lop:"Danh sách lớp",todo:"Việc cần làm",vid:"Video bù",cls:"Lớp học",stu:"Học viên",fee:"Học phí",reg:"Hồ sơ đăng ký",sum:"Tổng kết tháng",tch:"Giáo viên",pay:"Lương",rcpay:"Lương lễ tân",rcme:"Ca làm & lương",mypay:"Lương của tôi",ppl:"Phân quyền",set:"Cài đặt",crm:"Tư vấn",tkb:"Thời khoá biểu"};
+const TABS={info:"Khoá học & học phí",home:"Trang chủ",att:"Điểm danh",lop:"Danh sách lớp",todo:"Việc cần làm",vid:"Video cho học viên vắng",cls:"Lớp học",stu:"Học viên",fee:"Học phí",reg:"Hồ sơ đăng ký",sum:"Tổng kết tháng",tch:"Giáo viên",pay:"Lương",rcpay:"Lương lễ tân",rcme:"Ca làm & lương",mypay:"Lương của tôi",ppl:"Phân quyền",set:"Cài đặt",crm:"Tư vấn",tkb:"Thời khoá biểu"};
 const ROLE_TABS={ceo:["home","todo","crm","att","lop","tkb","vid","cls","stu","fee","reg","info","sum","tch","pay","rcpay","ppl","set"],manager:["home","todo","att","lop","tkb","cls","sum","tch","pay","rcpay","ppl"],reception:["home","todo","crm","rcme","att","lop","tkb","vid","cls","stu","fee","reg","info","sum"],teacher:["home","att","lop","todo","mypay","sum"]};
 /* ---------- helpers ---------- */
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -1388,7 +1388,7 @@ document.addEventListener("click",async e=>{ const b=e.target.closest("[data-buw
 /* ---------- TRANG CHỦ: one home per role — CEO & manager (centre overview), reception (front desk), teacher (my day) ---------- */
 const HOME_TILES={
   boss:[["todo","Việc cần làm của giáo viên","t-orange"],["att","Điểm danh","t-red"],["lop","Danh sách lớp","t-navy"],["pay","Bảng lương","t-teal"],["sum","Tổng kết tháng","t-green"],["tch","Giáo viên","t-navy2"],["stu","Học viên","t-red2"],["guide","Hướng dẫn sử dụng","t-gray"]],
-  reception:[["att","Điểm danh hôm nay","t-red"],["cls","Thêm / sửa lớp","t-navy"],["stu","Học viên","t-navy2"],["vid","Video bù","t-red2"],["lop","Danh sách lớp","t-teal"],["todo","Việc cần làm","t-orange"],["info","Khoá học & học phí","t-green"],["guide","Hướng dẫn sử dụng","t-gray"]],
+  reception:[["att","Điểm danh hôm nay","t-red"],["cls","Thêm / sửa lớp","t-navy"],["stu","Học viên","t-navy2"],["vid","Video cho học viên vắng","t-red2"],["lop","Danh sách lớp","t-teal"],["todo","Việc cần làm","t-orange"],["info","Khoá học & học phí","t-green"],["guide","Hướng dẫn sử dụng","t-gray"]],
   teacher:[["att","Điểm danh hôm nay","t-red"],["lop","Lớp của tôi","t-navy"],["todo","Việc cần làm","t-orange"],["mypay","Lương của tôi","t-teal"],["guide","Hướng dẫn sử dụng","t-gray"],["handbook","Sổ tay hướng dẫn giáo viên dùng app","t-navy2"]]};
 const TILE_IC={info:"ℹ",att:"✓",lop:"☰",todo:"⏱",mypay:"₫",pay:"₫",stu:"👥",vid:"▶",sum:"📊",tch:"🎓",cls:"＋",guide:"?",handbook:"📘"};
 /* Thông báo của CEO gửi toàn thể nhân viên: lưu trong bộ "holidays" (mọi tài khoản TEL đọc được; giáo viên không ghi được), id ann_…, kind:"ann" */
@@ -1515,7 +1515,7 @@ function renderHome(){ const t=today(), me=myTeacher(), role=S.role, kind=role==
   const K=[];
   if(kind==="boss"){ const stuN=act.reduce((a,c)=>a+stuOn(c,t).length,0); K.push(["Lớp đang học",act.length,"lop"],["Học viên đang học",stuN,"stu"],["Buổi chưa điểm danh",pend,"att",pend?"bad":""],["Việc quá hạn",over,"todo",over?"bad":""]);
     if(S.payOK){ try{ const R=payroll(m); K.push(["Lương buổi dạy "+monthLabel(m).replace("Tháng ","T"),fmt(R.reduce((a,r)=>a+r.base,0))+"đ","pay"]); }catch(e){} } }
-  else if(kind==="reception") K.push(["Lớp có buổi hôm nay",todayN,"att"],["Buổi chưa điểm danh",pend,"att",pend?"bad":""],["Video bù chờ gửi",vid,"vid",vid?"bad":""],["Việc cần làm",open,"todo",over?"bad":""]);
+  else if(kind==="reception") K.push(["Lớp có buổi hôm nay",todayN,"att"],["Buổi chưa điểm danh",pend,"att",pend?"bad":""],["Video cho học viên vắng chờ gửi",vid,"vid",vid?"bad":""],["Việc cần làm",open,"todo",over?"bad":""]);
   else { const est=estFor(m)||{}; K.push(["Lớp đang dạy",act.length,"lop"],["Buổi dạy "+monthLabel(m).replace("Tháng ","T"),est.lessons||0,"mypay"],["Lương tạm tính",est.lessons?fmt(est.base+(est.bonuses||[]).reduce((a,b)=>a+(+b.amount||0),0))+"đ":"—","mypay"],["Việc cần làm",open,"todo",over?"bad":""]); }
   $("#homeKpi").innerHTML=K.map(([k,v,tab,cls])=>`<button type="button" class="kpi ${cls||""}" data-gotab="${tab}"><span class="k">${k}</span><span class="v">${v}</span></button>`).join("");
   // notices
@@ -2039,8 +2039,8 @@ function videoPopup(c,doc,abs){ const M=$("#modal");
   $("#modalBody").innerHTML=`<h2 id="modalTitle">Nhớ gửi video bài học</h2>
     <p style="margin:0">${dm(doc.date)} · ${esc(c.name)} · ${esc(doc.content||"")}</p>
     <div>${abs.map(st=>`<div class="split" style="padding:6px 0;border-bottom:1px solid var(--line)"><b>${esc(st.name)}</b><span class="pill ${doc.att[st.id]==="P"?"p":"a"}">${doc.att[st.id]==="P"?"P · có phép":"A · không phép"}</span></div>`).join("")}</div>
-    <p class="note" style="margin:0">${staff()?"Gửi video cho các học viên này rồi bấm “Đã gửi video” ở mục Video bù.":"Danh sách này đã chuyển sang mục Video bù của lễ tân."}</p>
-    <div class="actions" style="justify-content:flex-end">${staff()?`<button class="btn ghost" type="button" data-mclose>Để sau</button><button class="btn" type="button" data-mgo="${esc(doc.date)}|${esc(lid(c.id,doc.date))}|${esc(abs[0].id)}">Mở mục Video bù</button>`:`<button class="btn" type="button" data-mclose>Đã hiểu</button>`}</div>`;
+    <p class="note" style="margin:0">${staff()?"Gửi video cho các học viên này rồi bấm “Đã gửi video” ở mục Video cho học viên vắng.":"Danh sách này đã chuyển sang mục Video cho học viên vắng của lễ tân."}</p>
+    <div class="actions" style="justify-content:flex-end">${staff()?`<button class="btn ghost" type="button" data-mclose>Để sau</button><button class="btn" type="button" data-mgo="${esc(doc.date)}|${esc(lid(c.id,doc.date))}|${esc(abs[0].id)}">Mở mục Video cho học viên vắng</button>`:`<button class="btn" type="button" data-mclose>Đã hiểu</button>`}</div>`;
   M.hidden=false; const f=M.querySelector("button:last-child"); if(f) f.focus(); }
 $("#modal").addEventListener("click",e=>{ const M=$("#modal"); if(e.target===M||e.target.closest("[data-mclose]")){ M.hidden=true; $("#modalBody").classList.remove("wide"); return; }
   const g=e.target.closest("[data-mgo]"); if(g){ const [date]=g.dataset.mgo.split("|"); M.hidden=true; $("#v-show").value="todo"; show("vid"); $("#v-month").value=monthOf(date); renderVid(); } });
@@ -3513,7 +3513,7 @@ function decideRole(){ const prev=S.role; if(S.owner) S.role="ceo"; else { const
   if(prev!==S.role) buildTabs(); syncKeys(); subStaff(); if(S.role==="manager") subPay(); if(S.role==="teacher") subPayMine(); }
 function videoBadge(){ const b=$("#tab-vid"); if(!b) return; let n=0;
   S.lessons.forEach(l=>{ if(l.kind!=="taught"||l.date<VID_FROM||isTut(cById(l.classId))) return; Object.entries(l.att||{}).forEach(([sid,v])=>{ if((v==="P"||v==="A")&&!(l.video&&l.video[sid]&&l.video[sid].sent)) n++; }); });
-  b.innerHTML=`<span class="ti2" aria-hidden="true">${TAB_IC.vid}</span>`+(n?`Video bù (${n})`:"Video bù"); }
+  b.innerHTML=`<span class="ti2" aria-hidden="true">${TAB_IC.vid}</span>`+(n?`Video cho học viên vắng (${n})`:"Video cho học viên vắng"); }
 // cấp của giáo viên hiện ngay dưới tên ở góc phải trên cùng
 function whoGrade(){ const w=$("#whoName"); if(!w) return; let el=$("#whoGrade"); const me=myTeacher(), t=me&&tByName(me);
   const g=t?(tPay(t).grade||((S.ests||[]).find(x=>x.grade)||{}).grade||""):"", G=GRADES[g];
@@ -4412,7 +4412,7 @@ const EN={"Trước khi lưu:":"Before saving:","báo quản lý trong nhóm CH�
 "Số video":"Videos",
 "Thêm lớp":"Add class",
 "Thực trả":"Net pay",
-"Video bù":"Make-up videos",
+"Video bù":"Make-up videos","Video cho học viên vắng":"Videos for absent students","Video cho học viên vắng chờ gửi":"Videos to send",
 "chi tiết":"details",
 "cấp A, S":"grades A, S",
 "dưới 24h":"under 24h",
