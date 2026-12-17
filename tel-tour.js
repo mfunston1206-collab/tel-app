@@ -91,7 +91,7 @@ const CH=[
   en:r=>["To-do sheet",r==="teacher"?"Each row is a task: due date, class, what to do and its status (Not handled, Overdue, Upcoming, Handled). Press <b>Done</b> when you finish one. The manager and CEO can see what is handled.":"Each row is a task: due date, teacher (or Reception), class, what to do, status and who handled it. Filter by status, teacher or class at the top. Overdue tasks are red."]}
 ]},
 
-{id:"vid", need:"vid", vi:"Video bù cho học viên vắng", en:"Make-up videos", steps:[
+{id:"vid", need:"vid", vi:"Video cho học viên vắng", en:"Make-up videos", steps:[
  {tab:"vid", el:"#panel-vid .card", vi:["Video cho học viên vắng","Học viên vắng hiện ở đây ngay khi giáo viên lưu điểm danh. Gửi video bài học cho phụ huynh qua Zalo, rồi bấm <b>Đã gửi video</b>. App ghi lại ai gửi và giờ gửi.<br><br>Dùng ô lọc phía trên để xem tháng khác, hoặc các video đã gửi."],
   en:["Videos for absent students","Absent students appear here as soon as the teacher saves attendance. Send the lesson video to the parent on Zalo, then press <b>Video sent</b>. The app records who sent it and when.<br><br>Use the filters at the top to see another month or videos already sent."]}
 ]},
