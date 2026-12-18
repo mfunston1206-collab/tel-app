@@ -159,7 +159,7 @@ const CH=[
 {id:"mypay", need:"mypay", vi:"Lương của tôi", en:"My pay", steps:[
  {tab:"mypay", el:"#panel-mypay .card", vi:["Phiếu lương của bạn","Phiếu lương hiện ở đây sau khi CEO hoặc quản lý kiểm tra và gửi: từng buổi đã dạy, mức lương, thưởng và số thực nhận. Chỉ bạn thấy phiếu này.<br><br>Thấy chỗ nào chưa đúng thì báo quản lý."],
   en:["Your payslip","Your payslip appears here once the CEO or manager has checked and sent it: every lesson you taught, your rate, bonuses and take-home pay. Only you can see it.<br><br>If something looks wrong, tell the manager."]},
- {tab:"mypay", el:"#myRecCard", opt:1, vi:["Thưởng / phạt trong tháng","Các khoản thưởng, chế tài, ứng lương quản lý đã ghi cho bạn. Đổi tháng ở ô bên phải. Có thắc mắc về chế tài: giải trình với quản lý trong 3 ngày làm việc, kèm bằng chứng."],
+ {tab:"rec", el:"#myRecCard", opt:1, vi:["Thưởng / phạt trong tháng","Các khoản thưởng, chế tài, ứng lương quản lý đã ghi cho bạn. Đổi tháng ở ô bên phải. Có thắc mắc về chế tài: giải trình với quản lý trong 3 ngày làm việc, kèm bằng chứng."],
   en:["Bonuses & penalties this month","Bonuses, penalties and advances the manager recorded for you. Change the month on the right. To dispute a penalty, explain to the manager within 3 working days with evidence."]}
 ]},
 
