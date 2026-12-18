@@ -680,11 +680,13 @@ details summary{cursor:pointer;font-weight:600}
   </section>
 
   <!-- LƯƠNG CỦA TÔI -->
+  <section class="panel" id="panel-rec" hidden>
+    <div class="card" id="myRecCard"><div class="split"><h2 style="margin:0">Ghi nhận thưởng / phạt</h2><select id="rec-month" style="width:auto"></select></div><p class="note" style="margin:4px 0 10px">Các khoản thưởng, chế tài, ứng lương quản lý đã ghi cho bạn trong tháng. Có thắc mắc về chế tài, giải trình với quản lý trong 3 ngày làm việc, kèm bằng chứng.</p><div id="myRec"></div></div>
+  </section>
   <section class="panel" id="panel-mypay" hidden>
     <div class="card"><div class="split"><h2>Lương của tôi</h2><select id="mp-month" aria-label="Chọn tháng" style="width:auto"></select></div>
       <div id="myPay"></div></div>
     <details class="card fold" id="myBillCard"><summary><b>🧾 Bill nước outdoor</b> <span class="note" id="myBillSum"></span></summary><div id="myBills"></div></details>
-    <div class="card" id="myRecCard"><div class="split"><h2 style="margin:0">Ghi nhận thưởng / phạt</h2><select id="rec-month" style="width:auto"></select></div><p class="note" style="margin:4px 0 10px">Các khoản thưởng, chế tài, ứng lương quản lý đã ghi cho bạn trong tháng. Có thắc mắc về chế tài, giải trình với quản lý trong 3 ngày làm việc, kèm bằng chứng.</p><div id="myRec"></div></div>
     <details class="card fold" id="myBonusCard"><summary><b>Bonus của tôi</b> <span class="note" id="myGrade"></span></summary><div id="myBonus"></div></details>
   </section>
 
@@ -859,8 +861,8 @@ const NOTICE=["Báo trước 6 tiếng+","Báo gấp (dưới 6 tiếng)","Khôn
 const ROLES={ceo:"CEO",manager:"Quản lý",teacher:"Giáo viên",reception:"Lễ tân"};
 const WD=["CN","T2","T3","T4","T5","T6","T7"];
 const FMIN=45; // giáo viên nước ngoài dạy cố định 45 phút/buổi
-const TABS={info:"Khoá học & học phí",home:"Trang chủ",att:"Điểm danh",lop:"Danh sách lớp",todo:"Việc cần làm",vid:"Video cho học viên vắng",cls:"Lớp học",stu:"Học viên",fee:"Học phí",reg:"Hồ sơ đăng ký",sum:"Tổng kết tháng",tch:"Giáo viên",pay:"Lương",rcpay:"Lương lễ tân",rcme:"Ca làm & lương",mypay:"Lương của tôi",ppl:"Phân quyền",set:"Cài đặt",crm:"Tư vấn",tkb:"Thời khoá biểu"};
-const ROLE_TABS={ceo:["home","todo","crm","att","lop","tkb","vid","cls","stu","fee","reg","info","sum","tch","pay","rcpay","ppl","set"],manager:["home","todo","att","lop","tkb","cls","sum","tch","pay","rcpay","ppl"],reception:["home","todo","crm","rcme","att","lop","tkb","vid","cls","stu","fee","reg","info","sum"],teacher:["home","att","lop","todo","mypay","sum"]};
+const TABS={info:"Khoá học & học phí",home:"Trang chủ",att:"Điểm danh",lop:"Danh sách lớp",todo:"Việc cần làm",vid:"Video cho học viên vắng",cls:"Lớp học",stu:"Học viên",fee:"Học phí",reg:"Hồ sơ đăng ký",sum:"Tổng kết tháng",tch:"Giáo viên",pay:"Lương",rcpay:"Lương lễ tân",rcme:"Ca làm & lương",mypay:"Lương của tôi",rec:"Ghi nhận thưởng / phạt",ppl:"Phân quyền",set:"Cài đặt",crm:"Tư vấn",tkb:"Thời khoá biểu"};
+const ROLE_TABS={ceo:["home","todo","crm","att","lop","tkb","vid","cls","stu","fee","reg","info","sum","tch","pay","rcpay","ppl","set"],manager:["home","todo","att","lop","tkb","cls","sum","tch","pay","rcpay","ppl"],reception:["home","todo","crm","rcme","att","lop","tkb","vid","cls","stu","fee","reg","info","sum"],teacher:["home","att","lop","todo","mypay","rec","sum"]};
 /* ---------- helpers ---------- */
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=n=>new Intl.NumberFormat('vi-VN').format(Math.round(n||0));
@@ -1127,7 +1129,7 @@ function suggestions(m){ const out=[];
 /* ---------- tabs ---------- */
 const TEACHER_DRIVE="https://drive.google.com/drive/folders/1ZtQKrmS5W9OlP4mHlAtADNZNW6nPcvBp", RECEPTION_DRIVE="https://drive.google.com/drive/folders/167Yc5zksjp3ayTxmDuR8GUajkDYpyiwI";
 const GRP_IC={"Công việc":"✔","Lớp học":"📚","Báo cáo":"📊","Nhân sự & lương":"₫","Quản trị":"⚙"};
-const TAB_IC={home:"⌂",todo:"⏱",att:"✓",lop:"☰",vid:"▶",cls:"＋",stu:"👥",fee:"🧾",reg:"🗂",info:"ℹ",sum:"📊",tch:"🎓",pay:"₫",rcpay:"🛎",rcme:"⏰",mypay:"₫",ppl:"🔑",set:"⚙",crm:"📞",tkb:"🗓"};
+const TAB_IC={home:"⌂",todo:"⏱",att:"✓",lop:"☰",vid:"▶",cls:"＋",stu:"👥",fee:"🧾",reg:"🗂",info:"ℹ",sum:"📊",tch:"🎓",pay:"₫",rcpay:"🛎",rcme:"⏰",mypay:"₫",rec:"🏅",ppl:"🔑",set:"⚙",crm:"📞",tkb:"🗓"};
 const TAB_GROUP={info:"Lớp học",att:"Lớp học",lop:"Lớp học",vid:"Lớp học",cls:"Lớp học",stu:"Lớp học",fee:"Lớp học",reg:"Lớp học",todo:"Công việc",sum:"Nhân sự & lương",tch:"Nhân sự & lương",pay:"Nhân sự & lương",rcpay:"Nhân sự & lương",rcme:"Công việc",ppl:"Quản trị",set:"Quản trị",crm:"Công việc",tkb:"Lớp học"};
 const tabName=t=>S.role==="teacher"&&t==="lop"?"Lớp của tôi":TABS[t];
 function buildTabs(){ const list=ROLE_TABS[S.role]||[]; let g0="";
@@ -3283,7 +3285,7 @@ async function pubEst(){ if(!S.db||!S.payOK||S.estBusy) return; S.estBusy=true;
   catch(err){ console.warn("pubEst",err); } S.estBusy=false; }
 function subSlips(){ if(S.slipSub||!S.db||!S.uid) return; S.slipSub=true;
   S.db.collection(`slips/${S.uid}/months`).onSnapshot(q=>{ const all=q.docs.map(d=>Object.assign({},d.data(),{id:d.id})); S.allSlips=all; { const ri=all.find(x=>x.rcinfo); if(ri){ S.rcInfo=ri; whoGrade(); } } S.slips=all.filter(x=>!x.est&&!x.rc&&!x.rcinfo&&!x.rcp&&x.month).sort((a,b)=>b.month.localeCompare(a.month)); S.ests=all.filter(x=>x.est);
-    const rc=all.find(x=>x.rc); if(rc&&!S.payOK&&!S.payMine){ S.rc=rc; S.pay=Object.assign({settings:rc.settings||{},["t_"+rc.teacherId]:rc.t||{}},rc.c||{}); } if(S.tab==="mypay"||S.tab==="sum"||S.tab==="rcme") render(); },()=>{ S.slipSub=false; }); }
+    const rc=all.find(x=>x.rc); if(rc&&!S.payOK&&!S.payMine){ S.rc=rc; S.pay=Object.assign({settings:rc.settings||{},["t_"+rc.teacherId]:rc.t||{}},rc.c||{}); } if(S.tab==="mypay"||S.tab==="rec"||S.tab==="sum"||S.tab==="rcme") render(); },()=>{ S.slipSub=false; }); }
 /* Pay shown per class: one line per class code (lessons × rate = total); the day-by-day list folds away. */
 function clsPayTable(rows,bonuses){ const G={}, order=[];
   const isCov=r=>r.cover||/dạy thay/i.test(r.note||""), covR=(rows||[]).filter(isCov);
@@ -3479,7 +3481,7 @@ document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closes
   if(b.dataset.slipok) return setSlipCf(b.dataset.slipok,{ok:true,at:Date.now()});
   if(b.dataset.slipundo) return setSlipCf(b.dataset.slipundo,null);
   const n=(($("#slip-note")||{}).value||"").trim(); if(!n) return toast("Ghi rõ chỗ sai lệch"); setSlipCf(b.dataset.slipbad,{ok:false,note:n,at:Date.now()}); });
-function renderMyPay(){ subSlips(); renderMyBonus(); renderMyRec(); renderMyBills(); const L=S.slips||[];
+function renderMyPay(){ subSlips(); renderMyBonus(); renderMyBills(); const L=S.slips||[];
   const m0=monthOf(today()), m1=monthOf(addDays(m0+"-01",-1));
   const ms=[...new Set([m0,m1].concat(L.map(x=>x.month),(S.ests||[]).map(x=>x.month)))].filter(m=>m===m0||L.some(y=>y.month===m)||(estFor(m)||{}).lessons).sort().reverse();
   const sel=$("#mp-month"), k=S.mpMonth&&ms.includes(S.mpMonth)?S.mpMonth:ms[0];
@@ -3569,7 +3571,7 @@ async function renewNotices(){ if(S.renNoticeDone||!S.payOK||!(S.role==="ceo"||S
     const body=`Chúc mừng giáo viên ${n}! Trong ${monthLabel(pm)}, bạn có ${head}.\n\n${X.map(x=>`• ${x.why} – ${fmt((+x.unit||0)*(+x.qty||1))}đ`).join("\n")}\n\nTổng thưởng tái phí dự kiến: ${fmt(tot)}đ. Khoản thưởng chính thức nằm trong phiếu lương ${monthLabel(pm)} (mục Lương của tôi).\n\nCảm ơn bạn đã tận tâm với học viên!`;
     try{ await S.db.doc("holidays/"+id).set({kind:"ann",to:n,title:`🎉 Tổng kết tái phí ${monthLabel(pm)}: ${head}`,body,until:t.slice(0,8)+"10",at:Date.now(),by:S.names[S.uid]||""}); }catch(err){} } }
 function render(){ whoGrade(); setTimeout(renewNotices,3000); videoBadge(); stuBadge(); if(S.db&&staff()) subLeads(); if(S.db&&staff()&&!S.fixing){ clearTimeout(S.fixT); S.fixT=setTimeout(()=>{ fixKeys(); moveCovers(); autoCovers(); autoEnd(); fixCodes(); setTimeout(autoArchive,4000); },2500); } else if(S.db&&S.role==="teacher"){ clearTimeout(S.endT); S.endT=setTimeout(autoEnd,3000); } if(S.db&&S.payOK){ clearTimeout(S.estT); S.estT=setTimeout(pubEst,4000); } if(S.db&&staff()&&(S.bills||[]).length){ clearTimeout(S.billT); S.billT=setTimeout(cleanBills,6000); } if(!S.role||S.role==="pending"){ ["att","todo","vid","cls","stu","info","sum","tch","pay","rcpay","rcme","mypay","ppl","set"].forEach(t=>$("#panel-"+t).hidden=true); $("#panel-wait").hidden=!(S.db&&S.role==="pending"); return; }
-  $("#panel-wait").hidden=true; const t=S.tab; if(t==="att") renderAtt(); if(t==="todo") renderTodo(); if(t==="lop") renderLop(); if(t==="home") renderHome(); if(t==="vid") renderVid(); if(t==="cls"){ renderCls(); renderImp(); } if(t==="stu") renderStu(); if(t==="fee") renderFee(); if(t==="reg") renderReg(); if(t==="sum") renderSum(); if(t==="tch") renderTch(); if(t==="pay") renderPay(); if(t==="rcpay") renderRcPay(); if(t==="rcme") renderRcMe(); if(t==="mypay") renderMyPay(); if(t==="ppl") renderPpl(); if(t==="set") renderSet(); if(t==="info") renderInfo(); if(t==="crm") renderCrm(); if(t==="tkb") renderTkb(); }
+  $("#panel-wait").hidden=true; const t=S.tab; if(t==="att") renderAtt(); if(t==="todo") renderTodo(); if(t==="lop") renderLop(); if(t==="home") renderHome(); if(t==="vid") renderVid(); if(t==="cls"){ renderCls(); renderImp(); } if(t==="stu") renderStu(); if(t==="fee") renderFee(); if(t==="reg") renderReg(); if(t==="sum") renderSum(); if(t==="tch") renderTch(); if(t==="pay") renderPay(); if(t==="rcpay") renderRcPay(); if(t==="rcme") renderRcMe(); if(t==="mypay") renderMyPay(); if(t==="rec"){ subSlips(); renderMyRec(); } if(t==="ppl") renderPpl(); if(t==="set") renderSet(); if(t==="info") renderInfo(); if(t==="crm") renderCrm(); if(t==="tkb") renderTkb(); }
 function subPeopleAll(){ if(S.peopleAll) return; S.peopleAll=true;
   S.db.collection("names").onSnapshot(q=>{ S.nameDocs=Object.fromEntries(q.docs.map(d=>[d.id,d.data()])); if(S.tab==="att") renderRemind(); if(S.tab==="todo") renderTodo(); },()=>{});
   S.db.collection("people").onSnapshot(q=>{ S.people=q.docs.map(d=>Object.assign({id:d.id},d.data())); decideRole(); render(); },()=>{ S.peopleAll=false; if(!S.owner){ S.people=S.meDoc?[S.meDoc]:[]; $("#status").textContent="Cần quyền chỉnh sửa (Editor) cho vai trò này"; } });
