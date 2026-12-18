@@ -701,6 +701,7 @@ details summary{cursor:pointer;font-weight:600}
 
   <!-- CÀI ĐẶT -->
   <section class="panel" id="panel-set" hidden>
+    <div class="card" id="ccCard"><h2>🏢 Cài đặt trung tâm</h2><p class="note" style="margin:0 0 6px">CEO tự sửa học phí, khung lương, bonus, chế tài, lễ tân, phòng học và link tài liệu – không cần sửa code. Bấm vào từng mục để mở, sửa số rồi bấm <b>Lưu</b>. Áp dụng ngay cho mọi tài khoản (mọi người tải lại trang).</p><div id="ccBox"></div></div>
     <form class="card" id="setForm" autocomplete="off">
       <h2>Cài đặt lương</h2>
       <div class="row">
@@ -1127,7 +1128,7 @@ function suggestions(m){ const out=[];
   return capped.map(x=>Object.assign(x,{added:!!S.pay["b_"+x.key]})); }
 
 /* ---------- tabs ---------- */
-const TEACHER_DRIVE="https://drive.google.com/drive/folders/1ZtQKrmS5W9OlP4mHlAtADNZNW6nPcvBp", RECEPTION_DRIVE="https://drive.google.com/drive/folders/167Yc5zksjp3ayTxmDuR8GUajkDYpyiwI";
+let TEACHER_DRIVE="https://drive.google.com/drive/folders/1ZtQKrmS5W9OlP4mHlAtADNZNW6nPcvBp", RECEPTION_DRIVE="https://drive.google.com/drive/folders/167Yc5zksjp3ayTxmDuR8GUajkDYpyiwI";
 const GRP_IC={"Công việc":"✔","Lớp học":"📚","Báo cáo":"📊","Nhân sự & lương":"₫","Quản trị":"⚙"};
 const TAB_IC={home:"⌂",todo:"⏱",att:"✓",lop:"☰",vid:"▶",cls:"＋",stu:"👥",fee:"🧾",reg:"🗂",info:"ℹ",sum:"📊",tch:"🎓",pay:"₫",rcpay:"🛎",rcme:"⏰",mypay:"₫",rec:"🏅",ppl:"🔑",set:"⚙",crm:"📞",tkb:"🗓"};
 const TAB_GROUP={info:"Lớp học",att:"Lớp học",lop:"Lớp học",vid:"Lớp học",cls:"Lớp học",stu:"Lớp học",fee:"Lớp học",reg:"Lớp học",todo:"Công việc",sum:"Nhân sự & lương",tch:"Nhân sự & lương",pay:"Nhân sự & lương",rcpay:"Nhân sự & lương",rcme:"Công việc",ppl:"Quản trị",set:"Quản trị",crm:"Công việc",tkb:"Lớp học"};
@@ -2383,15 +2384,15 @@ function bPreset(){ const b=BTK[$("#b-type").value], t=tById($("#b-teacher").val
 async function saveRenewPct(c,v,silent){ await S.db.doc(cPath(c)).update({renewPct:v}); const id="b_renew_"+c.id, ob=S.pay[id], code=(c.code||c.name).split(" ")[0];
   if(v!=="") for(const k of Object.keys(S.pay).filter(k=>k!==id&&k.startsWith("b_")&&S.pay[k]&&(S.pay[k].type==="renew50"||S.pay[k].type==="renew80")&&S.pay[k].classId===c.id)){ try{ await S.db.doc("pay/"+k).delete(); }catch(err){} }
   if(v!==""&&v<50){ if(ob) await S.db.doc("pay/"+id).delete(); }
-  else if(v!==""&&ob){ const k=v>=80?"renew80":"renew50", u=v>=80?225000:115000; await S.db.doc("pay/"+id).set(Object.assign({},ob,{type:k,label:BTK[k].n,qty:1,unit:u,amount:u,note:`${code}: tái phí lên level ${v}% (quản lý nhập)`})); }
-  if(!silent) toast(v===""?"Đã bỏ % nhập tay, dùng số app đếm":`${code}: tái phí ${v}% → ${v>=80?"225.000":v>=50?"115.000":"không có bonus (dưới 50%)"}`); }
+  else if(v!==""&&ob){ const k=v>=80?"renew80":"renew50", u=BTK[v>=80?"renew80":"renew50"].u(); await S.db.doc("pay/"+id).set(Object.assign({},ob,{type:k,label:BTK[k].n,qty:1,unit:u,amount:u,note:`${code}: tái phí lên level ${v}% (quản lý nhập)`})); }
+  if(!silent) toast(v===""?"Đã bỏ % nhập tay, dùng số app đếm":`${code}: tái phí ${v}% → ${v>=80?fmt(BTK.renew80.u()):v>=50?fmt(BTK.renew50.u()):"không có bonus (dưới 50%)"}`); }
 $("#b-type").addEventListener("change",bPreset); $("#b-teacher").addEventListener("change",bPreset);
 async function addBonus(rec,key){ try{ await S.db.doc("pay/b_"+(key||uid())).set(rec); }catch(err){ toast("Không lưu được"); } }
 $("#bForm").addEventListener("submit",async e=>{ e.preventDefault(); const b=BTK[$("#b-type").value], qty=+$("#b-qty").value||1; let unit=+$("#b-unit").value||0;
   if(b.k==="renew50"||b.k==="renew80"){ const cid=$("#b-class").value, c=S.classes.find(x=>x.id===cid&&!x.coverOnly), raw=$("#b-qty").value; if(!c) return toast("Chọn lớp tái phí"); if(raw==="") return toast("Nhập % tái phí");
     const v=Math.max(0,Math.min(100,+raw)), code=(c.code||c.name).split(" ")[0]; try{ await saveRenewPct(c,v,true);
-      if(v>=50){ const k=v>=80?"renew80":"renew50", u=v>=80?225000:115000; await S.db.doc("pay/b_renew_"+c.id).set({month:$("#p-month").value,teacherId:$("#b-teacher").value,type:k,label:BTK[k].n,classId:c.id,qty:1,unit:u,amount:u,note:`${code}: tái phí lên level ${v}% (quản lý nhập)`}); }
-      toast(`${code}: tái phí ${v}% → ${v>=80?"225.000":v>=50?"115.000":"không có bonus (dưới 50%)"}`); $("#b-note").value=""; $("#b-qty").value=""; }catch(err){ toast("Không lưu được"); } return; }
+      if(v>=50){ const k=v>=80?"renew80":"renew50", u=BTK[v>=80?"renew80":"renew50"].u(); await S.db.doc("pay/b_renew_"+c.id).set({month:$("#p-month").value,teacherId:$("#b-teacher").value,type:k,label:BTK[k].n,classId:c.id,qty:1,unit:u,amount:u,note:`${code}: tái phí lên level ${v}% (quản lý nhập)`}); }
+      toast(`${code}: tái phí ${v}% → ${v>=80?fmt(BTK.renew80.u()):v>=50?fmt(BTK.renew50.u()):"không có bonus (dưới 50%)"}`); $("#b-note").value=""; $("#b-qty").value=""; }catch(err){ toast("Không lưu được"); } return; }
   if(!unit) return toast("Nhập số tiền");
   if(b.k==="senior"&&$("#b-class").value){ const cid=$("#b-class").value, paid=seniorPaid(cid), rem=SENIOR_CAP-paid, code=((cById(cid)||{}).code||"").split(" ")[0];
     if(rem<=0) return toast(`${code}: lớp này đã nhận đủ thâm niên ${fmt(SENIOR_CAP)}`);
@@ -2536,7 +2537,7 @@ $("#pplTable").addEventListener("change",async e=>{ const r=e.target.dataset.pro
 
 /* ---------- CÀI ĐẶT ---------- */
 const SF={pct:"se-pct",thr:"se-thr",tkPct:"se-tk",noshowPct:"se-noshow",onlineDiff:"se-online",specialPlus:"se-special",rnd:"se-rnd",rndScope:"se-rndScope"};
-function renderSet(){ const s=PS(); Object.entries(SF).forEach(([k,id])=>{ const el=$("#"+id); if(document.activeElement!==el) el.value=s[k]; }); }
+function renderSet(){ renderCenterCfg(); const s=PS(); Object.entries(SF).forEach(([k,id])=>{ const el=$("#"+id); if(document.activeElement!==el) el.value=s[k]; }); }
 $("#setForm").addEventListener("submit",async e=>{ e.preventDefault(); const doc=Object.assign({},S.pay.settings||{}); Object.entries(SF).forEach(([k,id])=>{ const el=$("#"+id); doc[k]=el.type==="number"?(+el.value||0):el.value; });
   try{ await S.db.doc("pay/settings").set(doc); toast("Đã lưu cài đặt"); }catch(err){ toast("Không lưu được (không có quyền)"); } });
 
@@ -3585,7 +3586,7 @@ const timer=setTimeout(()=>{ if(!S.db){ $("#status").textContent="Ngoại tuyế
   if(!db){ $("#status").textContent="Ngoại tuyến"; $("#offline").hidden=false; return; }
   S.db=db; $("#status").textContent="Đã đồng bộ"; const err=()=>{ $("#status").textContent="Lỗi đồng bộ"; };
   db.collection("teachers").onSnapshot(q=>{ S.teachers=q.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>a.name.localeCompare(b.name)); syncKeys(); render(); },err);
-  db.collection("holidays").onSnapshot(q=>{ const D=q.docs.map(d=>Object.assign({id:d.id},d.data())); S.holidays=D.filter(x=>x.kind!=="ann"&&x.kind!=="meet"&&x.date); S.anns=D.filter(x=>x.kind==="ann"); S.meets=D.filter(x=>x.kind==="meet"); S.vidlib=D.find(x=>x.kind==="vidlib")||null; S.obscfg=D.find(x=>x.kind==="obscfg")||null; render(); },err);
+  db.collection("holidays").onSnapshot(q=>{ const D=q.docs.map(d=>Object.assign({id:d.id},d.data())); S.holidays=D.filter(x=>x.kind!=="ann"&&x.kind!=="meet"&&x.date); S.anns=D.filter(x=>x.kind==="ann"); S.meets=D.filter(x=>x.kind==="meet"); S.vidlib=D.find(x=>x.kind==="vidlib")||null; S.ccfg=D.find(x=>x.kind==="ccfg")||null; try{ applyCfg(S.ccfg); }catch(e){ console.error(e); } S.obscfg=D.find(x=>x.kind==="obscfg")||null; render(); },err);
   if(S.owner){ subPeopleAll(); decideRole(); subPay(); return; }
   if(!S.uid){ $("#status").textContent="Chưa đăng nhập"; return; }
   let joined=false;
@@ -3647,6 +3648,65 @@ const RC_VR=[
  ["17","Không chuẩn bị phòng, vệ sinh trước giờ học và khi đóng ca","esc",20000,"Lần đầu nhắc nhở, từ lần 2: 20.000/lần."],
  ["18","Để bé lớp kid về mà không giao tận tay phụ huynh","fix",50000,"Lỗi nặng khi xét bậc."]];
 const RC_VK=Object.fromEntries(RC_VR.map(v=>[v[0],v])), RC_HEAVY=["13","14","15","16","18"];
+/* ---------- CÀI ĐẶT TRUNG TÂM: CEO sửa học phí, khung lương, bonus, chế tài, lễ tân, phòng, link ngay trên app (lưu ở holidays/center_cfg) ---------- */
+let CC_DEF=null;
+const ccDef=()=>{ if(CC_DEF) return CC_DEF; const J=x=>JSON.parse(JSON.stringify(x));
+  CC_DEF={course:Object.fromEntries(Object.entries(COURSE).map(([k,v])=>[k,{fee:v.fee,month:v.month}])), tut:J(Object.fromEntries(Object.entries(FEE_TBL).map(([k,v])=>[k,{std:v.std,spec:v.spec}]))),
+    gr:J(GR), hw:Object.fromEntries(Object.entries(GRADES).map(([k,v])=>[k,v.hw])),
+    bonU:Object.fromEntries(BT.map(b=>[b.k,b.u])), bonH:Object.fromEntries(BT.map(b=>[b.k,b.h])),
+    bon:{renew50:115000,renew80:225000,tutor:50000,tutorAS:70000,senior:200000,kidHw2:200000,kidHw3:300000,kidRenew:10000,kidRenew3:50000,mfv:20000,star:500000,content:50000,referral:150000},
+    vio:Object.fromEntries(VR.map(v=>[v[0],[v[3],v[4]]])), rclv:J(RC_LV), rcbon:Object.fromEntries(RC_BON.map(b=>[b.k,b.u])), rcvio:Object.fromEntries(RC_VR.map(v=>[v[0],[v[3],v[4]]])),
+    rooms:ROOMS.slice(), links:{t:TEACHER_DRIVE,r:RECEPTION_DRIVE}};
+  return CC_DEF; };
+const CC_BON=[["renew50","Tái phí ≥ 50% – lớp giao tiếp (mỗi lớp)"],["renew80","Tái phí ≥ 80% – lớp giao tiếp (mỗi lớp)"],["tutor","Tái phí lớp kèm – giáo viên newbie, tiêu chuẩn (mỗi học viên)"],["tutorAS","Tái phí lớp kèm – giáo viên cấp A, S (mỗi học viên)"],["senior","Thâm niên – cấp A, S (mỗi lớp)"],["kidHw2","Kid sửa homework – 2 buổi/tuần (mỗi lớp, 2 tháng/lần)"],["kidHw3","Kid sửa homework – 3 buổi/tuần (mỗi lớp, 2 tháng/lần)"],["kidRenew","Kid tái phí theo tháng (mỗi bé)"],["kidRenew3","Kid đăng ký từ 3 tháng (mỗi bé)"],["mfv","MFV – video nhận xét tháng (mỗi video)"],["star","Giáo viên ưu tú (mỗi quý)"],["content","Bonus content (mỗi lần)"],["referral","Giới thiệu học viên (mỗi học viên)"]];
+const CC_GRK=["g1","g2","g3","g4","g5","t1on","t1off","t2on","t2off","vi","viOn"];
+const CC_HOW={fix:"đồng/lần",esc:"đồng/lần (lần đầu nhắc nhở)",les:"% lương buổi",cls:"% lương tháng của lớp",mon:"% lương tháng",late:"theo phút trễ",rec:"theo số lần",bon:"% tổng bonus",sec:"theo mức",warn:"chỉ ghi nhận",shift:"% lương ca"};
+function applyCfg(c){ const D=ccDef(); c=c||{}; const pick=(sec,k)=>c[sec]&&c[sec][k]!=null&&c[sec][k]!==""?c[sec][k]:null;
+  Object.keys(COURSE).forEach(k=>{ const o=(c.course||{})[k]||{}; COURSE[k].fee=o.fee!=null?+o.fee:D.course[k].fee; if(D.course[k].month!=null) COURSE[k].month=o.month!=null?+o.month:D.course[k].month; });
+  Object.keys(FEE_TBL).forEach(k=>{ const o=(c.tut||{})[k]||{}; ["std","spec"].forEach(p=>{ if(!D.tut[k][p]) return; FEE_TBL[k][p]=D.tut[k][p].map((x,i)=>o[p]&&o[p][i]!=null&&o[p][i]!==""?+o[p][i]:x); }); });
+  Object.keys(GR).forEach(g=>{ const o=(c.gr||{})[g]||{}; Object.keys(D.gr[g]).forEach(k=>{ GR[g][k]=o[k]!=null&&o[k]!==""?+o[k]:D.gr[g][k]; }); const h=pick("hw",g); GRADES[g].hw=h!=null?+h:D.hw[g]; });
+  BT.forEach(b=>{ b.u=D.bonU[b.k]; b.h=D.bonH[b.k]; });
+  const bv=k=>{ const v=pick("bon",k); return v!=null?+v:null; };
+  CC_BON.forEach(([k])=>{ if(k==="tutor"||k==="tutorAS") return; const v=bv(k); if(v!=null&&BTK[k]){ BTK[k].u=()=>v; BTK[k].h=`${fmt(v)}đ – mức CEO đặt trong Cài đặt trung tâm.`; } });
+  if(bv("tutor")!=null||bv("tutorAS")!=null){ const a=bv("tutor")??D.bon.tutor, s=bv("tutorAS")??D.bon.tutorAS; BTK.tutor.u=t=>isAS(t)?s:a; BTK.tutor.h=`${fmt(a)} giáo viên newbie & tiêu chuẩn, ${fmt(s)} cấp A, S – mức CEO đặt trong Cài đặt trung tâm.`; }
+  VR.forEach(v=>{ const o=(c.vio||{})[v[0]], d=D.vio[v[0]]; v[3]=o&&o[0]!=null&&o[0]!==""?+o[0]:d[0]; v[4]=o&&o[1]!=null?o[1]:d[1]; });
+  RC_LV.forEach((l,i)=>{ if(!l) return; const o=(c.rclv||[])[i]||{}; ["h","fuel","ot","ftBase"].forEach(f=>{ l[f]=o[f]!=null&&o[f]!==""?+o[f]:D.rclv[i][f]; }); });
+  RC_BON.forEach(b=>{ const v=pick("rcbon",b.k); b.u=v!=null?+v:D.rcbon[b.k]; });
+  RC_VR.forEach(v=>{ const o=(c.rcvio||{})[v[0]], d=D.rcvio[v[0]]; v[3]=o&&o[0]!=null&&o[0]!==""?+o[0]:d[0]; v[4]=o&&o[1]!=null?o[1]:d[1]; });
+  const R=Array.isArray(c.rooms)&&c.rooms.length?c.rooms:D.rooms; ROOMS.splice(0,ROOMS.length,...R);
+  TEACHER_DRIVE=(c.links&&c.links.t)||D.links.t; RECEPTION_DRIVE=(c.links&&c.links.r)||D.links.r; }
+const ccNum=(sec,path,v,w)=>`<input type="number" min="0" step="1000" data-cc="${sec}" data-p="${esc(path)}" value="${v??""}" style="width:${w||120}px;padding:4px 6px;font-size:13px;text-align:right">`;
+function renderCenterCfg(){ const box=$("#ccBox"); if(!box) return; if(S.role!=="ceo"){ box.closest(".card").hidden=true; return; } box.closest(".card").hidden=false; ccDef();
+  const open=S.ccOpen||{}, sec=(k,title,note,body)=>`<details class="sub-card" style="margin:8px 0" data-ccsec="${k}"${open[k]?" open":""}><summary style="cursor:pointer"><b>${title}</b></summary>${note?`<p class="note" style="margin:6px 0">${note}</p>`:""}<div class="tablewrap">${body}</div><div class="actions" style="margin-top:8px"><button class="btn small" type="button" data-ccsave="${k}">Lưu ${title.replace(/^\S+\s/,"").toLowerCase()}</button><button class="btn ghost small" type="button" data-ccreset="${k}">Về mức ban đầu</button></div></details>`;
+  const grp=Object.entries(COURSE).filter(([k,v])=>!v.kid), kid=Object.entries(COURSE).filter(([k,v])=>v.kid);
+  const fee=`<table><thead><tr><th>Khoá học</th><th class="n">Học phí cả khoá</th><th class="n">Học phí theo tháng (kid)</th></tr></thead><tbody>${grp.concat(kid).map(([k,v])=>`<tr><td>${esc(v.n)} <span class="note">${v.les} buổi</span></td><td class="n">${ccNum("course",k+".fee",v.fee)}</td><td class="n">${v.kid?ccNum("course",k+".month",v.month):"—"}</td></tr>`).join("")}</tbody></table>`;
+  const tut=`<table><thead><tr><th>Lớp kèm</th><th>Bảng giá</th>${PKL.map((n,i)=>`<th class="n">${n}<div class="note">${FEE_TBL.t1on.h[i]} buổi</div></th>`).join("")}</tr></thead><tbody>${Object.entries(FEE_TBL).flatMap(([k,T])=>["std","spec"].filter(p=>T[p]).map(p=>`<tr><td>${esc((LV[k]||{}).n||k)}</td><td>${p==="std"?"Thường":"Yêu cầu riêng"}</td>${T[p].map((x,i)=>`<td class="n">${ccNum("tut",`${k}.${p}.${i}`,x,110)}</td>`).join("")}</tr>`)).join("")}</tbody></table>`;
+  const gr=`<table><thead><tr><th>Cấp</th>${CC_GRK.map(k=>`<th class="n">${esc((LV[k]||{}).s||k)}</th>`).join("")}<th class="n">Homework kết khoá</th></tr></thead><tbody>${Object.entries(GRADES).map(([g,o])=>`<tr><td style="white-space:nowrap"><b>${esc(o.n)}</b></td>${CC_GRK.map(k=>`<td class="n">${ccNum("gr",`${g}.${k}`,GR[g][k],100)}</td>`).join("")}<td class="n">${ccNum("hw",g,o.hw,100)}</td></tr>`).join("")}</tbody></table>`;
+  const cb=S.ccfg&&S.ccfg.bon||{}, D=CC_DEF;
+  const bon=`<table><tbody>${CC_BON.map(([k,n])=>`<tr><td>${esc(n)}</td><td class="n">${ccNum("bon",k,cb[k]??D.bon[k])}</td></tr>`).join("")}</tbody></table>`;
+  const vio=`<table><thead><tr><th>Dòng</th><th>Lỗi</th><th class="n">Mức</th><th>Đơn vị</th><th>Ghi chú hiện cho giáo viên</th></tr></thead><tbody>${VR.map(v=>`<tr><td>${esc(v[0])}</td><td>${esc(v[1])}</td><td class="n">${["warn","late","rec","sec"].includes(v[2])?"—":ccNum("vio",v[0]+".0",v[3],100)}</td><td class="note">${CC_HOW[v[2]]||""}</td><td><input type="text" data-cc="vio" data-p="${esc(v[0])}.1" value="${esc(v[4]||"")}" style="min-width:260px;font-size:13px;padding:4px 6px"></td></tr>`).join("")}</tbody></table>`;
+  const rc=`<table><thead><tr><th>Bậc lễ tân</th><th class="n">Lương/giờ</th><th class="n">Xăng xe</th><th class="n">Phụ cấp làm thêm</th><th class="n">Lương full-time</th></tr></thead><tbody>${RC_LV.map((l,i)=>l?`<tr><td>${esc(l.n)}</td>${["h","fuel","ot","ftBase"].map(f=>`<td class="n">${ccNum("rclv",`${i}.${f}`,l[f],110)}</td>`).join("")}</tr>`:"").join("")}</tbody></table>
+    <h3 style="font-size:14px;margin:12px 0 4px">Thưởng lễ tân</h3><table><tbody>${RC_BON.filter(b=>b.k!=="other").map(b=>`<tr><td>${esc(b.n)}</td><td class="n">${ccNum("rcbon",b.k,b.u)}</td></tr>`).join("")}</tbody></table>
+    <h3 style="font-size:14px;margin:12px 0 4px">Chế tài lễ tân</h3><table><thead><tr><th>Dòng</th><th>Lỗi</th><th class="n">Mức</th><th>Đơn vị</th><th>Ghi chú</th></tr></thead><tbody>${RC_VR.map(v=>`<tr><td>${esc(v[0])}</td><td>${esc(v[1])}</td><td class="n">${v[2]==="warn"?"—":ccNum("rcvio",v[0]+".0",v[3],100)}</td><td class="note">${CC_HOW[v[2]]||""}</td><td><input type="text" data-cc="rcvio" data-p="${esc(v[0])}.1" value="${esc(v[4]||"")}" style="min-width:240px;font-size:13px;padding:4px 6px"></td></tr>`).join("")}</tbody></table>`;
+  const other=`<table><tbody><tr><td>Danh sách phòng<div class="note">Mỗi phòng một dòng.</div></td><td><textarea data-cc="rooms" data-p="all" rows="6" style="min-width:240px">${esc(ROOMS.join("\n"))}</textarea></td></tr>
+    <tr><td>Link thư mục "File làm việc &amp; tài liệu giáo viên"</td><td><input type="url" data-cc="links" data-p="t" value="${esc(TEACHER_DRIVE)}" style="min-width:360px;font-size:13px"></td></tr>
+    <tr><td>Link thư mục tài liệu lễ tân</td><td><input type="url" data-cc="links" data-p="r" value="${esc(RECEPTION_DRIVE)}" style="min-width:360px;font-size:13px"></td></tr></tbody></table>`;
+  box.innerHTML=sec("fee","💰 Học phí lớp giao tiếp và kid","Học phí mới dùng cho phiếu thu và trang Khoá học &amp; học phí từ lúc lưu. Phiếu thu cũ giữ nguyên số tiền.",fee)
+    +sec("tut","💰 Học phí lớp kèm","Giá trọn gói theo số buổi. Giá 1 buổi lẻ / học thử = giá gói Starter ÷ số buổi.",tut)
+    +sec("gr","🎓 Khung lương giáo viên theo cấp","Lương 1 buổi theo cấp và loại lớp. Giáo viên có mốc lương riêng (đặt ở mục Giáo viên) vẫn giữ mức riêng. Đổi khung lương sẽ tính lại lương tạm tính của tháng chưa chốt.",gr)
+    +sec("bon","🎁 Bonus giáo viên","Mức thưởng gợi ý khi ghi bonus. Bonus đã ghi trước đó giữ nguyên số tiền.",bon)
+    +sec("vio","⚠️ Chế tài giáo viên (Phần 8 nội quy)","Mức phạt dùng khi ghi chế tài mới. Lỗi ghi trước đó giữ nguyên số tiền. Nhớ sửa cả file Nội quy cho khớp.",vio)
+    +sec("rc","🛎 Lương, thưởng, chế tài lễ tân","",rc)
+    +sec("other","🏫 Phòng học và link tài liệu","",other); }
+const ccSet=(o,path,val)=>{ const p=path.split("."); let x=o; p.slice(0,-1).forEach((k,i)=>{ if(x[k]==null) x[k]=/^\d+$/.test(p[i+1])?[]:{}; x=x[k]; }); x[p[p.length-1]]=val; };
+document.addEventListener("toggle",e=>{ const d=e.target; if(d.matches&&d.matches("[data-ccsec]")){ S.ccOpen=Object.assign({},S.ccOpen,{[d.dataset.ccsec]:d.open}); } },true);
+document.addEventListener("click",async e=>{ const b=e.target.closest("[data-ccsave],[data-ccreset]"); if(!b||S.role!=="ceo"||!S.db) return; const k=b.dataset.ccsave||b.dataset.ccreset, keys={fee:["course"],tut:["tut"],gr:["gr","hw"],bon:["bon"],vio:["vio"],rc:["rclv","rcbon","rcvio"],other:["rooms","links"]}[k];
+  const cur=JSON.parse(JSON.stringify(S.ccfg||{})); delete cur.id;
+  if(b.dataset.ccreset){ if(b.dataset.sure!=="1"){ b.dataset.sure="1"; b.textContent="Bấm lần nữa để về mức ban đầu"; return; } keys.forEach(x=>delete cur[x]); }
+  else { keys.forEach(x=>delete cur[x]); b.closest("details").querySelectorAll("[data-cc]").forEach(i=>{ const s=i.dataset.cc, p=i.dataset.p; let v=i.value;
+      if(s==="rooms"){ cur.rooms=v.split("\n").map(x=>x.trim()).filter(Boolean); return; } if(s==="links"){ cur.links=cur.links||{}; cur.links[p]=v.trim(); return; }
+      if(i.type==="number"){ if(v==="") return; v=+v; } if(s==="bon"||s==="hw"||s==="rcbon"){ cur[s]=cur[s]||{}; cur[s][p]=v; return; } cur[s]=cur[s]||(s==="rclv"?[]:{}); ccSet(cur[s],p,v); }); }
+  b.disabled=true; try{ await S.db.doc("holidays/center_cfg").set(Object.assign(cur,{kind:"ccfg",at:Date.now(),by:S.names[S.uid]||""})); S.ccfg=cur; applyCfg(cur); toast(b.dataset.ccreset?"Đã về mức ban đầu":"Đã lưu – áp dụng cho mọi tài khoản"); render(); }catch(err){ toast("Không lưu được"); b.disabled=false; } });
 S.shifts=S.shifts||{}; S.rcSub=S.rcSub||{};
 const rcIds=()=>[...new Set(S.people.filter(p=>p.role==="reception").map(p=>p.id))];
 const rcName=u=>{ const p=S.people.find(x=>x.id===u)||{}; return (S.names&&S.names[u])||p.name||(rcSet(u).name)||"Lễ tân"; };
@@ -5699,6 +5759,7 @@ const EN={"Trước khi lưu:":"Before saving:","báo quản lý trong nhóm CH�
   "✓ giáo viên đã xác nhận phiếu":"✓ Teacher confirmed payslip","⚠ giáo viên báo sai lệch:":"⚠ Teacher reported an error:","Giáo viên chưa xác nhận phiếu":"Teacher has not confirmed yet","giáo viên chưa xác nhận phiếu":"Teacher has not confirmed yet",
   "rồi nhắc giáo viên trong nhóm Hỗ trợ GV xác nhận trên app (Lương của tôi) trước 24:00 cùng ngày. Cột Trạng thái hiện giáo viên nào đã xác nhận / báo sai lệch.":"then remind teachers in the TEACHER SUPPORT group to confirm in the app (My pay) before midnight. The Status column shows who confirmed or reported an error.",
   "Ai xin dời":"Who asked to move",
+"🏢 Cài đặt trung tâm":"🏢 Center settings","Về mức ban đầu":"Reset to original","Bấm lần nữa để về mức ban đầu":"Click again to reset",
 "Ghi nhận":"Noted",
 "① Đăng ký dự giờ":"① Register an observation","② Không sắp xếp được lịch dự giờ tháng này":"② Can't schedule an observation this month","Ghi lý do không sắp xếp được lịch":"Write why you can't schedule it",
 "Không sắp xếp được lịch tháng này":"Can't schedule an observation this month","Lý do không sắp xếp được lịch":"Reason you can't schedule it","✓ Đồng ý":"✓ Agree","✗ Không đồng ý":"✗ Disagree","Chờ quản lý xem xét":"Waiting for the manager","Quản lý đã đồng ý":"Manager agreed","Quản lý không đồng ý":"Manager disagreed","Xin không dự giờ":"Asked to skip observation",
