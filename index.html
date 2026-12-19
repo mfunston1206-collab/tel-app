@@ -2067,7 +2067,7 @@ async function saveLesson(){ const E=S.edit, c=cById(E.classId); if(!S.db) retur
     // giáo viên lưu buổi dạy → nhắc gửi ảnh lên nhóm lớp và nhóm Hỗ trợ GV
     if(S.role==="teacher"&&doc.kind==="taught"){ const bx=$("#chgBox"), nm=myTeacher()||S.names[S.uid]||"";
       if(bx){ bx.innerHTML=`<div class="banner savedmsg" role="status" style="margin:8px 0;background:var(--ok-soft);color:var(--ink);display:grid;gap:4px"><b style="color:var(--ok)">${E.date===today()?"✓ Bạn đã lưu thành công thông tin buổi học hôm nay.":`✓ Bạn đã lưu thành công thông tin buổi học ${dm(E.date)}.`}</b><span>📸 Nhớ chụp màn hình điểm danh, gửi lesson comment và homework lên nhóm lớp nhé.</span><span>📸 Sau đó, đừng quên chụp màn hình lesson comment và homework gửi vào nhóm <b>Hỗ trợ GV – ${esc(nm)}</b> trong ngày, trước 00:00 nhé.</span><span><button class="btn small ghost" type="button" data-chgclose>Đã hiểu</button></span></div>`; bx.scrollIntoView({block:"center",behavior:"smooth"}); } }
-    if(doc.kind==="taught"&&!isTut(c)){ const abs=(c.students||[]).filter(st=>doc.att[st.id]==="P"||doc.att[st.id]==="A").filter(st=>!(doc.video&&doc.video[st.id]&&doc.video[st.id].sent)); if(abs.length) videoPopup(c,doc,abs); }
+    if(doc.kind==="taught"&&!isTut(c)&&(S.role==="reception"||S.role==="ceo")&&E.date>=VID_FROM){ const abs=(c.students||[]).filter(st=>doc.att[st.id]==="P"||doc.att[st.id]==="A").filter(st=>!(doc.video&&doc.video[st.id]&&doc.video[st.id].sent)); if(abs.length) videoPopup(c,doc,abs); }
   }catch(err){ toast("Không lưu được: "+(err&&err.message||"thử lại")); } }
 function videoPopup(c,doc,abs){ const M=$("#modal");
   $("#modalBody").innerHTML=`<h2 id="modalTitle">Nhớ gửi video bài học</h2>
