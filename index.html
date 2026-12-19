@@ -3549,8 +3549,10 @@ async function unArchive(c){ const a=S.archives&&S.archives[c.id]; if(!a) return
   await S.db.doc(`t/${a._k}/lessons/${a.id}`).delete(); }
 /* classes live under their teacher's account key; when a teacher is linked outside the Roles screen, move them there */
 async function autoEnd(){ if(S.ending||!S.db||!(staff()||S.role==="teacher")) return; const t=today(), me=myTeacher();
-  const todo=S.classes.filter(c=>c.active!==false&&!c.keepOpen&&!c.coverOnly&&!isTut(c)&&!isKid(c)&&!c.flex&&(staff()||c.teacher===me)).filter(c=>{ const sc=schedule(c); if(sc.done<(+c.total||24)) return false; const L=counted(c); return L.length&&L[L.length-1].date<t; });
-  if(!todo.length) return; S.ending=true; for(const c of todo){ try{ await S.db.doc(cPath(c)).update({active:false,endedAuto:t}); }catch(err){ console.warn("autoEnd",err); } } S.ending=false; }
+  let todo=S.classes.filter(c=>c.active!==false&&!c.keepOpen&&!c.coverOnly&&!isTut(c)&&!isKid(c)&&!c.flex&&(staff()||c.teacher===me)).filter(c=>{ const sc=schedule(c); if(sc.done<(+c.total||24)) return false; const L=counted(c); return L.length&&L[L.length-1].date<t; });
+  // lớp kèm: mọi học viên đã nghỉ luôn (ngày nghỉ đã đến) → lớp tự kết thúc, từ ngày học viên nghỉ
+  if(staff()) S.classes.filter(c=>c.active!==false&&!c.keepOpen&&!c.coverOnly&&isTut(c)&&(c.students||[]).length&&(c.students||[]).every(e=>e.left&&e.left<=t)).forEach(c=>{ if(!todo.includes(c)){ c._endAt=(c.students||[]).map(e=>e.left).sort().pop(); todo.push(c); } });
+  if(!todo.length) return; S.ending=true; for(const c of todo){ try{ await S.db.doc(cPath(c)).update({active:false,endedAuto:c._endAt||t}); }catch(err){ console.warn("autoEnd",err); } } S.ending=false; }
 async function fixKeys(){ if(S.fixing||S.moving||!S.db||!staff()) return; const todo=S.classes.filter(c=>{ const k=keyOf(c.teacher); return k&&k!=="x_none"&&k!==c._k; }); if(!todo.length) return;
   S.fixing=true; let n=0; try{ for(const c of todo){ const to=keyOf(c.teacher); await S.db.doc(`t/${to}/classes/${c.id}`).set(strip(c));
     for(const l of S.lessons.filter(l=>l.classId===c.id&&l._k===c._k)){ await S.db.doc(`t/${to}/lessons/${l.id}`).set(strip(l)); await S.db.doc(`t/${l._k}/lessons/${l.id}`).delete(); }
