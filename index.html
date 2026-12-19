@@ -483,6 +483,8 @@ details summary{cursor:pointer;font-weight:600}
     </div>
   </section>
 
+  <section class="panel" id="panel-rev" hidden><div class="card"><h2>💵 Thu tiền &amp; doanh thu</h2><div id="revBox"></div></div></section>
+
   <!-- HỌC VIÊN & HỌC PHÍ -->
   <section class="panel" id="panel-stu" hidden>
     <div id="stuMigrate"></div>
@@ -865,8 +867,8 @@ const NOTICE=["Báo trước 6 tiếng+","Báo gấp (dưới 6 tiếng)","Khôn
 const ROLES={ceo:"CEO",manager:"Quản lý",teacher:"Giáo viên",reception:"Lễ tân"};
 const WD=["CN","T2","T3","T4","T5","T6","T7"];
 const FMIN=45; // giáo viên nước ngoài dạy cố định 45 phút/buổi
-const TABS={info:"Khoá học & học phí",home:"Trang chủ",att:"Điểm danh",lop:"Danh sách lớp",todo:"Việc cần làm",vid:"Video cho học viên vắng",cls:"Lớp học",stu:"Học viên",fee:"Học phí",reg:"Hồ sơ đăng ký",sum:"Tổng kết tháng",tch:"Giáo viên",pay:"Lương",rcpay:"Lương lễ tân",rcme:"Ca làm & lương",mypay:"Lương của tôi",noti:"Thông báo họp định kì & nghỉ lễ",rec:"Ghi nhận thưởng / phạt",ppl:"Phân quyền",set:"Cài đặt",crm:"Tư vấn",tkb:"Thời khoá biểu"};
-const ROLE_TABS={ceo:["home","todo","noti","crm","att","lop","tkb","vid","cls","stu","fee","reg","info","sum","tch","pay","rcpay","ppl","set"],manager:["home","todo","noti","att","lop","tkb","cls","sum","tch","pay","rcpay","ppl"],reception:["home","todo","crm","rcme","att","lop","tkb","vid","cls","stu","fee","reg","info","sum"],teacher:["home","att","lop","todo","mypay","rec","sum"]};
+const TABS={info:"Khoá học & học phí",home:"Trang chủ",att:"Điểm danh",lop:"Danh sách lớp",todo:"Việc cần làm",vid:"Video cho học viên vắng",cls:"Lớp học",stu:"Học viên",fee:"Học phí",rev:"Thu tiền & doanh thu",reg:"Hồ sơ đăng ký",sum:"Tổng kết tháng",tch:"Giáo viên",pay:"Lương",rcpay:"Lương lễ tân",rcme:"Ca làm & lương",mypay:"Lương của tôi",noti:"Thông báo họp định kì & nghỉ lễ",rec:"Ghi nhận thưởng / phạt",ppl:"Phân quyền",set:"Cài đặt",crm:"Tư vấn",tkb:"Thời khoá biểu"};
+const ROLE_TABS={ceo:["home","todo","noti","crm","att","lop","tkb","vid","cls","stu","fee","rev","reg","info","sum","tch","pay","rcpay","ppl","set"],manager:["home","todo","noti","att","lop","tkb","cls","sum","tch","pay","rcpay","ppl"],reception:["home","todo","crm","rcme","att","lop","tkb","vid","cls","stu","fee","rev","reg","info","sum"],teacher:["home","att","lop","todo","mypay","rec","sum"]};
 /* ---------- helpers ---------- */
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=n=>new Intl.NumberFormat('vi-VN').format(Math.round(n||0));
@@ -1133,8 +1135,8 @@ function suggestions(m){ const out=[];
 /* ---------- tabs ---------- */
 let TEACHER_DRIVE="https://drive.google.com/drive/folders/1ZtQKrmS5W9OlP4mHlAtADNZNW6nPcvBp", RECEPTION_DRIVE="https://drive.google.com/drive/folders/167Yc5zksjp3ayTxmDuR8GUajkDYpyiwI";
 const GRP_IC={"Công việc":"✔","Lớp học":"📚","Báo cáo":"📊","Nhân sự & lương":"₫","Quản trị":"⚙"};
-const TAB_IC={home:"⌂",todo:"⏱",att:"✓",lop:"☰",vid:"▶",cls:"＋",stu:"👥",fee:"🧾",reg:"🗂",info:"ℹ",sum:"📊",tch:"🎓",pay:"₫",rcpay:"🛎",rcme:"⏰",mypay:"₫",rec:"🏅",noti:"📣",ppl:"🔑",set:"⚙",crm:"📞",tkb:"🗓"};
-const TAB_GROUP={info:"Lớp học",att:"Lớp học",lop:"Lớp học",vid:"Lớp học",cls:"Lớp học",stu:"Lớp học",fee:"Lớp học",reg:"Lớp học",todo:"Công việc",sum:"Nhân sự & lương",tch:"Nhân sự & lương",pay:"Nhân sự & lương",rcpay:"Nhân sự & lương",rcme:"Công việc",noti:"Công việc",ppl:"Quản trị",set:"Quản trị",crm:"Công việc",tkb:"Lớp học"};
+const TAB_IC={home:"⌂",todo:"⏱",att:"✓",lop:"☰",vid:"▶",cls:"＋",stu:"👥",fee:"🧾",rev:"💵",reg:"🗂",info:"ℹ",sum:"📊",tch:"🎓",pay:"₫",rcpay:"🛎",rcme:"⏰",mypay:"₫",rec:"🏅",noti:"📣",ppl:"🔑",set:"⚙",crm:"📞",tkb:"🗓"};
+const TAB_GROUP={info:"Lớp học",att:"Lớp học",lop:"Lớp học",vid:"Lớp học",cls:"Lớp học",stu:"Lớp học",fee:"Lớp học",rev:"Lớp học",reg:"Lớp học",todo:"Công việc",sum:"Nhân sự & lương",tch:"Nhân sự & lương",pay:"Nhân sự & lương",rcpay:"Nhân sự & lương",rcme:"Công việc",noti:"Công việc",ppl:"Quản trị",set:"Quản trị",crm:"Công việc",tkb:"Lớp học"};
 const tabName=t=>S.role==="teacher"&&t==="lop"?"Lớp của tôi":TABS[t];
 function buildTabs(){ const list=ROLE_TABS[S.role]||[]; let g0="";
   document.body.dataset.role=S.role||"";
@@ -1232,6 +1234,9 @@ function buildTasks(){ const t=today(), T=[], t1=addDays(t,1), t3=addDays(t,3);
   if(staff()){ const DD={}; S.classes.filter(c=>!c.coverOnly&&!isTut(c)&&(c.active!==false||c.endedAuto)).forEach(c=>scOf(c).rows.forEach(r=>{ if(!r.no||r.status==="off"||r.date<"2026-12-01"||r.date>t||r.date<addDays(t,-7)) return; (DD[r.date]=DD[r.date]||[]).push(c); }));
     Object.entries(DD).forEach(([d,L])=>{ L.sort((a,b)=>a.id.localeCompare(b.id)); const host=L[0];
       add({c:host,tag:"Toàn trung tâm",teacher:"Lễ tân",store:"class",rec:true,key:`drivec|${d}`,kind:"mk",from:d,due:d,dueT:"22:00",txt:`<b>Up hình ảnh, video dạy học lên Drive trung tâm</b> – hạn 22:00 ${dm(d)}. Lớp có buổi học: ${L.map(c=>esc(c.code||c.name)).join(", ")}.`}); }); }
+  // tiền cọc: còn ≤ 7 ngày → lễ tân nhắc học viên; hết hạn → lễ tân báo quản lý, CEO / quản lý cũng thấy
+  if(feeOK()||S.role==="manager") { const host=S.classes.find(c=>c.active!==false); if(host) S.fees.filter(f=>f.kind==="deposit"&&!f.void&&(f.dstate||"wait")==="wait"&&f.until&&t>=addDays(f.until,-7)).forEach(f=>{ const ex=t>f.until;
+    add({c:host,tag:"Tiền cọc",teacher:"Lễ tân",store:"class",rec:true,key:`dep|${f.id}`,kind:"stu",from:addDays(f.until,-7),due:f.until,txt:ex?`<b>Cọc hết hạn:</b> ${esc(f.name)} cọc ${fmt(f.amount)}đ ngày ${dm(f.date)} (${esc(f.ctype||"")}${f.info?" – "+esc(f.info):""}), hết hạn ${dm(f.until)}. Báo quản lý, rồi đổi tình trạng cọc ở mục Thu tiền &amp; doanh thu.`:`<b>Cọc sắp hết hạn:</b> ${esc(f.name)} cọc ${fmt(f.amount)}đ ngày ${dm(f.date)}, hết hạn <b>${dm(f.until)}</b>. Nhắc học viên vào học; vào học rồi thì đổi tình trạng cọc thành <b>Đã vào học</b>.`}); }); }
   // học viên trùng tên (cùng cách kiểm tra với mục Học viên; đã gộp hoặc đã đánh dấu "người khác nhau" thì tự hết)
   if(staff()) dupGroups().forEach(L=>{ L=L.slice().sort((a,b)=>a.id.localeCompare(b.id)); const host=L.map(o=>S.classes.find(c=>(c.students||[]).some(e=>e.sid===o.id))).find(Boolean)||S.classes.find(c=>c.active!==false); if(!host) return;
     add({c:host,tag:"Hồ sơ học viên",teacher:"Lễ tân",store:"class",rec:true,key:`dupname|${L.map(o=>o.id).join(",")}`,kind:"stu",from:t,due:addDays(t,3),autoNo:true,
@@ -3006,7 +3011,7 @@ async function exportStudents(){ if(!S.dl) return toast("Không tải được f
   const fk=feeOK(), P2=fk?prof:prof.map(r=>r.filter((_,i)=>i!==12)), E2=fk?enr:enr.map(r=>r.slice(0,9));
   sh.push(["Hoc vien",sheet(P2,[10,16,24,14,18,16,12,18,24,10,10,40,14,40,14])],["Lop da hoc",sheet(E2,[10,16,28,14,22,12,16,12,18,14,10,10,12,14])]);
   const fees=[[H("Ngày"),H("Mã học viên"),H("Tên"),H("Lớp"),H("Loại"),H("Buổi / giờ"),H("Phải đóng (VND)"),H("Đã đóng (VND)"),H("Còn nợ (VND)"),H("Các lần đóng"),H("Ghi chú")]], K={pay:"Học phí",opening:"Số dư đầu kỳ",transfer:"Chuyển lớp",pausefee:"Phí bảo lưu"};
-  S.fees.filter(f=>!f.void).slice().sort((a,b)=>(a.date||"").localeCompare(b.date||"")).forEach(f=>{ const s=sById(f.sid)||{}, c=cById(f.classId)||{}; fees.push([d2(f.date),s.code||"",s.name||"",c.code||c.name||"",K[f.kind]||"Học phí",f.mins!=null?hrs(f.mins)+"h":f.lessons||"",N(f.kind==="opening"||f.kind==="transfer"?0:feeDue(f)),N(feePaid(f)),N(feeOwe(f)),(f.payments||[]).map(p=>dmy(p.date)+": "+fmt(p.amount)+" "+(p.method||"")).join("; "),f.note||""]); });
+  S.fees.filter(f=>!f.void&&f.sid).slice().sort((a,b)=>(a.date||"").localeCompare(b.date||"")).forEach(f=>{ const s=sById(f.sid)||{}, c=cById(f.classId)||{}; fees.push([d2(f.date),s.code||"",s.name||"",c.code||c.name||"",K[f.kind]||"Học phí",f.mins!=null?hrs(f.mins)+"h":f.lessons||"",N(f.kind==="opening"||f.kind==="transfer"?0:feeDue(f)),N(feePaid(f)),N(feeOwe(f)),(f.payments||[]).map(p=>dmy(p.date)+": "+fmt(p.amount)+" "+(p.method||"")).join("; "),f.note||""]); });
   if(feeOK()) sh.push(["Hoc phi",sheet(fees,[12,10,16,26,14,10,16,16,14,40,30])]);
   const notes=[[H("Mã học viên"),H("Tên"),H("Ngày"),H("Loại"),H("Lớp"),H("Người ghi"),H("Nội dung")]];
   S.students.slice().sort((a,b)=>String(a.code).localeCompare(String(b.code))).forEach(s=>noteList(s,stuSummary(s)).forEach(x=>notes.push([s.code||"",s.name||"",x.d?dmy(x.d):"",x.src,x.where,x.who,x.txt])));
@@ -3204,6 +3209,77 @@ function stuBadge(){ const b=$("#tab-stu"); if(!b||!staff()) return; document.bo
 function subStaff(){ if(S.staffSub||!S.db||!staff()) return; S.staffSub=true;
   S.db.collection("students").onSnapshot(q=>{ const A=q.docs.map(d=>Object.assign({},d.data(),{id:d.id})); S.students=A.filter(x=>!String(x.id).startsWith("_reg")); S.regDocs=A.filter(x=>String(x.id).startsWith("_reg")).sort((a,b)=>a.id.localeCompare(b.id)); render(); },()=>{ S.staffSub=false; });
   if(feeOK()) S.db.collection("fees").onSnapshot(q=>{ S.fees=q.docs.map(d=>Object.assign({},d.data(),{id:d.id})); render(); },()=>{}); }
+/* ---------- THU TIỀN & DOANH THU: sổ thu trong ngày, cọc, doanh thu tháng, KPI lễ tân (thay file Checklist lễ tân) ---------- */
+const DEP_ST=[["wait","Chờ vào học"],["used","Đã vào học"],["refund","Hoàn cọc"],["expired","Hết hạn"]], CTYPES=["Lớp giao tiếp","Kèm 1:1","Lớp kid","Khác"];
+const ledgerCut=()=>(S.ccfg&&S.ccfg.ledgerCut)||""; // ngày cuối cùng lấy số liệu từ file Google Sheets cũ
+const ctypeOf=c=>!c||!c.id?"Khác":isTut(c)?"Kèm 1:1":isKid(c)?"Lớp kid":"Lớp giao tiếp";
+const isCash=m=>/mặt|cash/i.test(m||"");
+function moneyRows(){ const R=[], cut=ledgerCut();
+  S.fees.filter(f=>!f.void).forEach(f=>{
+    if(f.kind==="ledger"){ R.push({id:f.id,date:f.date,name:f.name||"",type:f.type||"",method:f.method||"",amount:+f.amount||0,ctype:f.ctype||"Khác",info:f.info||"",legacy:1,f}); return; }
+    if(f.kind==="deposit"){ R.push({id:f.id,date:f.date,name:f.name||"",type:"Cọc",method:f.method||"",amount:+f.amount||0,ctype:f.ctype||"Khác",info:f.info||"",dep:1,f}); if(f.dstate==="refund"&&f.refundAmt) R.push({id:f.id+"_r",date:f.refundDate||f.date,name:f.name||"",type:"Hoàn cọc",method:f.method||"",amount:-(+f.refundAmt||0),ctype:f.ctype||"Khác",info:f.info||""}); return; }
+    if(!f.sid) return; const s=sById(f.sid)||{}, c=cById(f.classId)||{}, due=feeDue(f); let acc=0;
+    (f.payments||[]).forEach((p,i)=>{ acc+=+p.amount||0; if(!p.date||(cut&&p.date<=cut)) return;
+      const type=f.kind==="pausefee"?"Phí bảo lưu":(i===0&&acc>=due)?"Chuyển full":`Đợt ${i+1}`;
+      R.push({id:f.id+"_"+i,date:p.date,name:s.name||"",code:s.code||"",type,method:p.method||"",amount:+p.amount||0,ctype:ctypeOf(c),info:c.code||c.name||"",by:p.byName||""}); }); });
+  return R.sort((a,b)=>b.date.localeCompare(a.date)); }
+const depLeft=f=>Math.round((Date.parse(f.until)-Date.parse(today()))/864e5);
+function depCell(r){ const f=r.f; if(!r.dep) return ""; const st=f.dstate||"wait", left=f.until?depLeft(f):99;
+  return `<select data-depst="${f.id}" style="font-size:12px;padding:2px 4px">${DEP_ST.map(([k,n])=>`<option value="${k}"${st===k?" selected":""}>${n}</option>`).join("")}</select>${st==="wait"&&f.until?`<div class="note" style="color:${left<0?"var(--a)":left<=7?"#b45309":"inherit"}">${left<0?`Hết hạn ${dm(f.until)} – báo quản lý`:`Hạn ${dm(f.until)} · còn ${left} ngày`}</div>`:""}`; }
+function sumBy(R){ const o={all:0,cash:0,bank:0,dep:0,fee:0,refund:0,ct:{}}; R.forEach(r=>{ o.all+=r.amount; if(isCash(r.method)) o.cash+=r.amount; else o.bank+=r.amount; if(r.type==="Cọc") o.dep+=r.amount; else if(r.type==="Hoàn cọc") o.refund+=r.amount; else o.fee+=r.amount; o.ct[r.ctype]=(o.ct[r.ctype]||0)+r.amount; }); return o; }
+function renderRev(){ const box=$("#revBox"); if(!box||!feeOK()) return; const m=S.revM||monthOf(today()), R=moneyRows(), M=R.filter(r=>monthOf(r.date)===m), T=sumBy(M);
+  const months=[...new Set(R.map(r=>monthOf(r.date)).concat([monthOf(today())]))].sort().reverse();
+  const days={}; M.forEach(r=>(days[r.date]=days[r.date]||[]).push(r));
+  const dayHtml=Object.keys(days).sort().reverse().map(d=>{ const L=days[d], s=sumBy(L); return `<tr class="sub"><td colspan="7"><b>${dmy(d)}</b> · tổng <b>${fmt(s.all)}đ</b> · tiền mặt ${fmt(s.cash)}đ · chuyển khoản ${fmt(s.bank)}đ</td></tr>`+L.map(r=>`<tr><td>${esc(r.name)}${r.code?` <span class="scode">${esc(r.code)}</span>`:""}${r.legacy?' <span class="note">(file cũ)</span>':""}</td><td>${esc(r.type)}</td><td>${esc(r.method)}</td><td class="n mono"${r.amount<0?' style="color:var(--a)"':""}>${fmt(r.amount)}</td><td>${esc(r.ctype)}</td><td class="note">${esc(r.info)}</td><td>${depCell(r)}${r.dep?` <button class="btn ghost small" type="button" data-depdel="${r.f.id}">Xoá</button>`:""}</td></tr>`).join(""); }).join("");
+  const cts=CTYPES.map(k=>`<div class="kpi"><b>${fmt(T.ct[k]||0)}đ</b><span>${k}</span></div>`).join("");
+  box.innerHTML=`<div class="row" style="align-items:flex-end"><div class="field sm" style="flex-basis:170px"><label for="rv-m">Tháng</label><select id="rv-m">${months.map(x=>`<option value="${x}"${x===m?" selected":""}>${monthLabel(x)}</option>`).join("")}</select></div><div class="field sm" style="flex:0 0 auto"><button class="btn" type="button" data-depnew style="white-space:nowrap">+ Ghi tiền cọc</button></div></div>
+  <div id="depForm"></div>
+  <h3 style="margin:14px 0 6px">💵 Doanh thu ${monthLabel(m).toLowerCase()}</h3>
+  <div class="kpis"><div class="kpi"><b>${fmt(T.all)}đ</b><span>Tổng thu</span></div><div class="kpi"><b>${fmt(T.cash)}đ</b><span>Tiền mặt</span></div><div class="kpi"><b>${fmt(T.bank)}đ</b><span>Chuyển khoản / thẻ</span></div><div class="kpi"><b>${fmt(T.fee)}đ</b><span>Học phí</span></div><div class="kpi"><b>${fmt(T.dep)}đ</b><span>Tiền cọc</span></div>${T.refund?`<div class="kpi"><b>${fmt(T.refund)}đ</b><span>Hoàn cọc</span></div>`:""}</div>
+  <div class="kpis" style="margin-top:8px">${cts}</div>
+  <h3 style="margin:16px 0 6px">📒 Sổ thu trong ngày</h3><p class="note" style="margin:0 0 6px">Học phí tự lấy từ <b>Thu học phí</b> trong hồ sơ học viên (mỗi lần đóng = 1 dòng). Tiền cọc ghi bằng nút <b>+ Ghi tiền cọc</b>; cọc có hạn 30 ngày, đổi tình trạng khi học viên vào học hoặc hoàn cọc.${ledgerCut()?` Số liệu đến hết ${dmy(ledgerCut())} lấy từ file Google Sheets cũ.`:""}</p>
+  <div class="tablewrap"><table><thead><tr><th>Học viên / phụ huynh</th><th>Loại</th><th>Hình thức</th><th class="n">Số tiền</th><th>Khoá học</th><th>Thông tin khoá học</th><th>Tình trạng cọc</th></tr></thead><tbody>${dayHtml||`<tr><td colspan="7" class="note">Chưa có khoản thu nào trong tháng.</td></tr>`}</tbody></table></div>
+  ${kpiHtml(m)}`; }
+function depForm(){ return `<div class="sub-card lvbox" style="margin-top:8px"><div class="lvhead">+ Ghi tiền cọc</div><div class="row">
+  <div class="field sm" style="flex-basis:150px"><label for="dp-date">Ngày</label><input type="date" id="dp-date" value="${today()}"></div>
+  <div class="field"><label for="dp-name">Tên học viên / phụ huynh</label><input id="dp-name" list="dp-names" placeholder="Ví dụ: Ngân (mẹ bé An)"><datalist id="dp-names">${(S.leads||[]).slice(-200).map(x=>`<option value="${esc(x.name)}">`).join("")}</datalist></div>
+  <div class="field sm" style="flex-basis:150px"><label for="dp-meth">Hình thức</label><select id="dp-meth">${METHODS.map(x=>`<option>${x}</option>`).join("")}</select></div>
+  <div class="field sm" style="flex-basis:150px"><label for="dp-amt">Số tiền (đ)</label><input type="number" id="dp-amt" min="0" step="10000" placeholder="200000"></div>
+  <div class="field sm" style="flex-basis:160px"><label for="dp-ct">Khoá học đăng ký</label><select id="dp-ct">${CTYPES.map(x=>`<option>${x}</option>`).join("")}</select></div>
+  <div class="field"><label for="dp-info">Thông tin khoá học (lớp, giờ, học phí…)</label><input id="dp-info" placeholder="Ví dụ: L1 246 6h-7h30 tối"></div></div>
+  <div class="actions"><button class="btn" type="button" data-depsave>Lưu</button><button class="btn ghost" type="button" data-depclose>Huỷ</button></div></div>`; }
+document.addEventListener("change",async e=>{ const i=e.target;
+  if(i.id==="rv-m"){ S.revM=i.value; renderRev(); return; }
+  if(i.dataset&&i.dataset.depst){ const f=S.fees.find(x=>x.id===i.dataset.depst); if(!f) return; const v=i.value, extra={dstate:v,dAt:Date.now(),dBy:S.names[S.uid]||""};
+    if(v==="refund"){ extra.refundAmt=+f.amount||0; extra.refundDate=today(); }
+    try{ await S.db.doc("fees/"+f.id).set(Object.assign(strip(f),extra)); toast("Đã cập nhật tình trạng cọc"); }catch(err){ toast("Không lưu được"); } } });
+document.addEventListener("click",async e=>{ let b;
+  if(e.target.closest("[data-depnew]")){ $("#depForm").innerHTML=depForm(); return; }
+  if(e.target.closest("[data-depclose]")){ $("#depForm").innerHTML=""; return; }
+  if(b=e.target.closest("[data-depsave]")){ const name=$("#dp-name").value.trim(), amt=+$("#dp-amt").value||0, date=$("#dp-date").value||today(); if(!name) return toast("Nhập tên học viên / phụ huynh"); if(!amt) return toast("Nhập số tiền");
+    b.disabled=true; try{ await S.db.doc("fees/dep_"+uid()).set({kind:"deposit",date,name,method:$("#dp-meth").value,amount:amt,ctype:$("#dp-ct").value,info:$("#dp-info").value.trim(),until:addDays(date,30),dstate:"wait",at:Date.now(),by:S.uid||"",byName:S.names[S.uid]||""}); $("#depForm").innerHTML=""; toast("Đã ghi tiền cọc – hạn 30 ngày"); }catch(err){ b.disabled=false; toast("Không lưu được"); } return; }
+  if(b=e.target.closest("[data-depdel]")){ if(b.dataset.sure!=="1"){ b.dataset.sure="1"; b.textContent="Bấm lần nữa để xoá"; return; } try{ await S.db.doc("fees/"+b.dataset.depdel).delete(); toast("Đã xoá"); }catch(err){ toast("Không xoá được"); } return; }
+  if(b=e.target.closest("[data-kpif]")){ const v=+$("#kpi-f").value||100; try{ await S.db.doc("holidays/center_cfg").set(Object.assign({},strip(S.ccfg||{}),{kind:"ccfg",kpiF:v})); S.ccfg=Object.assign({},S.ccfg,{kpiF:v}); toast("Đã lưu hệ số"); renderRev(); }catch(err){ toast("Không lưu được"); } return; } });
+/* KPI lễ tân (theo bảng KPI trong file Checklist lễ tân) */
+const leadFull=x=>!!(x.name&&x.phone&&x.need&&x.source);
+function kpiCalc(m){ const F=((S.ccfg&&S.ccfg.kpiF)||50)/100, L=(S.leads||[]), by={};
+  const P=n=>by[n]=by[n]||{name:n,leads:0,self:0,tester:0,rev:0};
+  L.filter(x=>monthOf(x.date)===m&&leadFull(x)&&x.by).forEach(x=>P(x.by).leads++);
+  L.filter(x=>x.paidDate&&monthOf(x.paidDate)===m&&x.by).forEach(x=>{ const o=P(x.by); if(!x.closer||nkey(x.closer)===nkey(x.by)){ o.self++; o.rev+=leadRev(x); } else o.tester++; });
+  return Object.values(by).map(o=>{ const t1=Math.round(15*F)||1, t2=Math.round(30*F)||2, n=o.leads;
+    const leadB=Math.min(n,t1)*5000+Math.max(0,Math.min(n,t2)-t1)*7000+Math.max(0,n-t2)*10000;
+    const closeB=o.self*10000+o.tester*5000+(o.self>=Math.round(30*F)?500000:o.self>=Math.round(15*F)?200000:0);
+    const conv=n>=10?o.self/n:null, convB=conv==null?0:conv>=.5?200000:conv>=.4?100000:conv>=.3?50000:0;
+    const tiers=[[30e6*F,0],[20e6*F,.01],[30e6*F,.02],[30e6*F,.03],[1e15,.04]]; let rest=o.rev, revB=o.rev>=30e6*F?100000:0; tiers.forEach(([cap,r],i)=>{ const x=Math.min(rest,cap); rest-=x; if(i) revB+=x*r; });
+    return Object.assign(o,{conv,leadB,closeB,convB,revB:Math.round(revB),total:leadB+closeB+convB+Math.round(revB)}); }).sort((a,b)=>b.total-a.total); }
+function leadRev(x){ // học phí thực thu của học viên do lễ tân chốt (gồm tiền cọc): lấy từ phiếu thu của học viên cùng tên trong lớp đã đăng ký
+  const c=x.classId&&cById(x.classId), e=c&&(c.students||[]).find(y=>nkey(y.name)===nkey(x.name)); const F=e&&e.sid?S.fees.filter(f=>f.sid===e.sid&&!f.void&&f.kind==="pay"):[];
+  const paid=F.reduce((a,f)=>a+feePaid(f),0); return paid||(+x.dep||0); }
+function kpiHtml(m){ const K=kpiCalc(m), F=(S.ccfg&&S.ccfg.kpiF)||50;
+  return `<h3 style="margin:18px 0 6px">🏅 KPI lễ tân ${monthLabel(m).toLowerCase()} (tự tính)</h3><p class="note" style="margin:0 0 6px">Lấy từ <b>Tư vấn</b>: lead đủ thông tin (họ tên, số điện thoại, nhu cầu, nguồn) theo <b>Người tư vấn</b>; học viên chốt = có <b>Ngày đóng đủ học phí</b> trong tháng (người chốt trùng người tư vấn = tự chốt, khác = tester chốt 50%). Mốc tính theo hệ số thời gian làm việc. Giữ chân và sự kiện ghi tay ở Lương lễ tân.</p>
+  ${S.role==="ceo"?`<div class="row" style="align-items:flex-end"><div class="field sm" style="flex-basis:220px"><label for="kpi-f">Hệ số thời gian làm việc (%)</label><input type="number" id="kpi-f" min="10" max="100" step="5" value="${F}"></div><div class="field sm"><button class="btn ghost small" type="button" data-kpif>Lưu hệ số</button></div></div>`:`<p class="note">Hệ số thời gian làm việc: ${F}%</p>`}
+  <div class="tablewrap"><table><thead><tr><th>Lễ tân (người tư vấn)</th><th class="n">Lead đủ thông tin</th><th class="n">Tự chốt</th><th class="n">Tester chốt</th><th class="n">Tỷ lệ chuyển đổi</th><th class="n">Doanh thu tự chốt</th><th class="n">Thưởng lead</th><th class="n">Thưởng chốt</th><th class="n">Thưởng chuyển đổi</th><th class="n">Thưởng doanh thu</th><th class="n">Tổng gợi ý</th></tr></thead><tbody>${K.length?K.map(o=>`<tr><td><b>${esc(o.name)}</b></td><td class="n">${o.leads}</td><td class="n">${o.self}</td><td class="n">${o.tester}</td><td class="n">${o.conv==null?'<span class="note">dưới 10 lead</span>':Math.round(o.conv*100)+"%"}</td><td class="n mono">${fmt(o.rev)}đ</td><td class="n mono">${fmt(o.leadB)}</td><td class="n mono">${fmt(o.closeB)}</td><td class="n mono">${fmt(o.convB)}</td><td class="n mono">${fmt(o.revB)}</td><td class="n mono"><b>${fmt(o.total)}đ</b></td></tr>`).join(""):`<tr><td colspan="11" class="note">Chưa có lead trong tháng.</td></tr>`}</tbody></table></div>`; }
+
 function buildTuition(m){ const out=[]; S.fees.forEach(f=>{ (f.payments||[]).forEach((p,i)=>{ if(monthOf(p.date)!==m) return; const s=sById(f.sid)||{}, c=cById(f.classId)||{};
     out.push({id:f.id+"_"+i,date:p.date,amount:+p.amount||0,method:p.method||"",void:!!f.void,student:s.name||"",cls:c.name||"",lessons:f.lessons,by:p.byName||""}); }); }); return out; }
 
@@ -3623,7 +3699,7 @@ async function renewNotices(){ if(S.renNoticeDone||!S.payOK||!(S.role==="ceo"||S
     const body=`Chúc mừng giáo viên ${n}! Trong ${monthLabel(pm)}, bạn có ${head}.\n\n${X.map(x=>`• ${x.why} – ${fmt((+x.unit||0)*(+x.qty||1))}đ`).join("\n")}\n\nTổng thưởng tái phí dự kiến: ${fmt(tot)}đ. Khoản thưởng chính thức nằm trong phiếu lương ${monthLabel(pm)} (mục Lương của tôi).\n\nCảm ơn bạn đã tận tâm với học viên!`;
     try{ await S.db.doc("holidays/"+id).set({kind:"ann",to:n,title:`🎉 Tổng kết tái phí ${monthLabel(pm)}: ${head}`,body,until:t.slice(0,8)+"10",at:Date.now(),by:S.names[S.uid]||""}); }catch(err){} } }
 function render(){ whoGrade(); setTimeout(renewNotices,3000); setTimeout(meetAuto,3500); videoBadge(); stuBadge(); if(S.db&&staff()) subLeads(); if(S.db&&staff()&&!S.fixing){ clearTimeout(S.fixT); S.fixT=setTimeout(()=>{ fixKeys(); moveCovers(); autoCovers(); autoEnd(); fixCodes(); setTimeout(autoArchive,4000); },2500); } else if(S.db&&S.role==="teacher"){ clearTimeout(S.endT); S.endT=setTimeout(autoEnd,3000); } if(S.db&&S.payOK){ clearTimeout(S.estT); S.estT=setTimeout(pubEst,4000); } if(S.db&&staff()&&(S.bills||[]).length){ clearTimeout(S.billT); S.billT=setTimeout(cleanBills,6000); } if(!S.role||S.role==="pending"){ ["att","todo","vid","cls","stu","info","sum","tch","pay","rcpay","rcme","mypay","ppl","set"].forEach(t=>$("#panel-"+t).hidden=true); $("#panel-wait").hidden=!(S.db&&S.role==="pending"); return; }
-  $("#panel-wait").hidden=true; const t=S.tab; if(t==="att") renderAtt(); if(t==="todo") renderTodo(); if(t==="lop") renderLop(); if(t==="home") renderHome(); if(t==="vid") renderVid(); if(t==="cls"){ renderCls(); renderImp(); } if(t==="noti") renderNoti(); if(t==="stu") renderStu(); if(t==="fee") renderFee(); if(t==="reg") renderReg(); if(t==="sum") renderSum(); if(t==="tch") renderTch(); if(t==="pay") renderPay(); if(t==="rcpay") renderRcPay(); if(t==="rcme") renderRcMe(); if(t==="mypay") renderMyPay(); if(t==="rec"){ subSlips(); renderMyRec(); } if(t==="ppl") renderPpl(); if(t==="set") renderSet(); if(t==="info") renderInfo(); if(t==="crm") renderCrm(); if(t==="tkb") renderTkb(); }
+  $("#panel-wait").hidden=true; const t=S.tab; if(t==="att") renderAtt(); if(t==="todo") renderTodo(); if(t==="lop") renderLop(); if(t==="home") renderHome(); if(t==="vid") renderVid(); if(t==="cls"){ renderCls(); renderImp(); } if(t==="noti") renderNoti(); if(t==="rev"){ if(S.db&&staff()) subLeads(); renderRev(); } if(t==="stu") renderStu(); if(t==="fee") renderFee(); if(t==="reg") renderReg(); if(t==="sum") renderSum(); if(t==="tch") renderTch(); if(t==="pay") renderPay(); if(t==="rcpay") renderRcPay(); if(t==="rcme") renderRcMe(); if(t==="mypay") renderMyPay(); if(t==="rec"){ subSlips(); renderMyRec(); } if(t==="ppl") renderPpl(); if(t==="set") renderSet(); if(t==="info") renderInfo(); if(t==="crm") renderCrm(); if(t==="tkb") renderTkb(); }
 function subPeopleAll(){ if(S.peopleAll) return; S.peopleAll=true;
   S.db.collection("names").onSnapshot(q=>{ S.nameDocs=Object.fromEntries(q.docs.map(d=>[d.id,d.data()])); if(S.tab==="att") renderRemind(); if(S.tab==="todo") renderTodo(); },()=>{});
   S.db.collection("people").onSnapshot(q=>{ S.people=q.docs.map(d=>Object.assign({id:d.id},d.data())); decideRole(); render(); },()=>{ S.peopleAll=false; if(!S.owner){ S.people=S.meDoc?[S.meDoc]:[]; $("#status").textContent="Cần quyền chỉnh sửa (Editor) cho vai trò này"; } });
@@ -5810,6 +5886,7 @@ const EN={"Trước khi lưu:":"Before saving:","báo quản lý trong nhóm CH�
   "✓ giáo viên đã xác nhận phiếu":"✓ Teacher confirmed payslip","⚠ giáo viên báo sai lệch:":"⚠ Teacher reported an error:","Giáo viên chưa xác nhận phiếu":"Teacher has not confirmed yet","giáo viên chưa xác nhận phiếu":"Teacher has not confirmed yet",
   "rồi nhắc giáo viên trong nhóm Hỗ trợ GV xác nhận trên app (Lương của tôi) trước 24:00 cùng ngày. Cột Trạng thái hiện giáo viên nào đã xác nhận / báo sai lệch.":"then remind teachers in the TEACHER SUPPORT group to confirm in the app (My pay) before midnight. The Status column shows who confirmed or reported an error.",
   "Ai xin dời":"Who asked to move",
+"Thu tiền & doanh thu":"Payments & revenue","+ Ghi tiền cọc":"+ Record a deposit","Sổ thu trong ngày":"Daily payments","Tổng thu":"Total received","Tiền cọc":"Deposits","Chờ vào học":"Waiting to start","Đã vào học":"Started","Hoàn cọc":"Refunded","Hết hạn":"Expired",
 "Duyệt bảo lưu:":"Approve course hold:","Đã ghi bảo lưu:":"Course hold recorded:",
 "🔔 Bật điểm danh 10 phút":"🔔 Open 10-minute check-in","Kết thúc ngay":"End now","✅ Tôi có mặt":"✅ I'm here","ĐIỂM DANH HỌP":"MEETING CHECK-IN","Xem / sửa điểm danh":"View / edit attendance",
 "💾 Lưu ngày":"💾 Save dates","✓ Đã lưu":"✓ Saved",
