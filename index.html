@@ -2932,7 +2932,7 @@ function renderProfile(){ const box=$("#stuProfile"), s=sById(S.stuOpen); if(!s)
     ${X.T.length?`<div class="tablewrap"><table><thead><tr><th>Lớp</th><th>Vào lớp</th><th class="fc">Đã học / đã đóng</th><th class="fc">Còn lại</th><th class="fc">Đóng đến</th><th class="n">Chuyên cần</th><th class="n">Làm bài tập</th><th></th></tr></thead><tbody>${X.T.map(t=>`<tr>
       <td><b>${esc(t.c.name)}</b> <span class="pill ${STATE[t.st][1]}">${STATE[t.st][0]}</span><div class="note">${esc(t.c.teacher||"")}${t.e.left?` · nghỉ từ ${dm(t.e.left)}`:""}${(t.e.pauses||[]).map(p=>` · bảo lưu ${dm(p.from)}${p.to?"–"+dm(p.to):p.until?" (hạn "+dm(p.until)+")":""}${p.free?" · miễn phí":""}`).join("")}</div></td>
       <td><div class="note" style="margin:0">Vào lớp</div><input type="date" data-efrom="${t.c.id}|${t.e.id}" value="${esc(t.e.from||t.c.start||"")}" aria-label="Ngày vào lớp ${esc(t.c.name)}" title="Ngày học viên bắt đầu học lớp này" style="width:auto;padding:4px 6px;font-size:13px">
-        <div class="note fc" style="margin:4px 0 0">Tính học phí từ</div><input class="fc" type="date" data-efee="${t.c.id}|${t.e.id}" value="${esc(t.e.feeFrom||"")}" aria-label="Tính học phí từ ngày, lớp ${esc(t.c.name)}" title="Nếu để trống, app tính từ ngày học viên vào lớp. Chỉ dùng ô này khi nhập lại lịch sử điểm danh và đã có số dư đầu kỳ." style="width:auto;padding:4px 6px;font-size:13px"></td>${tuCells(t)}<td class="fc">${t.until?dmy(t.until):"—"}</td>
+        <div class="note fc" style="margin:4px 0 0">Tính học phí từ</div><input class="fc" type="date" data-efee="${t.c.id}|${t.e.id}" value="${esc(t.e.feeFrom||"")}" aria-label="Tính học phí từ ngày, lớp ${esc(t.c.name)}" title="Nếu để trống, app tính từ ngày học viên vào lớp. Chỉ dùng ô này khi nhập lại lịch sử điểm danh và đã có số dư đầu kỳ." style="width:auto;padding:4px 6px;font-size:13px"><div style="margin-top:6px"><button class="btn small" type="button" data-esave="${t.c.id}|${t.e.id}">💾 Lưu ngày</button></div></td>${tuCells(t)}<td class="fc">${t.until?dmy(t.until):"—"}</td>
       <td class="n mono">${t.attN?Math.round(100*t.pres/t.attN)+"%":"—"}</td><td class="n mono">${t.attN?Math.round(100*t.hw/t.attN)+"%":"—"}</td>
       <td><span class="actions">${t.st==="active"?`<button class="btn ghost small" type="button" data-pause="${t.c.id}|${t.e.id}">Bảo lưu</button><button class="btn ghost small" type="button" data-move="${t.c.id}|${t.e.id}">Chuyển lớp</button><button class="btn ghost small" type="button" data-leave="${t.c.id}|${t.e.id}">Nghỉ học</button>`:t.st==="paused"?`<button class="btn ghost small" type="button" data-resume="${t.c.id}|${t.e.id}">Học lại</button>`:`<button class="btn ghost small" type="button" data-rejoin="${t.c.id}|${t.e.id}">Học lại</button>`}${X.T.length>1?`<button class="btn ghost small" type="button" data-split="${t.c.id}|${t.e.id}" title="Học viên ở lớp này là một người khác (bị gộp nhầm): tách lớp này cùng điểm danh, học phí sang hồ sơ mới">Tách</button>`:""}</span></td></tr>`).join("")}</tbody></table></div>`:`<p class="note" style="margin:0">Chưa ở lớp nào.</p>`}
     ${profAll(s,X)}
@@ -3114,12 +3114,11 @@ $("#stuAddBox").addEventListener("click",async e=>{ if(e.target.id!=="na-save"||
     const c=cById($("#na-cls").value); if(c) await setClassStudents(c,L=>L.concat([{id:uid(),name,sid,code,from:$("#na-from").value||today()}]));
     $("#stuAddBox").innerHTML=""; S.stuOpen=sid; toast("Đã thêm "+name); renderStu(); }catch(err){ toast("Không lưu được"); } });
 $("#panel-stu").addEventListener("input",e=>{ if(e.target.closest("#feeForm")) feeSum(); });
-$("#panel-stu").addEventListener("change",async e=>{ const f=e.target.dataset&&e.target.dataset.efrom;
-  if(f){ const [cid,eid]=f.split("|"), c=cById(cid), v=e.target.value; if(!c||!v||!S.db) return; if(c.start&&v<c.start) toast("Lưu ý: ngày này trước ngày khai giảng");
-    try{ await setClassStudents(c,L=>L.map(x=>x.id===eid?Object.assign(x,{from:v}):x)); toast("Đã đổi ngày vào lớp: "+dmy(v)); }catch(err){ toast("Không lưu được"); } return; }
-  const ff=e.target.dataset&&e.target.dataset.efee;
-  if(ff){ const [cid,eid]=ff.split("|"), c=cById(cid), v=e.target.value; if(!c||!S.db) return;
-    try{ await setClassStudents(c,L=>L.map(x=>{ if(x.id!==eid) return x; const y=Object.assign({},x); if(v) y.feeFrom=v; else delete y.feeFrom; return y; })); toast(v?"Học phí tính từ "+dmy(v)+" (các buổi trước chỉ là lịch sử)":"Học phí tính từ ngày vào lớp"); }catch(err){ toast("Không lưu được"); } return; }
+$("#panel-stu").addEventListener("click",async e=>{ const b=e.target.closest("[data-esave]"); if(!b||!S.db) return; const [cid,eid]=b.dataset.esave.split("|"), c=cById(cid); if(!c) return; // lưu ngày vào lớp + ngày tính học phí bằng nút
+  const td=b.closest("td"), v=td.querySelector("[data-efrom]").value, ff=td.querySelector("[data-efee]")?td.querySelector("[data-efee]").value:null; if(!v) return toast("Chọn ngày vào lớp");
+  if(c.start&&v<c.start) toast("Lưu ý: ngày này trước ngày khai giảng"); b.disabled=true;
+  try{ await setClassStudents(c,L=>L.map(x=>{ if(x.id!==eid) return x; const y=Object.assign({},x,{from:v}); if(ff!=null){ if(ff) y.feeFrom=ff; else delete y.feeFrom; } return y; })); toast(`Đã lưu: vào lớp ${dmy(v)}${ff?` · học phí tính từ ${dmy(ff)}`:""}`); b.textContent="✓ Đã lưu"; }catch(err){ toast("Không lưu được"); } b.disabled=false; });
+$("#panel-stu").addEventListener("change",async e=>{ if(e.target.dataset&&(e.target.dataset.efrom||e.target.dataset.efee)){ const b=e.target.closest("td").querySelector("[data-esave]"); if(b) b.textContent="💾 Lưu ngày"; return; }
   if(e.target.id==="f-class"){ const s=sById(S.stuOpen); S.feeFor=e.target.value; $("#feeBox").innerHTML=feeForm(s,S.feeFor); packFill(); feeSum(); }
   if(e.target.id==="f-pack") packFill();
   if(e.target.id==="pa-date"&&$("#pa-until")) $("#pa-until").value=addDays(e.target.value,30);
@@ -5778,6 +5777,7 @@ const EN={"Trước khi lưu:":"Before saving:","báo quản lý trong nhóm CH�
   "✓ giáo viên đã xác nhận phiếu":"✓ Teacher confirmed payslip","⚠ giáo viên báo sai lệch:":"⚠ Teacher reported an error:","Giáo viên chưa xác nhận phiếu":"Teacher has not confirmed yet","giáo viên chưa xác nhận phiếu":"Teacher has not confirmed yet",
   "rồi nhắc giáo viên trong nhóm Hỗ trợ GV xác nhận trên app (Lương của tôi) trước 24:00 cùng ngày. Cột Trạng thái hiện giáo viên nào đã xác nhận / báo sai lệch.":"then remind teachers in the TEACHER SUPPORT group to confirm in the app (My pay) before midnight. The Status column shows who confirmed or reported an error.",
   "Ai xin dời":"Who asked to move",
+"💾 Lưu ngày":"💾 Save dates","✓ Đã lưu":"✓ Saved",
 "📣 Gửi tất cả nhân viên":"📣 Send to all staff","👩‍🏫 Chỉ gửi bộ phận giáo viên":"👩‍🏫 Teachers only","🛎 Chỉ gửi bộ phận lễ tân":"🛎 Reception only","📣 Soạn thông báo":"📣 Write an announcement",
 "Hồ sơ học viên":"Student records",
 "Buổi trước chưa điểm danh":"Earlier lessons not marked",
