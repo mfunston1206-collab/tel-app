@@ -3216,7 +3216,8 @@ function readGroup(R,c){ const dr=R.findIndex(r=>r.filter(x=>/^\d{1,2}\/\d{1,2}$
   return {type:"Lớp đông",lessons,warn:unknown.length?[`Không thấy trong danh sách lớp: ${[...new Set(unknown)].join(", ")}. Thêm tên vào lớp rồi đọc lại nếu cần.`]:[]}; }
 S.imp=null;
 const uTxt=l=>[l.unit?(/^\d/.test(l.unit)?"U"+l.unit:l.unit):"",l.lname].filter(Boolean).join(" ");
-function renderImp(){ const box=$("#impBox"); if(!box||!staff()) return; $("#impCard").hidden=false;
+const IMP_ON=false; // mục Nhập điểm danh từ Google Sheets: CEO cho ẩn hẳn (19/12/2026) – đổi thành true nếu cần dùng lại
+function renderImp(){ const box=$("#impBox"); if(!box||!staff()||!IMP_ON) return; $("#impCard").hidden=false;
   const sel=$("#i-class"), k=sel.value; sel.innerHTML=`<option value="">— Chọn lớp —</option>`+S.classes.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(c=>`<option value="${c.id}">${esc(c.name)}${c.code?" · "+esc(c.code):""}</option>`).join(""); sel.value=k; }
 function impPreview(){ const I=S.imp, out=$("#impOut"); if(!I){ out.innerHTML=""; return; } const c=cById(I.cid);
   const ex=new Set(S.lessons.filter(l=>l.classId===I.cid).map(l=>l.date)), over=$("#i-over").checked;
