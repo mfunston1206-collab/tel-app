@@ -251,7 +251,7 @@ details.fold>summary{cursor:pointer;list-style:none;padding:2px 0} details.fold>
 .imgview{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.8);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:16px;cursor:zoom-out}
 .imgview img{max-width:100%;max-height:85vh;border-radius:8px} .imgview .note{color:#fff}
 .schedH{font:600 12px var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:12px 0 2px}
-.schedH.need{color:var(--a)} .schedH.ok{color:var(--ok);text-transform:none;letter-spacing:0;font-size:14px}
+.schedH.need{color:var(--a)} .schedH.tod{color:var(--ok)} .schedToday>*{background:var(--ok-soft)!important;border-color:var(--ok)!important} .schedH.ok{color:var(--ok);text-transform:none;letter-spacing:0;font-size:14px}
 .schedMore{margin-top:10px} .schedMore>summary{cursor:pointer;font-weight:600;color:var(--accent);padding:8px 2px}
 .schedMore>.sched{margin-top:6px}
 .today-card h2{margin:0}
@@ -1613,13 +1613,15 @@ $("#a-cal").addEventListener("click",e=>{ let b;
   if(b=e.target.closest("[data-calgo]")){ const [cid,ds]=b.dataset.calgo.split("|"); return calGo(cid,ds); } });
 $("#a-cal").addEventListener("change",e=>{ if(e.target.id==="a-calT"){ S.calT=e.target.value; renderAttCal(); } });
 /* Attendance view: what needs doing first, then what's next; the history folds away. */
-function groupSched(rows,html){ if(!rows.length) return ""; const t=today(), need=[], up=[], past=[];
+function groupSched(rows,html){ if(!rows.length) return ""; const t=today(), need=[], up=[], past=[], tod=[]; let todPend=false;
   rows.forEach((r,i)=>{ const l=r.lesson, h=html[i];
-    if((r.status==="planned"&&r.date<=t&&r.date>=ATT_FROM)||(l&&l.kind==="taught"&&l.done===false)||(r.date===t&&r.status!=="holiday")) need.push(h);
+    if(r.date===t&&r.status!=="holiday"){ tod.push(h); if(r.status==="planned"||(l&&l.kind==="taught"&&l.done===false)) todPend=true; } // buổi hôm nay: mục riêng, tô xanh
+    else if((r.status==="planned"&&r.date<t&&r.date>=ATT_FROM)||(l&&l.kind==="taught"&&l.done===false)) need.push(h);
     else if(r.date>t) up.push(h); else past.push(h); });
   const sec=(title,cls,items)=>`<div class="schedH ${cls}">${title}</div>${items.join("")}`;
   let o="";
-  o+=need.length?sec(`Buổi cần điểm danh (${need.length})`,"need",need):`<div class="schedH ok">✓ Đã điểm danh đủ các buổi đến hôm nay</div>`;
+  if(tod.length) o+=`<div class="schedH tod">Hôm nay</div><div class="schedToday">${tod.join("")}</div>`;
+  o+=need.length?sec(`Buổi trước chưa điểm danh (${need.length})`,"need",need):todPend?"":`<div class="schedH ok">✓ Đã điểm danh đủ các buổi đến hôm nay</div>`;
   if(up.length) o+=sec("Buổi học sắp tới (chưa đến ngày)","up",up.slice(0,3))+(up.length>3?`<details class="schedMore" data-k="up"${S.upOpen?" open":""}><summary>Xem thêm ${up.length-3} buổi sắp tới</summary><div class="sched">${up.slice(3).join("")}</div></details>`:"");
   if(past.length) o+=`<details class="schedMore" data-k="past"${S.pastOpen?" open":""}><summary>Các buổi đã qua (${past.length})</summary><div class="sched">${past.join("")}</div></details>`;
   return o; }
@@ -5767,6 +5769,7 @@ const EN={"Trước khi lưu:":"Before saving:","báo quản lý trong nhóm CH�
   "✓ giáo viên đã xác nhận phiếu":"✓ Teacher confirmed payslip","⚠ giáo viên báo sai lệch:":"⚠ Teacher reported an error:","Giáo viên chưa xác nhận phiếu":"Teacher has not confirmed yet","giáo viên chưa xác nhận phiếu":"Teacher has not confirmed yet",
   "rồi nhắc giáo viên trong nhóm Hỗ trợ GV xác nhận trên app (Lương của tôi) trước 24:00 cùng ngày. Cột Trạng thái hiện giáo viên nào đã xác nhận / báo sai lệch.":"then remind teachers in the TEACHER SUPPORT group to confirm in the app (My pay) before midnight. The Status column shows who confirmed or reported an error.",
   "Ai xin dời":"Who asked to move",
+"Buổi trước chưa điểm danh":"Earlier lessons not marked",
 "— Chọn lớp —":"— Choose a class —","Bấm vào một lớp ở trên hoặc chọn lớp trong ô Lớp.":"Tap a class above or choose one in the Class box.",
 "Thông báo họp định kì & nghỉ lễ":"Announcements, meetings & holidays",
 "🏢 Cài đặt trung tâm":"🏢 Center settings","Về mức ban đầu":"Reset to original","Bấm lần nữa để về mức ban đầu":"Click again to reset",
