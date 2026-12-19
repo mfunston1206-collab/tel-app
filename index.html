@@ -1642,12 +1642,14 @@ function renderAtt(){ const cal=attCalOn(); document.querySelectorAll("#a-viewBa
   renderRemind(); renderToday();
   const me=myTeacher(), mine=$("#a-mine").checked&&!!me; $("#a-mineWrap").hidden=!me;
   const all=S.classes.filter(c=>!mine||c.teacher===me||c.coverOnly).sort((a,b)=>(a.code||a.name).localeCompare(b.code||b.name)), list=all.filter(c=>c.active!==false), old=all.filter(c=>c.active===false&&!isArch(c)), arch=all.filter(c=>c.active===false&&isArch(c));
-  if(!S.cls||!all.some(c=>c.id===S.cls)) S.cls=(list[0]||old[0]||arch[0]||{}).id||"";
+  if(!S.cls||!all.some(c=>c.id===S.cls)){ const t=today(); // mở trang: tự chọn lớp có học hôm nay (sớm nhất); không có thì để trống
+    const td=list.map(c=>{ const r=schedule(c).rows.find(x=>x.date===t&&x.status!=="holiday"); return r?{c,tm:r.time||(r.lesson&&r.lesson.tstart)||timeOn(c,t)||"99"}:null; }).filter(Boolean).sort((a,b)=>String(a.tm).localeCompare(String(b.tm)));
+    S.cls=td[0]?td[0].c.id:""; }
   if(isArch(cById(S.cls))) archOpen(a=>a.classId===S.cls);
   const opt=c=>`<option value="${c.id}"${c.id===S.cls?" selected":""}>${c.coverOnly?(c.fixedDay!=null&&c.fixedDay!==""?`[${WD[c.fixedDay]}] `:"[Cover] "):""}${c.code?esc(c.code)+" – ":""}${esc(c.name)}</option>`;
-  $("#a-class").innerHTML=all.length?(old.length||arch.length?`<optgroup label="Đang học">${list.map(opt).join("")}</optgroup>${old.length?`<optgroup label="Đã kết thúc">${old.map(opt).join("")}</optgroup>`:""}${arch.length?`<optgroup label="Lưu trữ (kết khoá hơn 2 tháng)">${arch.map(opt).join("")}</optgroup>`:""}`:list.map(opt).join("")):`<option value="">${mine?"Chưa có lớp của bạn":"Chưa có lớp"}</option>`;
+  $("#a-class").innerHTML=(all.length&&!S.cls?`<option value="" selected>— Chọn lớp —</option>`:"")+(all.length?(old.length||arch.length?`<optgroup label="Đang học">${list.map(opt).join("")}</optgroup>${old.length?`<optgroup label="Đã kết thúc">${old.map(opt).join("")}</optgroup>`:""}${arch.length?`<optgroup label="Lưu trữ (kết khoá hơn 2 tháng)">${arch.map(opt).join("")}</optgroup>`:""}`:list.map(opt).join("")):`<option value="">${mine?"Chưa có lớp của bạn":"Chưa có lớp"}</option>`);
   const c=cById(S.cls);
-  if(!c){ $("#a-head").innerHTML=`<div class="empty">${mine?"Bỏ chọn “Chỉ lớp của tôi” để mở lớp khác (khi dạy thay).":"Chưa có lớp. Lễ tân hoặc quản lý thêm lớp ở tab Lớp học."}</div>`; $("#a-sched").innerHTML=""; $("#editor").hidden=true; return; }
+  if(!c){ $("#a-head").innerHTML=`<div class="empty">${all.length?"Bấm vào một lớp ở trên hoặc chọn lớp trong ô Lớp.":mine?"Bỏ chọn “Chỉ lớp của tôi” để mở lớp khác (khi dạy thay).":"Chưa có lớp. Lễ tân hoặc quản lý thêm lớp ở tab Lớp học."}</div>`; $("#a-sched").innerHTML=""; $("#editor").hidden=true; return; }
   const sc=schedule(c), pend=sc.rows.filter(r=>r.status==="planned"&&r.date<today()&&r.date>=ATT_FROM).length, pk=pkOf(c);
   let tut=""; if(isTut(c)){ const m=monthOf(today()), A=S.lessons.filter(l=>l.classId===c.id&&l.kind==="stuabs"&&monthOf(l.date)===m);
     tut=`<p class="note" style="margin:4px 0 0">${pk?`Gói ${pk.n}: ${pk.h} buổi`:"Lớp kèm"}${+c.free12?` · tặng ${c.free12} buổi 1:2`:""}${c.special?" · cá nhân hoá cao":""} · ${monthLabel(m)}: học viên nghỉ đột xuất ${A.filter(l=>l.absKind==="urgent").length} (1 miễn), báo trước ${A.filter(l=>l.absKind==="advance").length} (2 miễn)</p>`; }
@@ -5765,6 +5767,7 @@ const EN={"Trước khi lưu:":"Before saving:","báo quản lý trong nhóm CH�
   "✓ giáo viên đã xác nhận phiếu":"✓ Teacher confirmed payslip","⚠ giáo viên báo sai lệch:":"⚠ Teacher reported an error:","Giáo viên chưa xác nhận phiếu":"Teacher has not confirmed yet","giáo viên chưa xác nhận phiếu":"Teacher has not confirmed yet",
   "rồi nhắc giáo viên trong nhóm Hỗ trợ GV xác nhận trên app (Lương của tôi) trước 24:00 cùng ngày. Cột Trạng thái hiện giáo viên nào đã xác nhận / báo sai lệch.":"then remind teachers in the TEACHER SUPPORT group to confirm in the app (My pay) before midnight. The Status column shows who confirmed or reported an error.",
   "Ai xin dời":"Who asked to move",
+"— Chọn lớp —":"— Choose a class —","Bấm vào một lớp ở trên hoặc chọn lớp trong ô Lớp.":"Tap a class above or choose one in the Class box.",
 "Thông báo họp định kì & nghỉ lễ":"Announcements, meetings & holidays",
 "🏢 Cài đặt trung tâm":"🏢 Center settings","Về mức ban đầu":"Reset to original","Bấm lần nữa để về mức ban đầu":"Click again to reset",
 "Ghi nhận":"Noted",
