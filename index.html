@@ -2737,7 +2737,7 @@ function renderFee(){ if(!staff()) return; SCM=new WeakMap(); const box=$("#feeL
   const m=$("#fe-m").value||(($("#fe-m").value=monthOf(today())),monthOf(today())), cs=$("#fe-cls"), cur=cs.value, CL=S.classes.filter(c=>!c.coverOnly&&c.active!==false&&(c.students||[]).length).sort((a,b)=>(a.code||a.name).localeCompare(b.code||b.name));
   cs.innerHTML=`<option value="">Tất cả lớp</option>`+CL.map(c=>`<option value="${c.id}"${c.id===cur?" selected":""}>${esc(c.code||c.name)}</option>`).join("");
   const all=feeRows(), q=($("#fe-q").value||"").toLowerCase().trim(), f=$("#fe-f").value;
-  const R=all.filter(x=>(!cs.value||x.c.id===cs.value)&&(!q||[x.e.name,x.s&&x.s.name,x.s&&x.s.code,x.e.code].some(v=>(v||"").toLowerCase().includes(q)))
+  const R=all.filter(x=>(!cs.value||x.c.id===cs.value)&&(!q||[x.e.name,x.s&&x.s.name,x.s&&x.s.code,x.e.code].some(v=>fold(String(v||"")).includes(fold(q))))
     &&(f==="all"?x.st!=="paused":f==="low"?x.low&&x.st!=="paused":x.cat===f));
   const inM=all.flatMap(x=>x.P).filter(p=>(p.date||"").slice(0,7)===m), seen=new Set(), monthSum=inM.filter(p=>{ const k=p.f.id+"|"+p.at+"|"+p.amount; if(seen.has(k)) return false; seen.add(k); return true; }).reduce((a,p)=>a+(+p.amount||0),0);
   const act=all.filter(x=>x.st!=="paused"), debt=act.reduce((a,x)=>a+x.t.owe,0);
@@ -2882,7 +2882,7 @@ function renderStu(){ if(!staff()) return; SCM=new WeakMap(); document.body.clas
   renderStuList(); renderProfile(); }
 function renderStuList(){ const q=($("#st-q").value||"").toLowerCase().trim(), f=$("#st-f").value;
   const rows=S.students.map(s=>Object.assign({s},stuSummary(s))).filter(x=>{ const s=x.s;
-    if(q&&![s.name,s.phone,s.parent,s.zalo,s.code].some(v=>(v||"").toLowerCase().includes(q))) return false;
+    if(q&&![s.name,s.phone,s.parent,s.zalo,s.code].some(v=>fold(String(v||"")).includes(fold(q)))) return false;
     if(f==="all") return true; if(f==="nofee") return x.noFee; if(f==="debt") return x.owe>0; return x.state===f; }).sort((a,b)=>a.s.name.localeCompare(b.s.name));
   $("#stuTable").innerHTML=rows.length?`<table><thead><tr><th>Học viên</th><th>Lớp</th><th class="n fc">Còn buổi</th><th class="fc">Đóng đến</th><th class="n fc">Nợ</th><th></th></tr></thead><tbody>`+rows.map(x=>{ const A=x.T.filter(t=>t.st!=="left");
       return `<tr><td><b>${esc(x.s.name)}</b>${codeTag(x.s)} <span class="pill ${STATE[x.state][1]}">${STATE[x.state][0]}</span>${x.s.zalo||x.s.phone?`<div class="note mono">${esc(x.s.zalo||x.s.phone)}${x.s.parent?" · "+esc(x.s.parent):""}</div>`:""}</td>
@@ -4042,7 +4042,7 @@ function renderCrm(){ subLeads(); const box=$("#crmBody"); if(!box) return; cons
   const ms=[...new Set([monthOf(t)].concat(S.leads.map(x=>monthOf(x.date||t))))].sort().reverse(), sel=$("#crm-m"); if(sel){ const cur=sel.value||monthOf(t); sel.innerHTML=`<option value="all">Tất cả tháng</option>`+ms.map(m=>`<option value="${m}"${m===cur?" selected":""}>${monthLabel(m)}</option>`).join(""); }
   let L=S.leads.slice(); if(fm!=="all") L=L.filter(x=>monthOf(x.date||t)===fm||(leadOpen(x)&&(x.callback||"")<=addDays(t,7)&&x.callback));
   if(fr==="open") L=L.filter(leadOpen); else if(fr) L=L.filter(x=>(x.result||"Đang tư vấn")===fr);
-  if(q) L=L.filter(x=>[x.name,x.phone,x.note,x.by,x.source,x.need].join(" ").toLowerCase().includes(q));
+  if(q) L=L.filter(x=>fold([x.name,x.phone,x.note,x.by,x.source,x.need].join(" ")).includes(fold(q)));
   L.sort((a,b)=>{ const da=leadOpen(a)&&a.callback?a.callback:"9", db=leadOpen(b)&&b.callback?b.callback:"9"; return da.localeCompare(db)||(b.date||"").localeCompare(a.date||""); });
   const M=fm==="all"?S.leads:S.leads.filter(x=>monthOf(x.date||t)===fm), nT=M.length, nTr=M.filter(x=>x.trial1).length, nC=M.filter(x=>x.result==="Đã chốt").length, due=S.leads.filter(x=>leadOpen(x)&&x.callback&&x.callback<=t).length;
   const src={}; M.forEach(x=>{ const s=x.source||"Khác"; src[s]=(src[s]||0)+1; });
