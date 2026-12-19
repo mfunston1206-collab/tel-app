@@ -456,6 +456,21 @@ details summary{cursor:pointer;font-weight:600}
       <div class="split"><label class="chk"><input type="checkbox" id="i-over"> Ghi đè buổi đã có trong app</label><button class="btn ghost" type="button" id="i-read">Đọc dữ liệu</button></div>
       <div id="impOut"></div><div id="impBox"></div>
     </div>
+  </section>
+
+  <section class="panel" id="panel-noti" hidden>
+    <div class="card" id="annCard" hidden>
+      <div class="split"><h2>📣 Thông báo gửi toàn thể nhân viên</h2><button class="btn small" type="button" data-annnew>+ Soạn thông báo mới</button></div>
+      <p class="note">Chỉ CEO đăng được. Giáo viên, quản lý và lễ tân thấy thông báo ở đầu Trang chủ (đến hết ngày bạn chọn). Ngày nghỉ lễ: bấm <b>📣 Soạn thông báo</b> ở dòng ngày nghỉ bên trên, app tự điền sẵn ngày.</p>
+      <div id="annBox"></div>
+      <div class="tablewrap" id="annList"></div>
+    </div>
+    <div class="card" id="meetCard" hidden>
+      <div class="split"><h2>🗓️ Họp nội bộ giáo viên</h2><button class="btn small" type="button" data-meetnew>+ Thêm buổi họp</button></div>
+      <p class="note">Quản lý / CEO tạo buổi họp, giáo viên thấy ở mục Thông báo trên Trang chủ và trong Việc cần làm. Đến ngày họp, bấm <b>Điểm danh</b>. Vắng chưa gửi video phản hồi hoặc không tham gia nghiêm túc: app tự ghi chế tài dòng 22 (50.000đ) vào bảng lương tháng đó.</p>
+      <div id="meetBox"></div>
+      <div class="tablewrap" id="meetList"></div>
+    </div>
     <div class="card" id="holCard">
       <h2>Ngày lễ / trung tâm nghỉ</h2>
       <div class="tablewrap" id="hList"></div>
@@ -465,18 +480,6 @@ details summary{cursor:pointer;font-weight:600}
         <div class="field"><label for="h-name">Tên</label><input id="h-name" placeholder="Ví dụ: Nghỉ Tết"></div>
         <div class="field sm"><button class="btn ghost" type="submit">Thêm</button></div>
       </form>
-    </div>
-    <div class="card" id="meetCard" hidden>
-      <div class="split"><h2>🗓️ Họp nội bộ giáo viên</h2><button class="btn small" type="button" data-meetnew>+ Thêm buổi họp</button></div>
-      <p class="note">Quản lý / CEO tạo buổi họp, giáo viên thấy ở mục Thông báo trên Trang chủ và trong Việc cần làm. Đến ngày họp, bấm <b>Điểm danh</b>. Vắng chưa gửi video phản hồi hoặc không tham gia nghiêm túc: app tự ghi chế tài dòng 22 (50.000đ) vào bảng lương tháng đó.</p>
-      <div id="meetBox"></div>
-      <div class="tablewrap" id="meetList"></div>
-    </div>
-    <div class="card" id="annCard" hidden>
-      <div class="split"><h2>📣 Thông báo gửi toàn thể nhân viên</h2><button class="btn small" type="button" data-annnew>+ Soạn thông báo mới</button></div>
-      <p class="note">Chỉ CEO đăng được. Giáo viên, quản lý và lễ tân thấy thông báo ở đầu Trang chủ (đến hết ngày bạn chọn). Ngày nghỉ lễ: bấm <b>📣 Soạn thông báo</b> ở dòng ngày nghỉ bên trên, app tự điền sẵn ngày.</p>
-      <div id="annBox"></div>
-      <div class="tablewrap" id="annList"></div>
     </div>
   </section>
 
@@ -862,8 +865,8 @@ const NOTICE=["Báo trước 6 tiếng+","Báo gấp (dưới 6 tiếng)","Khôn
 const ROLES={ceo:"CEO",manager:"Quản lý",teacher:"Giáo viên",reception:"Lễ tân"};
 const WD=["CN","T2","T3","T4","T5","T6","T7"];
 const FMIN=45; // giáo viên nước ngoài dạy cố định 45 phút/buổi
-const TABS={info:"Khoá học & học phí",home:"Trang chủ",att:"Điểm danh",lop:"Danh sách lớp",todo:"Việc cần làm",vid:"Video cho học viên vắng",cls:"Lớp học",stu:"Học viên",fee:"Học phí",reg:"Hồ sơ đăng ký",sum:"Tổng kết tháng",tch:"Giáo viên",pay:"Lương",rcpay:"Lương lễ tân",rcme:"Ca làm & lương",mypay:"Lương của tôi",rec:"Ghi nhận thưởng / phạt",ppl:"Phân quyền",set:"Cài đặt",crm:"Tư vấn",tkb:"Thời khoá biểu"};
-const ROLE_TABS={ceo:["home","todo","crm","att","lop","tkb","vid","cls","stu","fee","reg","info","sum","tch","pay","rcpay","ppl","set"],manager:["home","todo","att","lop","tkb","cls","sum","tch","pay","rcpay","ppl"],reception:["home","todo","crm","rcme","att","lop","tkb","vid","cls","stu","fee","reg","info","sum"],teacher:["home","att","lop","todo","mypay","rec","sum"]};
+const TABS={info:"Khoá học & học phí",home:"Trang chủ",att:"Điểm danh",lop:"Danh sách lớp",todo:"Việc cần làm",vid:"Video cho học viên vắng",cls:"Lớp học",stu:"Học viên",fee:"Học phí",reg:"Hồ sơ đăng ký",sum:"Tổng kết tháng",tch:"Giáo viên",pay:"Lương",rcpay:"Lương lễ tân",rcme:"Ca làm & lương",mypay:"Lương của tôi",noti:"Thông báo họp định kì & nghỉ lễ",rec:"Ghi nhận thưởng / phạt",ppl:"Phân quyền",set:"Cài đặt",crm:"Tư vấn",tkb:"Thời khoá biểu"};
+const ROLE_TABS={ceo:["home","todo","noti","crm","att","lop","tkb","vid","cls","stu","fee","reg","info","sum","tch","pay","rcpay","ppl","set"],manager:["home","todo","noti","att","lop","tkb","cls","sum","tch","pay","rcpay","ppl"],reception:["home","todo","crm","rcme","att","lop","tkb","vid","cls","stu","fee","reg","info","sum"],teacher:["home","att","lop","todo","mypay","rec","sum"]};
 /* ---------- helpers ---------- */
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=n=>new Intl.NumberFormat('vi-VN').format(Math.round(n||0));
@@ -1130,8 +1133,8 @@ function suggestions(m){ const out=[];
 /* ---------- tabs ---------- */
 let TEACHER_DRIVE="https://drive.google.com/drive/folders/1ZtQKrmS5W9OlP4mHlAtADNZNW6nPcvBp", RECEPTION_DRIVE="https://drive.google.com/drive/folders/167Yc5zksjp3ayTxmDuR8GUajkDYpyiwI";
 const GRP_IC={"Công việc":"✔","Lớp học":"📚","Báo cáo":"📊","Nhân sự & lương":"₫","Quản trị":"⚙"};
-const TAB_IC={home:"⌂",todo:"⏱",att:"✓",lop:"☰",vid:"▶",cls:"＋",stu:"👥",fee:"🧾",reg:"🗂",info:"ℹ",sum:"📊",tch:"🎓",pay:"₫",rcpay:"🛎",rcme:"⏰",mypay:"₫",rec:"🏅",ppl:"🔑",set:"⚙",crm:"📞",tkb:"🗓"};
-const TAB_GROUP={info:"Lớp học",att:"Lớp học",lop:"Lớp học",vid:"Lớp học",cls:"Lớp học",stu:"Lớp học",fee:"Lớp học",reg:"Lớp học",todo:"Công việc",sum:"Nhân sự & lương",tch:"Nhân sự & lương",pay:"Nhân sự & lương",rcpay:"Nhân sự & lương",rcme:"Công việc",ppl:"Quản trị",set:"Quản trị",crm:"Công việc",tkb:"Lớp học"};
+const TAB_IC={home:"⌂",todo:"⏱",att:"✓",lop:"☰",vid:"▶",cls:"＋",stu:"👥",fee:"🧾",reg:"🗂",info:"ℹ",sum:"📊",tch:"🎓",pay:"₫",rcpay:"🛎",rcme:"⏰",mypay:"₫",rec:"🏅",noti:"📣",ppl:"🔑",set:"⚙",crm:"📞",tkb:"🗓"};
+const TAB_GROUP={info:"Lớp học",att:"Lớp học",lop:"Lớp học",vid:"Lớp học",cls:"Lớp học",stu:"Lớp học",fee:"Lớp học",reg:"Lớp học",todo:"Công việc",sum:"Nhân sự & lương",tch:"Nhân sự & lương",pay:"Nhân sự & lương",rcpay:"Nhân sự & lương",rcme:"Công việc",noti:"Công việc",ppl:"Quản trị",set:"Quản trị",crm:"Công việc",tkb:"Lớp học"};
 const tabName=t=>S.role==="teacher"&&t==="lop"?"Lớp của tôi":TABS[t];
 function buildTabs(){ const list=ROLE_TABS[S.role]||[]; let g0="";
   document.body.dataset.role=S.role||"";
@@ -2166,10 +2169,12 @@ function renderCls(){ { const pr=!(S.role==="ceo"||S.role==="manager"); $("#c-cr
       return `<tr class="tgh" id="cg-${esc(encodeURIComponent(t))}"><td colspan="6"><b>${esc(t)}</b> <span class="cnt">· ${L.length} lớp đang dạy · ${n} học viên</span></td></tr>`+L.map(row).join(""); }).join("")+`</tbody></table>`
       +(off.length?`<details class="offcls"><summary>Lớp đã kết thúc (${off.length})</summary>${head}${off.sort((a,b)=>(a.teacher||"").localeCompare(b.teacher||"","vi")||(a.code||a.name).localeCompare(b.code||b.name)).map(row).join("")}</tbody></table></details>`:""); })():`<div class="empty">Chưa có lớp. Thêm lớp đầu tiên ở trên.</div>`);
   $("#curBox").innerHTML=CUR.map(k=>`<details><summary><b>${esc(k.n)}</b> <span class="note">· ${k.levels.map(l=>esc((LV[l]||{}).n||l)).join(", ")} · ${k.days.length} buổi</span></summary><div class="tablewrap"><table><thead><tr><th class="n">Buổi</th><th>Nội dung</th><th>Mốc</th></tr></thead><tbody>${k.days.map((d,i)=>`<tr><td class="n mono">${i+1}</td><td>${esc(d)}</td><td>${marksAt({level:k.levels[0]},i+1).map(esc).join(" · ")}</td></tr>`).join("")}</tbody></table></div></details>`).join("");
+  previewEnd(); }
+function renderNoti(){ // Thông báo họp định kì & nghỉ lễ
   $("#holCard").hidden=!admin();
   const H=S.holidays.slice().sort((a,b)=>a.date.localeCompare(b.date)), G=[]; H.forEach(h=>{ const g=G[G.length-1]; if(g&&g.name===h.name){ const n=pdate(g.to); n.setDate(n.getDate()+1); if(dstr(n)===h.date){ g.to=h.date; g.ids.push(h.id); return; } } G.push({from:h.date,to:h.date,name:h.name,ids:[h.id]}); });
   $("#hList").innerHTML=G.length?`<table><tbody>${G.map(g=>`<tr><td style="white-space:nowrap">${dm(g.from)}/${g.from.slice(2,4)}${g.to!==g.from?" → "+dm(g.to)+"/"+g.to.slice(2,4):""}</td><td>${esc(g.name)}</td><td class="n">${S.role==="ceo"&&g.to>=today()?`<button class="btn small" type="button" data-hann="${g.from}|${g.to}|${esc(g.name)}">📣 Soạn thông báo</button> `:""}<button class="btn danger small" type="button" data-hdel="${g.ids.join(",")}">Xoá</button></td></tr>`).join("")}</tbody></table>`:`<div class="empty">Chưa có ngày lễ.</div>`;
-  renderAnnAdmin(); renderMeet(); previewEnd(); }
+  renderAnnAdmin(); renderMeet(); }
 const codeKey=v=>String(v||"").trim().toLowerCase().replace(/\s+/g," ");
 function dupCodes(){ const m={}; S.classes.forEach(c=>{ const k=codeKey(c.code); if(k) (m[k]=m[k]||[]).push(c); }); Object.keys(m).forEach(k=>{ if(m[k].length<2) delete m[k]; }); return m; }
 function codeClash(){ const k=codeKey($("#c-code").value); return k?S.classes.filter(c=>c.id!==S.clsEditing&&codeKey(c.code)===k):[]; }
@@ -3573,7 +3578,7 @@ async function renewNotices(){ if(S.renNoticeDone||!S.payOK||!(S.role==="ceo"||S
     const body=`Chúc mừng giáo viên ${n}! Trong ${monthLabel(pm)}, bạn có ${head}.\n\n${X.map(x=>`• ${x.why} – ${fmt((+x.unit||0)*(+x.qty||1))}đ`).join("\n")}\n\nTổng thưởng tái phí dự kiến: ${fmt(tot)}đ. Khoản thưởng chính thức nằm trong phiếu lương ${monthLabel(pm)} (mục Lương của tôi).\n\nCảm ơn bạn đã tận tâm với học viên!`;
     try{ await S.db.doc("holidays/"+id).set({kind:"ann",to:n,title:`🎉 Tổng kết tái phí ${monthLabel(pm)}: ${head}`,body,until:t.slice(0,8)+"10",at:Date.now(),by:S.names[S.uid]||""}); }catch(err){} } }
 function render(){ whoGrade(); setTimeout(renewNotices,3000); videoBadge(); stuBadge(); if(S.db&&staff()) subLeads(); if(S.db&&staff()&&!S.fixing){ clearTimeout(S.fixT); S.fixT=setTimeout(()=>{ fixKeys(); moveCovers(); autoCovers(); autoEnd(); fixCodes(); setTimeout(autoArchive,4000); },2500); } else if(S.db&&S.role==="teacher"){ clearTimeout(S.endT); S.endT=setTimeout(autoEnd,3000); } if(S.db&&S.payOK){ clearTimeout(S.estT); S.estT=setTimeout(pubEst,4000); } if(S.db&&staff()&&(S.bills||[]).length){ clearTimeout(S.billT); S.billT=setTimeout(cleanBills,6000); } if(!S.role||S.role==="pending"){ ["att","todo","vid","cls","stu","info","sum","tch","pay","rcpay","rcme","mypay","ppl","set"].forEach(t=>$("#panel-"+t).hidden=true); $("#panel-wait").hidden=!(S.db&&S.role==="pending"); return; }
-  $("#panel-wait").hidden=true; const t=S.tab; if(t==="att") renderAtt(); if(t==="todo") renderTodo(); if(t==="lop") renderLop(); if(t==="home") renderHome(); if(t==="vid") renderVid(); if(t==="cls"){ renderCls(); renderImp(); } if(t==="stu") renderStu(); if(t==="fee") renderFee(); if(t==="reg") renderReg(); if(t==="sum") renderSum(); if(t==="tch") renderTch(); if(t==="pay") renderPay(); if(t==="rcpay") renderRcPay(); if(t==="rcme") renderRcMe(); if(t==="mypay") renderMyPay(); if(t==="rec"){ subSlips(); renderMyRec(); } if(t==="ppl") renderPpl(); if(t==="set") renderSet(); if(t==="info") renderInfo(); if(t==="crm") renderCrm(); if(t==="tkb") renderTkb(); }
+  $("#panel-wait").hidden=true; const t=S.tab; if(t==="att") renderAtt(); if(t==="todo") renderTodo(); if(t==="lop") renderLop(); if(t==="home") renderHome(); if(t==="vid") renderVid(); if(t==="cls"){ renderCls(); renderImp(); } if(t==="noti") renderNoti(); if(t==="stu") renderStu(); if(t==="fee") renderFee(); if(t==="reg") renderReg(); if(t==="sum") renderSum(); if(t==="tch") renderTch(); if(t==="pay") renderPay(); if(t==="rcpay") renderRcPay(); if(t==="rcme") renderRcMe(); if(t==="mypay") renderMyPay(); if(t==="rec"){ subSlips(); renderMyRec(); } if(t==="ppl") renderPpl(); if(t==="set") renderSet(); if(t==="info") renderInfo(); if(t==="crm") renderCrm(); if(t==="tkb") renderTkb(); }
 function subPeopleAll(){ if(S.peopleAll) return; S.peopleAll=true;
   S.db.collection("names").onSnapshot(q=>{ S.nameDocs=Object.fromEntries(q.docs.map(d=>[d.id,d.data()])); if(S.tab==="att") renderRemind(); if(S.tab==="todo") renderTodo(); },()=>{});
   S.db.collection("people").onSnapshot(q=>{ S.people=q.docs.map(d=>Object.assign({id:d.id},d.data())); decideRole(); render(); },()=>{ S.peopleAll=false; if(!S.owner){ S.people=S.meDoc?[S.meDoc]:[]; $("#status").textContent="Cần quyền chỉnh sửa (Editor) cho vai trò này"; } });
@@ -5760,6 +5765,7 @@ const EN={"Trước khi lưu:":"Before saving:","báo quản lý trong nhóm CH�
   "✓ giáo viên đã xác nhận phiếu":"✓ Teacher confirmed payslip","⚠ giáo viên báo sai lệch:":"⚠ Teacher reported an error:","Giáo viên chưa xác nhận phiếu":"Teacher has not confirmed yet","giáo viên chưa xác nhận phiếu":"Teacher has not confirmed yet",
   "rồi nhắc giáo viên trong nhóm Hỗ trợ GV xác nhận trên app (Lương của tôi) trước 24:00 cùng ngày. Cột Trạng thái hiện giáo viên nào đã xác nhận / báo sai lệch.":"then remind teachers in the TEACHER SUPPORT group to confirm in the app (My pay) before midnight. The Status column shows who confirmed or reported an error.",
   "Ai xin dời":"Who asked to move",
+"Thông báo họp định kì & nghỉ lễ":"Announcements, meetings & holidays",
 "🏢 Cài đặt trung tâm":"🏢 Center settings","Về mức ban đầu":"Reset to original","Bấm lần nữa để về mức ban đầu":"Click again to reset",
 "Ghi nhận":"Noted",
 "① Đăng ký dự giờ":"① Register an observation","② Không sắp xếp được lịch dự giờ tháng này":"② Can't schedule an observation this month","Ghi lý do không sắp xếp được lịch":"Write why you can't schedule it",
