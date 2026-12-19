@@ -1432,7 +1432,7 @@ function annTpl(from,to,name){ const one=from===to, back=addDays(to,1), yr=to.sl
     stu:`🎆 THÔNG BÁO NGHỈ ${nm.toUpperCase()} ${yr}\n\nTHE ENGLISH LOVERS xin thông báo lịch nghỉ ${nm}:\n\n📅 Nghỉ ${when}.\n📚 Học lại bình thường từ ${dFull(back)}.\n\nCác buổi học rơi vào ${these} không bị trừ vào khoá học; lịch kết khoá sẽ được lùi lại tương ứng.\n\nTrung tâm chúc các bạn học viên và gia đình kỳ nghỉ vui vẻ! 🎉`, until:to }; }
 /* ===== Họp nội bộ giáo viên (lưu trong holidays, kind:"meet"; điểm danh theo tên giáo viên) ===== */
 const MEET_ST=[["x","Có mặt"],["late","Đi trễ"],["vid","Vắng – đã gửi video phản hồi"],["a","Vắng – chưa gửi video phản hồi"],["ns","Không tham gia nghiêm túc"]], MEET_FINE=["a","ns"];
-const meetTeachers=()=>S.teachers.filter(t=>t.active!==false&&!(+tPay(t).fixed>0)).map(t=>t.name);
+const meetTeachers=()=>S.teachers.filter(t=>t.active!==false).map(t=>t.name).sort((a,b)=>a.localeCompare(b,"vi")); // mọi giáo viên đang dạy (kể cả có lương cố định) – bỏ tick người không cần dự
 const meetWho=m=>(m.who&&m.who.length?m.who:meetTeachers());
 const meetTxt=m=>`<b>${esc(m.title||"Họp nội bộ")}</b> · ${dm(m.date)}${m.time?" "+esc(m.time):""}${m.place?" · "+esc(m.place):""}`;
 function meetForm(m){ m=m||{date:addDays(today(),3),time:"14:00",place:"",title:"Họp giáo viên tháng "+(+addDays(today(),3).slice(5,7)),body:"",who:[]}; const W=new Set(meetWho(m)), all=meetTeachers();
