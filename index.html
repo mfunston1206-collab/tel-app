@@ -13,7 +13,7 @@
 <script src="config.js"></script>
 <script src="tel-supabase.js"></script>
 <script src="tel-tour.js" defer></script>
-<style>body{margin:0}.tdtab tr.tdover td{color:var(--a)}
+<style>body{margin:0}.tdtab td.tddue.late{color:#c62828;font-weight:700}.tdtab td.tddue.late .note{color:#c62828;font-weight:600}
 .tdsort{all:unset;cursor:pointer;font:inherit;font-weight:700;color:inherit;white-space:nowrap}.tdsort:focus-visible{outline:2px solid var(--p);outline-offset:2px}
 .nxs{border:1px solid color-mix(in srgb,var(--nxc) 35%,transparent);border-left:5px solid var(--nxc);background:var(--nxb);border-radius:10px;padding:12px 14px;margin:14px 0}
 .nxs .nxh{margin:0 0 10px;color:var(--nxc);font-size:17px;letter-spacing:.01em}
@@ -1419,7 +1419,7 @@ function renderTodo(){ obsBoard(); const t=today(), boss=S.role==="ceo"||S.role=
     return `<tr${s2==="done"?' style="opacity:.7"':""}${red?' class="tdover"':""}><td style="white-space:nowrap">${x.from?dmy(x.from):"—"}</td>
       <td style="min-width:260px">${x.txt}${x.auto?' <span class="note">(tự hết khi đủ điều kiện)</span>':""}<div class="note" style="margin:2px 0 0">${x.tag?esc(x.tag):""}</div></td>${S.role==="teacher"?"":`<td style="white-space:nowrap"><span class="pill ${tOwnCls(tOwner(x))}">${esc(tOwner(x))}</span></td>`}
       <td style="min-width:200px">${T_LBL[s2]}${x.doing&&x.over?' <span class="pill a">Quá hạn</span>':""}<div class="note" style="margin:2px 0 0">${when(x)}</div>${tick&&canTick(x)&&s2!=="up"&&!x.noSeg?`<div class="tsegwrap">${tSeg(x)}</div>`:""}</td>
-      <td style="white-space:nowrap">${x.due?dmy(x.due)+(x.dueT?" "+x.dueT:""):"—"}</td></tr>`; }).join("")}</tbody></table>`:`<div class="empty">Không có việc nào.</div>`;
+      <td class="tddue${(red||(s2!=="done"&&x.due&&x.due<today()))&&x.due?" late":""}" style="white-space:nowrap">${x.due?dmy(x.due)+(x.dueT?" "+x.dueT:""):"—"}${(red||(s2!=="done"&&x.due&&x.due<today()))&&x.due&&x.due<today()?`<div class="note">Trễ ${Math.round((new Date(today())-new Date(x.due))/864e5)} ngày</div>`:""}</td></tr>`; }).join("")}</tbody></table>`:`<div class="empty">Không có việc nào.</div>`;
   $("#todoHint").innerHTML=S.role==="teacher"?"Mỗi việc có 3 trạng thái theo thứ tự: <b>Chờ xử lý</b>, <b>Đang xử lý</b> và <b>Đã xử lý</b>. Quản lý và CEO thấy được trạng thái và các việc quá hạn.":"Giáo viên đổi trạng thái của việc trong app, theo thứ tự <b>Chờ xử lý</b>, <b>Đang xử lý</b> và <b>Đã xử lý</b>."+(boss?" CEO/quản lý cũng có thể đổi trạng thái thay.":""); }
 ["#td-st","#td-t","#td-c"].forEach(s=>$(s).addEventListener("change",renderTodo));
 document.addEventListener("click",e=>{ const b=e.target.closest("[data-tdsort]"); if(!b) return; const k=b.dataset.tdsort, o=S.tdSort||{}; S.tdSort={k,d:o.k===k?-o.d:1}; renderTodo(); });
