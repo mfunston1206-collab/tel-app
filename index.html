@@ -1823,13 +1823,15 @@ async function autoCovers(){ if(S.autoCv||!S.db||!staff()) return; const t=today
     for(const {kX,c,d} of Object.values(G)) await stubSet(kX,c,null,null,d); }
   catch(err){ console.warn("autoCovers",err); } S.autoCv=false; }
 window.TELdiagCv=()=>({fixing:!!S.fixing,moving:!!S.moving,movingCv:!!S.movingCv,autoCv:!!S.autoCv,staff:staff(),stubs:(S.coverStubs||[]).map(st=>{ const o=cById(st.id); return {id:st.id,k:st._k,dates:Object.keys(st.coverDates||{}),orig:!!o,ok:o&&o._k,own:o?((S.byKey[o._k]||{}).lessons||[]).filter(l=>l.classId===st.id&&l.kind==="taught").map(l=>l.date).slice(-6):[]}; })}); // chẩn đoán lớp cover (chỉ đọc)
-async function moveCovers(){ if(S.movingCv||!S.db||!staff()) return; const t=today(); const todo=(S.coverStubs||[]).filter(st=>Object.keys(st.coverDates||{}).some(d=>d<t)); if(!todo.length) return; S.movingCv=true;
+async function moveCovers(){ (S.cvLog=S.cvLog||[]).push({run:Date.now(),busy:!!S.movingCv}); if(S.movingCv||!S.db||!staff()) return; const t=today(); const todo=(S.coverStubs||[]).filter(st=>Object.keys(st.coverDates||{}).some(d=>d<t)); if(!todo.length) return; S.movingCv=true;
   try{ for(const st of todo){ const orig=cById(st.id); if(!orig) continue; const dates=Object.assign({},st.coverDates); let changed=false;
       for(const d of Object.keys(dates).filter(d=>d<t)){ const id=lid(st.id,d), mine=((S.byKey[st._k]||{}).lessons||[]).find(l=>l.id===id), inOwner=((S.byKey[orig._k]||{}).lessons||[]).find(l=>l.id===id||(l.classId===st.id&&l.date===d&&l.kind==="taught"));
         if(mine){ await S.db.doc(`t/${orig._k}/lessons/${id}`).set(strip(mine)); await S.db.doc(`t/${st._k}/lessons/${id}`).delete(); }
         if(mine||inOwner){ await S.db.doc(`t/${orig._k}/lessons/${id}_cv`).delete().catch(()=>{}); delete dates[d]; changed=true; } }
+      (S.cvLog=S.cvLog||[]).push({st:st.id,changed,left:Object.keys(dates)});
       if(changed){ if(Object.keys(dates).length) await S.db.doc(`t/${st._k}/classes/${st.id}`).update({coverDates:dates,total:Object.keys(dates).length,start:Object.keys(dates).sort()[0]}); else await S.db.doc(`t/${st._k}/classes/${st.id}`).delete(); } } }
   catch(err){ console.warn("moveCovers",err); } S.movingCv=false; }
+window.TELrunCv=async()=>{ S.cvLog=[]; await moveCovers(); return S.cvLog; };
 document.addEventListener("change",async e=>{ const i=e.target.closest&&e.target.closest("[data-obsdate]"); if(!i||!S.db) return; const [ym,u]=i.dataset.obsdate.split("|");
   if(u!==S.uid&&S.role!=="ceo") return toast("Chỉ giáo viên đó nhập ngày dự giờ");
   try{ const cur=Object.assign({},(S.nameDocs||{})[u]||{}); delete cur.id; cur.obs=Object.assign({},cur.obs||{},{[ym]:i.value}); if(!i.value) delete cur.obs[ym]; await S.db.doc("names/"+u).set(cur); S.nameDocs=Object.assign({},S.nameDocs,{[u]:Object.assign({id:u},cur)}); toast(i.value?`Đã lưu ngày dự giờ ${dm(i.value)} – hạn form ${dm(addDays(i.value,2))}`:"Đã xoá ngày dự giờ"); if(typeof render==="function") render(); }catch(err){ toast("Không lưu được"); } });
