@@ -1198,11 +1198,11 @@ document.addEventListener("click",async e=>{ const b=e.target.closest("[data-obs
 document.addEventListener("click",async e=>{ const b=e.target.closest("[data-obsdec]"); if(!b||!S.db||!(S.role==="ceo"||S.role==="manager")) return; const [u,ym,st]=b.dataset.obsdec.split("|"), reg=obsReg(u,ym), p=S.people.find(x=>x.id===u), tt=p&&tByName(p.teacher); if(!reg||!tt) return toast("Không tìm thấy đăng ký");
   const bx=b.closest(".obsd"), ni=bx&&bx.querySelector("[data-obs-note]"), note=(ni&&ni.value||"").trim(); if(st==="no"&&!note) return toast(reg.no?"Ghi lý do không đồng ý":"Ghi lý do chưa đồng ý để giáo viên chọn lại");
   b.disabled=true; try{ await S.db.doc("teachers/"+tt.id).update({obsOk:Object.assign({},tt.obsOk||{},{[ym]:{st,note,at:Date.now(),date:reg.date,who:reg.who,cls:reg.cls||"",name:S.names[S.uid]||""}})}); toast(reg.no?(st==="ok"?"Đã đồng ý cho giáo viên không dự giờ tháng này":"Đã báo giáo viên đăng ký dự giờ"):st==="ok"?"Đã duyệt lịch dự giờ":"Đã báo giáo viên chọn lại"); render(); }catch(err){ toast("Không lưu được"); b.disabled=false; } });
-/* lớp đã kết thúc (tự động hoặc bấm tay) mà buổi cuối còn trong 14 ngày: vẫn hiện việc cuối khoá cho lễ tân (gửi kết quả, test…) */
-const recentEnd=(c,t)=>{ if(c.active!==false||isArch(c)) return false; const L=S.lessons.filter(l=>l.classId===c.id&&l._k===c._k&&l.kind==="taught").map(l=>l.date).sort(); const last=L.length?L[L.length-1]:""; return !!last&&last>=addDays(t,-14); };
+/* lớp đã kết thúc (tự động hoặc bấm tay): việc của lễ tân chỉ hiện 7 ngày sau buổi cuối: vẫn hiện việc cuối khoá cho lễ tân (gửi kết quả, test…) */
+const recentEnd=(c,t)=>{ if(c.active!==false||isArch(c)) return false; const L=S.lessons.filter(l=>l.classId===c.id&&l._k===c._k&&l.kind==="taught").map(l=>l.date).sort(); const last=L.length?L[L.length-1]:""; return !!last&&last>=addDays(t,-7); };
 function buildTasks(){ const t=today(), T=[], t1=addDays(t,1), t3=addDays(t,3);
   const add=o=>T.push(o);
-  S.classes.filter(c=>(c.active!==false||(c.endedAuto&&c.endedAuto>=addDays(t,-7))||recentEnd(c,t))&&!c.coverOnly).forEach(c=>{ const sc=schedule(c), tag=c.code||c.name, who=c.teacher||"", taught=sc.rows.filter(r=>r.lesson&&r.lesson.kind==="taught").map(r=>r.lesson).sort((a,b)=>a.date.localeCompare(b.date));
+  S.classes.filter(c=>(c.active!==false||recentEnd(c,t))&&!c.coverOnly).forEach(c=>{ const sc=schedule(c), tag=c.code||c.name, who=c.teacher||"", taught=sc.rows.filter(r=>r.lesson&&r.lesson.kind==="taught").map(r=>r.lesson).sort((a,b)=>a.date.localeCompare(b.date));
     const base={c,tag,teacher:who,store:"class"};
     sc.rows.forEach(r=>{ if(!r.no||r.date>addDays(t,7)||r.date<addDays(t,-30)) return; marksAll(c,r.no).forEach(m=>{ if(m.from!==m.to&&r.no!==m.to) return; if(m.since&&r.date<m.since) return; const f2=m.fee2?fee2Txt(c,t):""; if(m.fee2&&!f2) return; if(c.active===false&&r.no<(+c.total||24)) return; const r0=m.from!==m.to?sc.rows.find(x=>x.no===m.from):null, due=addDays(r.date,m.after||0);
       add(Object.assign({},base,{key:`mk|${r.date}|${m.t}`,kind:"mk",from:r0?r0.date:addDays(r.date,-1),due,teacher:m.rec?"Lễ tân":(teacherOn(c,r.date)||who),rec:m.rec,
@@ -1315,7 +1315,7 @@ function buildTasks(){ const t=today(), T=[], t1=addDays(t,1), t3=addDays(t,3);
     const last=rows[rows.length-1], prev=rows[rows.length-2]; if(t<prev.date||t>addDays(last.date,3)) return;
     add({c,tag:c.code||c.name,teacher:"Lễ tân",store:"class",rec:true,key:`lwtest|${last.date}`,kind:"stu",from:prev.date,due:addDays(last.date,1),
       txt:`<b>Check điểm test tự luận</b> (thi ${dm(last.date)}). Lễ tân vào <b>liveworksheets.com</b>, đăng nhập tài khoản <b>theenglishlovers</b>, mở <b>Mailbox</b> và xem bài của lớp này. Gửi điểm cho giáo viên ${esc(c.teacher||"")} để nhập vào nhận xét cuối kì (giáo viên có 48 tiếng sau buổi test).`}); });
-  S.classes.filter(c=>nxOK(c)&&c.reviews).forEach(c=>Object.entries(c.reviews).forEach(([key,r])=>{ if(!r||r.sentAt) return; const [eid,k]=key.split("|"), e=(c.students||[]).find(x=>x.id===eid); if(!e) return;
+  S.classes.filter(c=>nxOK(c)&&c.reviews&&(c.active!==false||recentEnd(c,t))).forEach(c=>Object.entries(c.reviews).forEach(([key,r])=>{ if(!r||r.sentAt) return; const [eid,k]=key.split("|"), e=(c.students||[]).find(x=>x.id===eid); if(!e) return;
     add({c,tag:c.code||c.name,teacher:"Lễ tân",store:"class",rec:true,key:`nxsend|${key}`,kind:"stu",auto:true,from:r.date||t,due:addDays(r.date||t,2),
       txt:`<b>Gửi phiếu nhận xét ${NXK[k]||""}</b> cho <b>${esc(e.name)}</b>. Bạn vào Điểm danh, chọn lớp, bấm <b>Nhận xét giữa/cuối kì</b> rồi bấm <b>Tải PDF</b>. Gửi phiếu cho học viên hoặc phụ huynh, sau đó bấm <b>Đã gửi</b>.`}); }));
   // sổ tư vấn: gọi lại / nhắc học thử (lễ tân)
