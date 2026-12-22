@@ -1779,6 +1779,7 @@ function covForm(cid,date){ const c=cById(cid); if(!c) return ""; const cp=cover
     <p class="note" style="margin:0">Giáo viên cover sẽ thấy buổi này trong tài khoản của mình (khung Hôm nay) và tự điểm danh đúng ngày. Lương buổi này tính cho giáo viên cover, ở dòng Cover.</p></div>`; }
 async function stubSet(kX,c,date,patchDate,many){ const ex=(S.coverStubs||[]).find(x=>x._k===kX&&x.id===c.id), dates=Object.assign({},ex&&ex.coverDates||{});
   if(many) Object.assign(dates,many); else if(patchDate) dates[date]=patchDate; else delete dates[date];
+  { const t=today(), own=(S.byKey[c._k]||{}).lessons||[]; Object.keys(dates).forEach(d=>{ if(d<t&&own.some(l=>l.classId===c.id&&l.date===d&&l.kind==="taught")) delete dates[d]; }); } // buổi đã qua đã có điểm danh ở lớp gốc: không ghi lại vào lớp cover
   const path=`t/${kX}/classes/${c.id}`; if(!Object.keys(dates).length) return S.db.doc(path).delete();
   const stu=(c.students||[]).filter(e=>!e.left).map(e=>({id:e.id,name:e.name,from:e.from||"",birth:e.birth||"",job:e.job||"",goal:e.goal||""}));
   const dc=Object.entries(c.dayCover||{})[0], fixedDay=dc&&keyOf(dc[1])===kX?dc[0]:"";
@@ -1823,7 +1824,7 @@ async function autoCovers(){ if(S.autoCv||!S.db||!staff()) return; const t=today
   catch(err){ console.warn("autoCovers",err); } S.autoCv=false; }
 async function moveCovers(){ if(S.movingCv||!S.db||!staff()) return; const t=today(); const todo=(S.coverStubs||[]).filter(st=>Object.keys(st.coverDates||{}).some(d=>d<t)); if(!todo.length) return; S.movingCv=true;
   try{ for(const st of todo){ const orig=cById(st.id); if(!orig) continue; const dates=Object.assign({},st.coverDates); let changed=false;
-      for(const d of Object.keys(dates).filter(d=>d<t)){ const id=lid(st.id,d), mine=((S.byKey[st._k]||{}).lessons||[]).find(l=>l.id===id), inOwner=((S.byKey[orig._k]||{}).lessons||[]).find(l=>l.id===id);
+      for(const d of Object.keys(dates).filter(d=>d<t)){ const id=lid(st.id,d), mine=((S.byKey[st._k]||{}).lessons||[]).find(l=>l.id===id), inOwner=((S.byKey[orig._k]||{}).lessons||[]).find(l=>l.id===id||(l.classId===st.id&&l.date===d&&l.kind==="taught"));
         if(mine){ await S.db.doc(`t/${orig._k}/lessons/${id}`).set(strip(mine)); await S.db.doc(`t/${st._k}/lessons/${id}`).delete(); }
         if(mine||inOwner){ await S.db.doc(`t/${orig._k}/lessons/${id}_cv`).delete().catch(()=>{}); delete dates[d]; changed=true; } }
       if(changed){ if(Object.keys(dates).length) await S.db.doc(`t/${st._k}/classes/${st.id}`).update({coverDates:dates,total:Object.keys(dates).length,start:Object.keys(dates).sort()[0]}); else await S.db.doc(`t/${st._k}/classes/${st.id}`).delete(); } } }
