@@ -799,7 +799,8 @@ const wkStart=d=>{ const x=pdate(d); x.setDate(x.getDate()-((x.getDay()+6)%7)); 
 const ageOf=b=>{ if(!b) return ""; const d=pdate(b), t=pdate(today()); let a=t.getFullYear()-d.getFullYear(); if(t.getMonth()<d.getMonth()||(t.getMonth()===d.getMonth()&&t.getDate()<d.getDate())) a--; return a>0&&a<100?a:""; };
 const blOf=e=>{ const t=today(); return (e.pauses||[]).find(p=>p.bl&&!p.to&&(!p.until||p.until>=t)); }; // bảo lưu đang có hoặc sắp tới
 const blTag=e=>{ const p=blOf(e); if(!p) return ""; const t=today(); return ` <span class="pill warn" title="Bảo lưu">${p.from>t?"Sẽ bảo lưu":"Đang bảo lưu"} ${dm(p.from)} – ${p.until?dm(p.until):"…"}</span>`; };
-const blClass=c=>{ const A=(c.students||[]).filter(e=>!e.left); return A.length&&A.every(e=>blOf(e)&&blOf(e).from<=today())?blOf(A[0]):null; };
+const pNow=e=>{ const t=today(); return (e.pauses||[]).find(p=>p.from<=t&&(!pEnd(p)||t<pEnd(p))); }; // bảo lưu / tạm nghỉ đang diễn ra (cách tính giống mục Học viên)
+const blClass=c=>{ const t=today(), A=(c.students||[]).filter(e=>!(e.left&&e.left<=t)); if(!A.length||!A.every(e=>pNow(e))) return null; const p=pNow(A[0]); return Object.assign({},p,{until:p.until||p.to||""}); };
 function rosterBox(c,inline){ const L=S.lessons.filter(l=>l.classId===c.id&&l.kind==="taught").sort((a,b)=>a.date.localeCompare(b.date)), ST=(c.students||[]).filter(e=>!e.left);
   if(!ST.length) return inline?`<p class="note">Lớp chưa có học viên.</p>`:""; const pct=(a,b)=>b?Math.round(100*a/b)+"%":"—";
   const rows=ST.map(e=>{ const mine=L.filter(l=>l.att&&l.att[e.id]), x=mine.filter(l=>l.att[e.id]==="x"), P=mine.filter(l=>l.att[e.id]==="P").length, A=mine.filter(l=>l.att[e.id]==="A").length, hwK=x.filter(l=>l.hw&&typeof l.hw[e.id]==="boolean"), hw=hwK.filter(l=>l.hw[e.id]).length;
