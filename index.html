@@ -2201,7 +2201,11 @@ $("#c-pkg").addEventListener("change",applyPkg); $("#c-trialN").addEventListener
 $("#c-special").addEventListener("change",()=>{ if($("#c-pkg").value) applyPkg(); else pkgOpts(); });
 ["#c-start","#c-total"].forEach(s=>$(s).addEventListener("input",previewEnd)); $("#c-days").addEventListener("change",previewEnd);
 document.addEventListener("toggle",e=>{ const d=e.target; if(!d||!d.dataset||!d.dataset.clsopen) return; S.clsOpen=S.clsOpen||{}; S.clsOpen[d.dataset.clsopen]=d.open; },true);
-document.addEventListener("click",async e=>{ const b=e.target.closest("[data-rnsave]"); if(!b||!S.db) return; const c=cById(b.dataset.rnsave); if(!c) return; const N=[...b.closest(".rnpick").querySelectorAll("input:checked")].map(i=>i.value); b.disabled=true; try{ await S.db.doc(cPath(c)).set(Object.assign(strip(c),{renewNames:N,renewed:N.length})); toast(`Đã lưu ${N.length} học viên tái phí`); }catch(err){ toast("Không lưu được"); b.disabled=false; } });
+/* lớp đông: khi lễ tân / quản lý ghi tái phí đạt từ 50% → gửi ngay thông báo chúc mừng cho giáo viên (giống lớp kèm) */
+async function renewCongrats(cid){ try{ const c=cById(cid); if(!c||!c.teacher) return; const R=renewOf(c), base=R.base||(c.students||[]).length, pct=base?Math.round(100*R.n/base):0; if(pct<50) return;
+  const cc=(c.code||c.name).split(" ")[0], tn=c.teacher, ts=Date.now();
+  await S.db.doc("holidays/ann_renewG_"+c.id).set({kind:"ann",to:tn,title:`🎉 Chúc mừng giáo viên ${tn}!`,body:`Cảm ơn giáo viên đã tận tâm với lớp ${cc}. Lớp đạt tỉ lệ tái phí ${pct}% (${R.n}/${base} học viên lên level tiếp theo)${R.names.length?": "+R.names.join(", "):""}.\n\nThưởng tái phí ${pct>=80?"từ 80%":"từ 50%"} sẽ có trong phiếu lương (mục Lương của tôi).`,until:addDays(today(),7),at:ts,by:S.names[S.uid]||""}); }catch(err){} }
+document.addEventListener("click",async e=>{ const b=e.target.closest("[data-rnsave]"); if(!b||!S.db) return; const c=cById(b.dataset.rnsave); if(!c) return; const N=[...b.closest(".rnpick").querySelectorAll("input:checked")].map(i=>i.value); b.disabled=true; try{ await S.db.doc(cPath(c)).set(Object.assign(strip(c),{renewNames:N,renewed:N.length})); toast(`Đã lưu ${N.length} học viên tái phí`); setTimeout(()=>renewCongrats(c.id),1500); }catch(err){ toast("Không lưu được"); b.disabled=false; } });
 document.addEventListener("click",e=>{ const b=e.target.closest("[data-cgo]"); if(!b) return; e.preventDefault(); const r=document.getElementById("cg-"+b.dataset.cgo); const dd=r&&r.closest("details"); if(dd) dd.open=true; if(r) r.scrollIntoView({block:"start",behavior:"smooth"}); });
 function renderCls(){ { const pr=!(S.role==="ceo"||S.role==="manager"); $("#c-crateWrap").hidden=$("#c-crate2Wrap").hidden=$("#c-crate3Wrap").hidden=pr; } const kt=$("#c-teacher").value, kl=$("#c-level").value;
   $("#c-teacher").innerHTML=tOpts(kt,"— Chọn —"); $("#c-teacher").value=kt; { const v=$("#c-dcT").value; $("#c-dcT").innerHTML=tOpts(v,"— Chọn —"); $("#c-dcT").value=v; }
@@ -2251,7 +2255,7 @@ $("#clsTable").addEventListener("click",async e=>{ let b;
   if(e.target.closest("[data-cdelno]")) return renderCls();
   if((b=e.target.closest("[data-cdelyes]"))&&S.db){ try{ await S.db.doc(cPath(cById(b.dataset.cdelyes))).delete(); toast("Đã xoá lớp"); }catch(err){ toast("Không xoá được"); } } });
 $("#clsTable").addEventListener("change",async e=>{ const t=e.target; if(!S.db) return;
-  try{ if(t.dataset.renew){ { const c=cById(t.dataset.renew), d=strip(c); delete d.renewNames; d.renewed=t.value===""?"":+t.value; await S.db.doc(cPath(c)).set(d); } toast("Đã lưu số học viên tái phí"); }
+  try{ if(t.dataset.renew){ { const c=cById(t.dataset.renew), d=strip(c); delete d.renewNames; d.renewed=t.value===""?"":+t.value; await S.db.doc(cPath(c)).set(d); } setTimeout(()=>renewCongrats(t.dataset.renew),1500); toast("Đã lưu số học viên tái phí"); }
     if(t.dataset.renewt){ const v=t.value; await S.db.doc(cPath(cById(t.dataset.renewt))).update({renewedOn:v?today():"",renewType:v||""}); toast(v?"Đã ghi học viên tái phí":"Đã bỏ"); } }catch(err){ toast("Không lưu được"); } });
 $("#clsForm").addEventListener("submit",async e=>{ e.preventDefault(); if(!S.db) return toast("Chưa kết nối");
   if(codeClash().length&&!S.codeOk){ checkCode(); S.codeOk=true; $("#c-codeWarn").scrollIntoView({block:"center",behavior:"smooth"}); return toast("Mã lớp bị trùng"); } S.codeOk=false;
