@@ -1822,6 +1822,7 @@ async function autoCovers(){ if(S.autoCv||!S.db||!staff()) return; const t=today
       const kX=keyOf(X); if(kX&&!kX.startsWith("x")){ const g=G[kX+"|"+c.id]=G[kX+"|"+c.id]||{kX,c,d:{}}; g.d[r.date]={no:r.no||0,time:r.time||timeOn(c,r.date),reason:why}; } }
     for(const {kX,c,d} of Object.values(G)) await stubSet(kX,c,null,null,d); }
   catch(err){ console.warn("autoCovers",err); } S.autoCv=false; }
+window.TELdiagCv=()=>({fixing:!!S.fixing,moving:!!S.moving,movingCv:!!S.movingCv,autoCv:!!S.autoCv,staff:staff(),stubs:(S.coverStubs||[]).map(st=>{ const o=cById(st.id); return {id:st.id,k:st._k,dates:Object.keys(st.coverDates||{}),orig:!!o,ok:o&&o._k,own:o?((S.byKey[o._k]||{}).lessons||[]).filter(l=>l.classId===st.id&&l.kind==="taught").map(l=>l.date).slice(-6):[]}; })}); // chẩn đoán lớp cover (chỉ đọc)
 async function moveCovers(){ if(S.movingCv||!S.db||!staff()) return; const t=today(); const todo=(S.coverStubs||[]).filter(st=>Object.keys(st.coverDates||{}).some(d=>d<t)); if(!todo.length) return; S.movingCv=true;
   try{ for(const st of todo){ const orig=cById(st.id); if(!orig) continue; const dates=Object.assign({},st.coverDates); let changed=false;
       for(const d of Object.keys(dates).filter(d=>d<t)){ const id=lid(st.id,d), mine=((S.byKey[st._k]||{}).lessons||[]).find(l=>l.id===id), inOwner=((S.byKey[orig._k]||{}).lessons||[]).find(l=>l.id===id||(l.classId===st.id&&l.date===d&&l.kind==="taught"));
