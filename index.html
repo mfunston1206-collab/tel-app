@@ -3401,7 +3401,7 @@ $("#p-send").addEventListener("click",async()=>{ if(!S.db||!S.payOK) return; con
 S.estSent={};
 function liveEst(m){ const me=myTeacher(); if((!S.rc&&!S.payMine)||!me) return null; const local=new Set(S.classes.map(c=>c.id));
   const rows=monthEntries(m).filter(e=>e.t.name===me).map(e=>({cover:e.kind==="cover",date:e.l.date,cls:e.c.name,classId:e.c.id,min:e.min,rate:e.r&&e.r.rate||0,per:e.r&&e.r.per||0,pay:e.pay,note:e.note||""}));
-  const pub=(S.ests||[]).find(x=>x.month===m); if(pub) (pub.rows||[]).forEach(r=>{ if(r.classId&&!local.has(r.classId)) rows.push(r); });
+  const pub=(S.ests||[]).find(x=>x.month===m), seen=new Set(rows.map(r=>r.classId+"|"+r.date)); if(pub) (pub.rows||[]).forEach(r=>{ if(r.classId&&!seen.has(r.classId+"|"+r.date)&&(!local.has(r.classId)||r.cover||(S.classes.find(c=>c.id===r.classId)||{}).coverOnly)) rows.push(r); }); /* buổi cover đã chuyển sang lớp gốc: lấy từ bảng lương tạm tính do quản lý / CEO cập nhật */
   rows.sort((a,b)=>a.date.localeCompare(b.date));
   return {bonuses:pub&&pub.bonuses||[],vio:pub&&pub.vio||[],ung:pub&&pub.ung||[],adj:pub&&pub.adj||0,adjNote:pub&&pub.adjNote||"",est:true,live:true,month:m,teacher:me,lessons:rows.length,minutes:rows.reduce((a,r)=>a+r.min,0),base:rows.reduce((a,r)=>a+r.pay,0),noRate:rows.some(r=>!r.rate),rows,at:Date.now()}; }
 const estFor=m=>liveEst(m)||(S.ests||[]).find(x=>x.month===m)||null;
