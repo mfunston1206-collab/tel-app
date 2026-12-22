@@ -13,7 +13,7 @@
 <script src="config.js"></script>
 <script src="tel-supabase.js"></script>
 <script src="tel-tour.js" defer></script>
-<style>body{margin:0}.tdtab td.tddue.late{color:#c62828;font-weight:700}.tdtab td.tddue.late .note{color:#c62828;font-weight:600}
+<style>body{margin:0}.filterbar{background:#eef2ff;border:2px solid #1f2a6b;border-radius:12px;padding:12px 14px;margin:6px 0 14px;box-shadow:0 2px 8px rgba(31,42,107,.12)}.filterbar label{font-weight:800;color:#1f2a6b;font-size:1.02em}.filterbar input,.filterbar select{background:#fff;border:2px solid #7d8bd6;font-weight:600}.filterbar input:focus,.filterbar select:focus{border-color:#1f2a6b;outline:none;box-shadow:0 0 0 3px rgba(31,42,107,.18)}.tdtab td.tddue.late{color:#c62828;font-weight:700}.tdtab td.tddue.late .note{color:#c62828;font-weight:600}
 .tdsort{all:unset;cursor:pointer;font:inherit;font-weight:700;color:inherit;white-space:nowrap}.tdsort:focus-visible{outline:2px solid var(--p);outline-offset:2px}
 .nxs{border:1px solid color-mix(in srgb,var(--nxc) 35%,transparent);border-left:5px solid var(--nxc);background:var(--nxb);border-radius:10px;padding:12px 14px;margin:14px 0}
 .nxs .nxh{margin:0 0 10px;color:var(--nxc);font-size:17px;letter-spacing:.01em}
@@ -359,10 +359,10 @@ details summary{cursor:pointer;font-weight:600}
   <section class="panel" id="panel-lop" hidden>
     <div class="card">
       <div class="split"><h2>Danh sách lớp</h2><span class="note" id="lopN"></span></div>
-      <div class="row">
-        <div class="field" style="flex:2 1 220px"><label for="lp-q">Tìm lớp</label><input id="lp-q" type="search" placeholder="Mã lớp, tên lớp, giáo viên hoặc tên học viên…" autocomplete="off"></div>
+      <div class="row filterbar">
+        <div class="field" style="flex:2 1 220px"><label for="lp-q">🔍 Tìm lớp</label><input id="lp-q" type="search" placeholder="Mã lớp, tên lớp, giáo viên hoặc tên học viên…" autocomplete="off"></div>
         <div class="field sm" style="flex-basis:190px" id="lp-tWrap"><label for="lp-t">Giáo viên</label><select id="lp-t"></select></div>
-        <div class="field sm" style="flex-basis:170px"><label for="lp-st">Trạng thái</label><select id="lp-st"><option value="on">Đang học</option><option value="soon">Sắp kết khoá (14 ngày)</option><option value="off">Đã kết thúc</option><option value="arch">Lưu trữ</option><option value="all">Tất cả</option></select></div>
+        <div class="field sm" style="flex-basis:170px"><label for="lp-st">📌 Trạng thái</label><select id="lp-st"><option value="on">Đang học</option><option value="soon">Sắp kết khoá (14 ngày)</option><option value="off">Đã kết thúc</option><option value="arch">Lưu trữ</option><option value="all">Tất cả</option></select></div>
       </div>
       <div class="tablewrap" id="lopTable"></div>
       <p class="note" style="margin:8px 0 0">Bấm mã lớp để xem thông tin học viên. Ngày kết khoá tự tính theo lịch học, ngày lễ và buổi nghỉ.</p>
@@ -5898,7 +5898,7 @@ const EN={"Trước khi lưu:":"Before saving:","báo quản lý trong nhóm CH�
   "✓ Đã xác nhận phiếu lương":"✓ Payslip confirmed","Đã báo sai lệch":"Error reported","Sửa":"Edit","Đã xác nhận phiếu lương":"Payslip confirmed","Đã báo sai lệch cho quản lý":"Error reported to the manager","Đã mở lại":"Reopened","Ghi rõ chỗ sai lệch":"Describe the error",
   "✓ giáo viên đã xác nhận phiếu":"✓ Teacher confirmed payslip","⚠ giáo viên báo sai lệch:":"⚠ Teacher reported an error:","Giáo viên chưa xác nhận phiếu":"Teacher has not confirmed yet","giáo viên chưa xác nhận phiếu":"Teacher has not confirmed yet",
   "rồi nhắc giáo viên trong nhóm Hỗ trợ GV xác nhận trên app (Lương của tôi) trước 24:00 cùng ngày. Cột Trạng thái hiện giáo viên nào đã xác nhận / báo sai lệch.":"then remind teachers in the TEACHER SUPPORT group to confirm in the app (My pay) before midnight. The Status column shows who confirmed or reported an error.",
-  "Ai xin dời":"Who asked to move",
+  "Ai xin dời":"Who asked to move","🔍 Tìm lớp":"🔍 Find class","📌 Trạng thái":"📌 Status",
 "🔁 Đổi lịch dự giờ":"🔁 Change observation date",
 "Thu tiền & doanh thu":"Payments & revenue","+ Ghi tiền cọc":"+ Record a deposit","Sổ thu trong ngày":"Daily payments","Tổng thu":"Total received","Tiền cọc":"Deposits","Chờ vào học":"Waiting to start","Đã vào học":"Started","Hoàn cọc":"Refunded","Hết hạn":"Expired",
 "Duyệt bảo lưu:":"Approve course hold:","Đã ghi bảo lưu:":"Course hold recorded:",
