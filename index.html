@@ -4026,7 +4026,7 @@ const NX={
   s1ok:["Hiểu bài nhanh, tiếp thu kiến thức tốt. Có phát âm rõ ràng và có nhấn nhá","Vận dụng tốt các từ vựng, ngữ pháp đã học vào câu trả lời","Hiểu được hết các câu hỏi của giáo viên","Có chủ động mở rộng câu trả lời để thông tin phong phú hơn"],
   s1bad:["Hiểu bài còn chậm, tiếp thu bài chưa tốt. Phát âm chưa được rõ ràng, bị thiếu âm cuối, và chưa có nhấn nhá","Chưa vận dụng tốt các từ vựng, ngữ pháp đã học vào câu trả lời","Chưa hiểu được hết các câu hỏi của giáo viên","Chưa có nhiều tiến bộ, chưa cải thiện được những lỗi sai mà giáo viên đã chỉ ra"],
   s2ok:["Hăng hái phát biểu, chủ động trả lời câu hỏi của giáo viên trong lớp","Trên lớp học tập trung, chăm chú nghe giảng","Hoàn thành đầy đủ bài tập về nhà","Đi học đầy đủ","Vào lớp đúng giờ"],
-  s2bad:["Chưa tích cực tương tác với giáo viên trong lớp","Trên lớp chưa tập trung, còn làm việc riêng trong lúc học","Hoàn thành bài tập về nhà không đầy đủ","Hay nghỉ học","Thường vào lớp trễ"],
+  s2bad:["Chưa tích cực tương tác với giáo viên trong lớp","Trên lớp chưa tập trung, còn làm việc riêng trong lúc học","Hoàn thành bài tập về nhà không đầy đủ","Chưa đi học đều đặn","Chưa vào lớp đúng giờ"],
   prob:[
 ["Yếu phát âm","- Dành thêm thời gian luyện tập phát âm hàng ngày, đặc biệt cần lưu ý và phân biệt kỹ các âm không có trong tiếng Việt để tránh đọc sai. Trong lúc luyện tập cần mở to khẩu hình và đọc rõ ràng, tránh đọc bé hay khẩu hình không mở, chưa tròn vành rõ chữ, sẽ gây ảnh hưởng đến điểm số tiêu chí Phát âm.\nMỗi ngày nên dành ra từ 15 - 20 phút để luyện tập phát âm.\n- Tham khảo thêm về cách phát âm của các âm trong bảng IPA qua kênh Youtube sau: Rachel's English https://www.youtube.com/@rachelsenglish"],
 ["Quên từ mới","- Mỗi ngày nên dành ra 15-30 phút để ôn lại từ mới. Nên học từ vựng theo phương pháp Spaced Repetition để đạt ghi nhớ từ vựng một cách hiệu quả nhất\n- Tạo ra các bộ flashcard từ vựng online hoặc tự tạo flashcard bằng giấy để tiện cho việc học từ vựng hàng ngày"],
@@ -4044,7 +4044,10 @@ const NXK={mid:"giữa kì",end:"cuối kì"};
 const nxOK=c=>c&&!isKid(c);
 const nxCan=c=>staff()||(S.role==="teacher"&&c.teacher===myTeacher());
 const nxGet=(c,eid,k)=>((c.reviews||{})[eid+"|"+k])||null;
-function nxAtt(c,e){ const L=S.lessons.filter(l=>l.classId===c.id&&l.kind==="taught"&&l.att&&l.att[e.id]); return {n:L.length,x:L.filter(l=>l.att[e.id]==="x").length,hw:L.filter(l=>l.hw&&l.hw[e.id]).length}; }
+function nxAtt(c,e){ const L=S.lessons.filter(l=>l.classId===c.id&&l.kind==="taught"&&l.att&&l.att[e.id]); return {n:L.length,x:L.filter(l=>l.att[e.id]==="x").length,hw:L.filter(l=>l.hw&&l.hw[e.id]).length,ab:L.filter(l=>l.att[e.id]==="P"||l.att[e.id]==="A").length}; }
+/* số buổi vắng (có phép + không phép) đến ngày nhận xét – ghi kèm dòng "Chưa đi học đều đặn" */
+const nxAbN=(c,e,upto)=>S.lessons.filter(l=>l.classId===c.id&&l.kind==="taught"&&l.att&&(l.att[e.id]==="P"||l.att[e.id]==="A")&&(!upto||l.date<=upto)).length;
+const NX_ABS=3; // vị trí dòng "Chưa đi học đều đặn" trong NX.s2bad
 function nxSuggest(c,e){ const a=nxAtt(c,e); if(!a.n) return ""; const s=a.x/a.n*24; return s>=23.5?"A++":s>=21?"A":s>=20?"B":s>=17?"C":"D"; }
 async function nxSave(c,eid,k,r){ const d=strip(c); d.reviews=Object.assign({},c.reviews||{}); if(r) d.reviews[eid+"|"+k]=r; else delete d.reviews[eid+"|"+k]; d.at=Date.now(); await S.db.doc(cPath(c)).set(d); }
 function openNxList(cid){ const c=cById(cid); if(!c) return; const st=(c.students||[]).filter(e=>!e.left||e.left>=addDays(today(),-60));
@@ -4054,7 +4057,7 @@ function openNxList(cid){ const c=cById(cid); if(!c) return; const st=(c.student
     <div class="tablewrap"><table><thead><tr><th>Học viên</th><th>Giữa kì</th><th>Cuối kì</th></tr></thead><tbody>${st.map(e=>`<tr><td><b>${esc(e.name)}</b>${e.left?' <span class="note">(đã nghỉ)</span>':""}</td><td>${cell(e,"mid")}</td><td>${cell(e,"end")}</td></tr>`).join("")||`<tr><td colspan="3">Lớp chưa có học viên.</td></tr>`}</tbody></table></div>`;
   $("#modalBody").classList.add("wide"); $("#modal").hidden=false; }
 function openNxForm(cid,eid,k){ const c=cById(cid), e=(c&&c.students||[]).find(x=>x.id===eid); if(!c||!e) return; const r=nxGet(c,eid,k)||{}, a=nxAtt(c,e), sg=nxSuggest(c,e);
-  const ck=(grp,arr)=>arr.map((t,i)=>`<label class="chk" style="display:flex;width:100%;align-items:flex-start;gap:6px;margin:3px 0"><input type="checkbox" data-nxc="${grp}" value="${i}"${(r[grp]||[]).includes(i)?" checked":""} style="flex:none;margin-top:3px"> ${esc(t)}</label>`).join("");
+  const ck=(grp,arr)=>arr.map((t,i)=>`<label class="chk" style="display:flex;width:100%;align-items:flex-start;gap:6px;margin:3px 0"><input type="checkbox" data-nxc="${grp}" value="${i}"${(r[grp]||[]).includes(i)?" checked":""} style="flex:none;margin-top:3px"> ${esc(t)}${grp==="s2bad"&&i===NX_ABS?` <span class="note">(app tự ghi vào phiếu: vắng ${a.ab} buổi)</span>`:""}</label>`).join("");
   $("#modalBody").innerHTML=`<div class="split"><h2 id="modalTitle" style="margin:0">Nhận xét ${NXK[k]} · ${esc(e.name)}</h2><button class="btn ghost small" type="button" data-nxback="${c.id}">← Danh sách</button></div>
   <p class="note" style="margin:4px 0 10px">${esc(c.code||c.name)} · giáo viên ${esc(c.teacher||"")} · Chuyên cần trong app: có mặt ${a.x}/${a.n} buổi đã điểm danh, làm bài tập ${a.hw}/${a.n}</p>
   <div class="nxguide"><b>Hướng dẫn nhận xét</b>
@@ -4092,7 +4095,7 @@ function nxRead(){ const g=n=>[...document.querySelectorAll(`#modalBody [data-nx
   return {date:$("#nx-d").value||today(),grade:(document.querySelector('#modalBody [name="nx-g"]:checked')||{}).value||"",sc,target:$("#nx-tg").value.trim(),s1ok:g("s1ok"),s1bad:g("s1bad"),s2ok:g("s2ok"),s2bad:g("s2bad"),pr:g("pr"),extra:$("#nx-extra").checked,
     n1:$("#nx-n1").value.trim(),n2:$("#nx-n2").value.trim(),n3:$("#nx-n3").value.trim(),lvIn:$("#nx-in").value.trim(),lvOut:$("#nx-out").value.trim(),teacher:myTeacher()||S.names[S.uid]||"",by:S.uid||"",at:Date.now()}; }
 const nxBr=t=>esc(t).replace(/\n/g,"<br>").replace(/(https?:\/\/[^\s<]+)/g,'<span style="color:#1a56b8">$1</span>');
-function nxHtml(c,e,k,r){ const ln=t=>`<div class="nxa">${t}</div>`, items=(a,b,n)=>[...(r[a]||[]).map(i=>ln("- "+esc(NX[a][i]))),...(r[b]||[]).map(i=>ln("- "+esc(NX[b][i]))),...(n?n.split("\n").map(x=>ln(esc(x))):[])].join("")||ln("—");
+function nxHtml(c,e,k,r){ const ln=t=>`<div class="nxa">${t}</div>`, abT=i=>b=>b==="s2bad"&&i===NX_ABS?` (vắng ${nxAbN(c,e,r.date)} buổi)`:"", items=(a,b,n)=>[...(r[a]||[]).map(i=>ln("- "+esc(NX[a][i]))),...(r[b]||[]).map(i=>ln("- "+esc(NX[b][i])+abT(i)(b))),...(n?n.split("\n").map(x=>ln(esc(x))):[])].join("")||ln("—");
   const G=NX.grades.find(x=>x[0]===r.grade), GC={"A++":"#e00000","A":"#e00000","B":"#d4b000","C":"#00b5d8","D":"#1b2fe0"};
   const BL="#4472c4", LB="#a4c2f4", CB="#cfe2f3", BD="1px solid #6d9eeb", TX="#1a2fd6";
   const cell=(x,st="")=>`<td style="border:${BD};padding:8px 10px;vertical-align:middle;${st}">${x}</td>`;
@@ -5101,8 +5104,8 @@ const EN={"Trước khi lưu:":"Before saving:","báo quản lý trong nhóm CH�
   "Chưa tích cực tương tác với giáo viên trong lớp":"Not yet active in interacting with the teacher",
   "Trên lớp chưa tập trung, còn làm việc riêng trong lúc học":"Not focused in class, does other things during lessons",
   "Hoàn thành Bài tập về nhà không đầy đủ":"Homework incomplete","Hoàn thành bài tập về nhà không đầy đủ":"Homework incomplete",
-  "Hay nghỉ học":"Often absent",
-  "Thường vào lớp trễ":"Often late",
+  "Chưa đi học đều đặn":"Not attending regularly",
+  "Chưa vào lớp đúng giờ":"Not arriving on time",
   "Yếu phát âm":"Weak pronunciation",
   "Quên từ mới":"Forgets new words",
   "Yếu ngữ pháp":"Weak grammar",
