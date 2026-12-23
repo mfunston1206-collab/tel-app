@@ -885,7 +885,7 @@ const stuBuLbl=l=>{ const d=stuBuDue(l); return d?`hạn ${dm(d)}`:"hạn: 7 ng�
 // giáo viên không sắp xếp được buổi bù → giải trình ngay trong Việc cần làm (lưu vào buổi nghỉ: buWhy)
 const buWhyBox=(c,l)=>{ const w=l.buWhy||{}; return `<div class="buwhy" style="margin-top:6px">${w.txt?`<div class="note" style="color:var(--ink)">📝 <b>Giải trình giáo viên:</b> ${esc(w.txt)} <span class="note">(${esc(w.name||"")}${w.at?" · "+dm(dstr(new Date(w.at))):""})</span></div>`:""}${S.role==="teacher"?`<div style="display:grid;gap:4px;margin-top:4px"><textarea data-buwhy-in rows="2" aria-label="Giải trình" placeholder="Không sắp xếp được buổi bù? Ghi lý do để CEO / quản lý nắm" style="width:100%">${esc(w.txt||"")}</textarea><span><button class="btn ghost small" type="button" data-buwhy="${esc(c.id)}|${esc(l.id)}">${w.txt?"Sửa giải trình":"Gửi giải trình"}</button></span></div>`:w.txt?"":`<div class="note">Chưa có giải trình.</div>`}</div>`; };
 // lớp nghỉ (không phải bảo lưu / lễ) → giáo viên sắp xếp dạy bù trong 7 ngày
-const needBu=l=>l&&l.kind==="off"&&l.reason!=="Tạm nghỉ"&&!/^Lễ/.test(l.reason||"")&&l.date>="2026-12-01"&&!S.holidays.some(h=>h.date===l.date);
+const needBu=l=>l&&l.kind==="off"&&!l.noBu&&l.reason!=="Tạm nghỉ"&&!/^Lễ/.test(l.reason||"")&&l.date>="2026-12-01"&&!S.holidays.some(h=>h.date===l.date);
 // ngày theo giờ Việt Nam (không theo múi giờ của máy giáo viên) – khoá điểm danh lúc 1:00 sáng hôm sau giờ VN
 const VNDATE=(()=>{ try{ return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Ho_Chi_Minh",year:"numeric",month:"2-digit",day:"2-digit"}); }catch(e){ return null; } })();
 // giờ lấy từ máy chủ (Cloudflare) – giáo viên chỉnh giờ trên máy cũng không mở lại được điểm danh
