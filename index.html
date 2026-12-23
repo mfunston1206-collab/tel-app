@@ -2001,7 +2001,7 @@ document.addEventListener("click",e=>{ const q=a=>e.target.closest(`[${a}]`); le
   if(b=q("data-schedsave")) return saveSched(b.dataset.schedsave,b.closest(".sub-card")); });
 function openEditor(cid,date){ const c=cById(cid); if(!c) return; const ex0=S.lessons.find(l=>l.id===lid(cid,date)), pl=ex0&&ex0.kind==="plan"?ex0:null, ex=pl?null:ex0, me=myTeacher();
   const att={}, hw={}, snote={}; edStu(c,date).forEach(s=>{ att[s.id]=(ex&&ex.att&&ex.att[s.id])||(ex&&ex.kind==="taught"||(!ex&&isTut(c))?"x":""); hw[s.id]=ex&&ex.kind==="taught"?!!(ex.hw&&ex.hw[s.id]):null; snote[s.id]=(ex&&ex.snote&&ex.snote[s.id])||""; });
-  S.edit={classId:cid,date,exists:!!ex,kind:ex?ex.kind:"taught",absKind:ex&&ex.absKind||"urgent",waive:!!(ex&&ex.waive),teacher:ex?ex.teacher:(S.role==="teacher"&&me?me:teacherOn(c,date)),reason:ex&&ex.reason||REASONS[0],notice:ex&&ex.notice||NOTICE[0],
+  S.edit={classId:cid,date,exists:!!ex,offWho:ex&&ex.kind==="off"?(ex.who||""):"",kind:ex?ex.kind:"taught",absKind:ex&&ex.absKind||"urgent",waive:!!(ex&&ex.waive),teacher:ex?ex.teacher:(S.role==="teacher"&&me?me:teacherOn(c,date)),reason:ex&&ex.reason||REASONS[0],notice:ex&&ex.notice||NOTICE[0],
     foreign:ex&&ex.foreign||"",foreignMin:ex&&ex.foreignMin||"",content:ex&&ex.content||"",note:ex&&ex.note||"",att,hw,snote,done:ex?ex.done!==false:false,outdoor:!!(ex&&ex.outdoor),mode:ex&&ex.mode||"",onl:Object.assign({},ex&&ex.onl||{}),
     unit:ex&&ex.unit||"",lname:ex&&ex.lname||"",late:ex&&ex.late||"",approved:!!(ex&&ex.approved),contentOk:!!(ex&&ex.contentOk),review:!!(ex&&ex.review),tstart:ex&&ex.tstart||(pl&&pl.tstart)||timeOn(c,date,(mvInto(cid,date)||{}).movedTime),tend:ex&&ex.tend||""};
   if(!ex&&!isTut(c)){ const r0=schedule(c).rows.find(r=>r.date===date), pl=planAt(c,r0&&r0.no); if(pl){ const x=planSplit(pl); S.edit.unit=x.unit; S.edit.lname=x.lname; } }
@@ -2027,7 +2027,7 @@ function renderEditor(){ const E=S.edit, c=E&&cById(E.classId), ed=$("#editor");
      <button type="button" class="btn small${mode==="taught"?"":" ghost"}" data-mode="taught">Có dạy</button>
      ${tut?`<button type="button" class="btn small${mode==="stuabs"?"":" ghost"}" data-mode="stuabs">Học viên nghỉ</button>`:""}
      ${S.role!=="teacher"||mode==="off"?`<button type="button" class="btn small${mode==="off"?"":" ghost"}" data-mode="off">Lớp nghỉ</button>`:""}${staff()&&isTut(c)&&(c.students||[]).some(e=>e.sid&&stuState(e)!=="left")?`<button type="button" class="btn small danger" data-quitstu="${c.id}" title="Học viên không học tiếp nữa">🚪 Học viên nghỉ luôn</button>`:""}</div>`}`+
-  (mode==="off"?`<p class="note" style="margin:0">${OFF_RULE}</p><div class="field"><label for="e-note">Lý do lớp nghỉ</label><input id="e-note" value="${esc(E.note)}" placeholder="Ví dụ: giáo viên ốm, chưa có người dạy thay"></div>
+  (mode==="off"?`<div class="lvwho" role="radiogroup" aria-label="Ai xin nghỉ?"><span class="lvstep" style="margin:0">Ai xin nghỉ?</span>${[["gv","👩‍🏫 Giáo viên xin"],["hv","🎓 Học viên xin"],["tt","🏫 Trung tâm (lễ, sự kiện)"]].map(([v,l])=>`<button type="button" class="btn ghost small${E.offWho===v?" on":""}" role="radio" aria-checked="${E.offWho===v}" data-ewho="${v}">${l}</button>`).join("")}</div>${E.offWho==="hv"&&!tut?`<p class="note" style="margin:0"><b>Không dạy bù</b> – học viên không bị trừ buổi, khoá kéo dài thêm 1 buổi, giáo viên không tính lương buổi này.</p>`:E.offWho?`<p class="note" style="margin:0">${OFF_RULE}</p>`:""}<div class="field"><label for="e-note">Lý do lớp nghỉ</label><input id="e-note" value="${esc(E.note)}" placeholder="Ví dụ: giáo viên ốm, chưa có người dạy thay"></div>
      <p class="note" style="margin:0">Buổi nghỉ không tính vào khoá. Lịch tự lùi một buổi.</p>`:
    mode==="stuabs"?`<div class="row"><div class="field"><span class="lbl">Học viên báo nghỉ</span><div class="actions">
        <button type="button" class="btn small${E.absKind==="urgent"?"":" ghost"}" data-abs="urgent">Đột xuất (dưới 3 tiếng)</button><button type="button" class="btn small${E.absKind==="advance"?"":" ghost"}" data-abs="advance">Báo trước (từ 3 tiếng)</button></div></div></div>
@@ -2079,6 +2079,7 @@ function renderEditor(){ const E=S.edit, c=E&&cById(E.classId), ed=$("#editor");
 $("#editor").addEventListener("click",async e=>{ const E=S.edit; if(!E) return; const q=a=>e.target.closest(`[${a}]`); let b;
   if(q("data-x")){ S.edit=null; $("#editor").hidden=true; return; }
   if(b=q("data-qn")){ const [sid,t]=b.dataset.qn.split("|"), inp=$("#editor").querySelector(`[data-snote="${sid}"]`); if(inp){ const v=(inp.value.trim()?inp.value.trim()+"; ":"")+t; inp.value=v.replace(/ \.\.\.$/," "); E.snote[sid]=inp.value; inp.focus(); try{ inp.setSelectionRange(inp.value.length,inp.value.length); }catch(err){} } return; }
+  if(b=q("data-ewho")){ const n=$("#e-note"); if(n) E.note=n.value; E.offWho=b.dataset.ewho; return renderEditor(); }
   if(b=q("data-mode")){ if(S.role==="teacher"&&b.dataset.mode==="off"&&E.kind!=="off") return; E.kind=b.dataset.mode; renderEditor(); return updDur(); }
   if(q("data-billview")){ const b0=billOf(lid(E.classId,E.date)); if(b0&&b0.img) showImg(b0.img); return; }
   if(q("data-billdel")){ saveBill(E,{img:""}).then(ok=>{ if(ok){ toast("Đã xoá ảnh"); setTimeout(()=>{ renderEditor(); updDur(); },600); } }); return; }
@@ -2125,7 +2126,8 @@ async function saveLesson(){ const E=S.edit, c=cById(E.classId); if(!S.db) retur
   if(dayLocked(E.date)) return toast("Buổi này đã khoá (giáo viên điểm danh được đến 1:00 sáng hôm sau). Báo lễ tân hoặc quản lý.");
   const ex=S.lessons.find(l=>l.id===lid(E.classId,E.date)), base={classId:E.classId,date:E.date,kind:E.kind,note:E.note||"",by:S.uid||"",at:Date.now(),video:(ex&&ex.video)||{},hist:[...((ex&&ex.hist)||(ex&&ex.at?[{at:ex.at,by:S.names[ex.by]||""}]:[])),{at:Date.now(),by:S.names[S.uid]||""}].slice(-10)};
   let doc;
-  if(E.kind==="off") doc=Object.assign(base,{teacher:c.teacher||""});
+  if(E.kind==="off"&&!E.offWho) return toast("Chọn ai xin nghỉ");
+  if(E.kind==="off") doc=Object.assign(base,{teacher:c.teacher||"",who:E.offWho,noBu:E.offWho==="hv"&&!isTut(c)});
   else if(E.kind==="stuabs"){ const m0=monthOf(E.date), p0=S.lessons.filter(l=>l.classId===c.id&&l.kind==="stuabs"&&monthOf(l.date)===m0&&l.absKind===E.absKind&&l.date<E.date&&l.id!==(ex&&ex.id)).length, over=E.absKind==="urgent"?p0>=1:p0>=2, wv=over&&E.waive&&(staff()||!!(ex&&ex.waive));
     if(wv&&!String(E.note||"").trim()) return toast("Ghi lý do hỗ trợ không trừ buổi vào ô Ghi chú"); doc=Object.assign(base,{teacher:c.teacher||"",absKind:E.absKind,waive:wv}); if(wv) doc.waiveBy=S.uid||""; }
   else { const sc=schedule(c); if(!E.exists&&sc.done>=sc.total) return toast(`Lớp đã đủ ${sc.total} buổi`); if(!E.teacher) return toast("Chọn người dạy");
