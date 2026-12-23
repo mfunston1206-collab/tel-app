@@ -2308,6 +2308,7 @@ $("#clsForm").addEventListener("submit",async e=>{ e.preventDefault(); if(!S.db)
     S.stuOk=""; box.hidden=true;
     const nAct=students.filter(x=>x&&!x.left).length; if((LV[$("#c-level").value]||{}).t==="group"&&nAct>MAX_CLASS&&S.capOk!==nAct){ S.codeSeq=0; S.capOk=nAct; box.hidden=false;
       box.innerHTML=`Lớp có <b>${nAct} học viên</b>, vượt sĩ số tối đa ${MAX_CLASS} học viên. Kiểm tra lại danh sách; nếu vẫn muốn giữ, bấm Lưu lần nữa.`; box.scrollIntoView({block:"center",behavior:"smooth"}); return toast("Lớp vượt sĩ số"); } }
+  { const ns=$("#c-start").value, os=old&&old.start; if(ns&&os&&ns<os) students.forEach(x=>{ if(x&&!x.left&&x.from&&x.from>ns&&x.from<=addDays(os,7)) x.from=ns; }); } /* dời ngày khai giảng sớm hơn: học viên vào lớp từ khai giảng cũ được dời theo, để không mất các buổi đầu */
   prev.filter(e=>e.left&&!used.has(e.id)).forEach(e=>students.push(e));
   prev.filter(e=>!e.left&&!used.has(e.id)&&e.sid&&(S.fees.some(f=>f.sid===e.sid&&f.classId===cid)||S.lessons.some(l=>l.classId===cid&&l.att&&l.att[e.id]))).forEach(e=>students.push(Object.assign({},e,{left:e.left||today()})));
   const days=[...document.querySelectorAll("#c-days input[type=checkbox]:checked")].map(i=>+i.value), flex=$("#c-flex").checked; if(!days.length&&!flex) return toast("Chọn ít nhất một ngày học, hoặc tick Lịch linh hoạt");
