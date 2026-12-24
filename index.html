@@ -3448,7 +3448,10 @@ $("#impOut").addEventListener("click",async e=>{ const fx=e.target.closest("[dat
 S.slips=[];
 const slipCf=(u,m)=>((((S.nameDocs||{})[u]||{}).slipOk)||{})[m];
 const uidOfTeacher=name=>{ const p=S.people.find(x=>x.role&&x.teacher===name); return p?p.id:""; };
-$("#p-send").addEventListener("click",async()=>{ if(!S.db||!S.payOK) return; const m=$("#p-month").value, R=payroll(m), sent=[], skip=[];
+$("#p-send").addEventListener("click",()=>{ if(!S.db||!S.payOK) return; const m=$("#p-month").value, n=payroll(m).length;
+  $("#p-sendRes").innerHTML=`<div class="banner" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span>Bạn đang muốn gửi phiếu lương <b>${monthLabel(m)}</b> cho <b>tất cả ${n} giáo viên</b>? Giáo viên sẽ thấy phiếu ngay trong mục Lương của tôi.</span><button class="btn small" type="button" id="p-sendOk">Đồng ý gửi</button><button class="btn ghost small" type="button" id="p-sendNo">Huỷ</button></div>`; });
+document.addEventListener("click",e=>{ if(e.target&&e.target.id==="p-sendNo") $("#p-sendRes").innerHTML=""; });
+document.addEventListener("click",async e=>{ if(!e.target||e.target.id!=="p-sendOk") return; e.target.disabled=true; if(!S.db||!S.payOK) return; const m=$("#p-month").value, R=payroll(m), sent=[], skip=[];
   try{ for(const r of R){ const u=uidOfTeacher(r.t.name); if(!u){ skip.push(r.t.name); continue; }
       await S.db.doc(`slips/${u}/months/${m}`).set({month:m,teacher:r.t.name,lessons:r.lessons,minutes:r.minutes,base:r.base,fixed:r.fixed||0,fixedLabel:r.fixedLabel||"",bonus:r.bonus,adj:r.adj,adjNote:r.adjNote||"",gross:r.gross,ded:r.ded,ung:r.ung||0,ungL:(r.ungL||[]).map(x=>({d:x.d||"",amount:+x.amount||0,note:x.note||""})),pct:0,net:r.net,vio:r.vio.map(x=>({k:x.k,d:x.d||"",name:(VRK[x.k]||[0,""])[1],amount:+x.amount||0,txt:x.txt||"",note:x.note||""})).concat(r.hwLost?[{k:"11",d:"",name:"Lỗi 11 lần 2 trong tháng: không tính bonus chữa bài",amount:r.hwLost,txt:"",note:""}]:[]),paid:r.paid,paidOn:r.paidOn||"",
         rows:r.list.map(e=>({cover:e.kind==="cover",date:e.l.date,cls:e.c.name,classId:e.c.id,min:e.min,rate:e.r&&e.r.rate||0,per:e.r&&e.r.per||0,pay:e.pay,note:e.note||""})),bonuses:r.blist.map(b=>({type:b.type||"other",label:b.label,amount:+b.amount||0,note:b.note||""})),sentAt:Date.now(),sentBy:S.names[S.uid]||""}); sent.push(r.t.name); }
