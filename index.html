@@ -1215,9 +1215,9 @@ function buildTasks(){ const t=today(), T=[], t1=addDays(t,1), t3=addDays(t,3);
       add(Object.assign({},base,{key:`mk|${r.date}|${m.t}`,kind:"mk",from:r0?r0.date:addDays(r.date,-1),due,teacher:m.rec?"Lễ tân":(teacherOn(c,r.date)||who),rec:m.rec,
         txt:`${r0?`Buổi ${m.from}–${m.to} (${dm(r0.date)}–${dm(r.date)})`:`Buổi ${r.no} (${dm(r.date)})`}: <b>${esc(m.t)}</b>${m.d?" – "+esc(m.d):""}${m.after?` <span class="note">(hạn ${dm(due)})</span>`:""}${m.cert?certTxt(c,taught,t):""}${f2}`})); 
       /* quản lý theo dõi việc câu hỏi ôn test của giáo viên: hiện khi tới buổi, tự hết khi giáo viên chọn Đã xử lý */
-      if(MGR_FOLLOW.has(m.t)&&r.date<=t){ const st=(c.tasks||{})[`mk|${r.date}|${m.t}`]; if(!(st&&st.st==="done")){ const tn=teacherOn(c,r.date)||who;
-        add(Object.assign({},base,{key:`mgrmk|${r.date}|${m.t}`,kind:"adm",noRec:true,auto:true,from:r.date,due,teacher:"Quản lý",
-          txt:`Lớp <b>${esc((c.code||c.name).split(" ")[0])}</b> đã học đến <b>buổi ${r.no}</b> (${dm(r.date)}). Giáo viên <b>${esc(tn)}</b> sẽ <b>${esc(m.t.charAt(0).toLowerCase()+m.t.slice(1))}</b>${m.d?` (${esc(m.d)})`:""}. Quản lý vui lòng kiểm tra tin nhắn giao homework của lớp.<div class="note" style="margin-top:4px">Việc này tự hết khi giáo viên chọn Đã xử lý ở việc của mình.</div>`})); } } }); });
+      if(MGR_FOLLOW.has(m.t)&&r.date<=t){ { const tn=teacherOn(c,r.date)||who;
+        add(Object.assign({},base,{key:`mgrmk|${r.date}|${m.t}`,kind:"adm",noRec:true,from:r.date,due,teacher:"Quản lý",
+          txt:`Lớp <b>${esc((c.code||c.name).split(" ")[0])}</b> đã học đến <b>buổi ${r.no}</b> (${dm(r.date)}). Giáo viên <b>${esc(tn)}</b> sẽ <b>${esc(m.t.charAt(0).toLowerCase()+m.t.slice(1))}</b>${m.d?` (${esc(m.d)})`:""}. Quản lý vui lòng kiểm tra tin nhắn giao homework của lớp và chọn <b>Đã xử lý</b> sau khi check tin nhắn nhóm của giáo viên.`})); } } }); });
     if(c.active===false) return; // ended class: only its last-lesson jobs above
     if(isKid(c)){ const k=kidProg(c); if(k&&k.left<=4*(+c.minutes||90)) add(Object.assign({},base,{key:`kidend|${k.co.n}`,kind:"new",teacher:"Lễ tân",rec:true,from:t,due:k.end||t,
         txt:k.left>0?`Khoá ${esc(k.co.n)} sắp đủ ${hrs(k.T)} tiếng: còn ${hrs(k.left)} giờ (≈ ${k.n} buổi)${k.end?`, xong ngày ${dm(k.end)}`:""}. Chuẩn bị test cuối khoá, nhận xét, giấy chứng nhận và tư vấn lên khoá tiếp cho phụ huynh.`:`Khoá ${esc(k.co.n)} đã đủ ${hrs(k.T)} tiếng. Tổ chức test cuối khoá, gửi nhận xét, giấy chứng nhận và chốt lên khoá tiếp.`}));
