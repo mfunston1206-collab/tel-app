@@ -2197,7 +2197,8 @@ document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&!$("#modal").hidde
 /* ---------- VIDEO ---------- */
 const VTO=["Học viên","Phụ huynh","Nhóm Zalo lớp"], VCH=["Zalo","Messenger","Email","SMS","Khác"];
 const tm=t=>{ const d=new Date(t); return `${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")} ${d.getDate()}/${d.getMonth()+1}`; };
-async function needNames(ids){ ids=[...new Set(ids)].filter(i=>i&&!(i in S.names)); if(!ids.length||!S.user) return; try{ const ps=await S.user.profiles(ids); ids.forEach(i=>S.names[i]=(ps[i]&&ps[i].name)||""); render(); }catch(e){ ids.forEach(i=>S.names[i]=""); } }
+const applyAliases=()=>{ (S.people||[]).forEach(p=>{ if(p.alias) S.names[p.id]=p.alias; }); }; // tên hiển thị do CEO / quản lý đặt (lưu ở people)
+async function needNames(ids){ ids=[...new Set(ids)].filter(i=>i&&!(i in S.names)); if(!ids.length||!S.user) return; try{ const ps=await S.user.profiles(ids); ids.forEach(i=>S.names[i]=(ps[i]&&ps[i].name)||""); applyAliases(); render(); }catch(e){ ids.forEach(i=>S.names[i]=""); } }
 const sentLine=v=>v&&v.sent?`<span class="pill ok">Đã gửi</span> <span class="note">${esc([v.to,v.channel].filter(Boolean).join(" · "))}${v.link?` · ${esc(v.link)}`:""}${v.note?` · ${esc(v.note)}`:""}<br>bởi ${esc(S.names[v.by]||"lễ tân")} lúc ${v.at?tm(v.at):"—"}</span>`:"";
 let vOpen="";
 /* ===== Thư viện video bài học (từ file Checklist lễ tân; quản lý / lễ tân sửa trong tab Video bù) ===== */
@@ -2618,11 +2619,11 @@ $("#p-json").addEventListener("click",async()=>{ if(!S.dl) return toast("Không 
 async function renderPpl(){ if(S.owner&&S.defPw===undefined){ S.defPw=null; await loadDefPw(); }
   const pbar=$("#pwBar"); if(pbar) pbar.innerHTML=S.owner&&S.defPw?`<div class="actions" style="margin:0 0 8px"><button class="btn ghost small" type="button" id="pwGen">Tạo mật khẩu mặc định cho người chưa có</button><button class="btn ghost small" type="button" id="pwXlsx">Tải danh sách mật khẩu (Excel)</button></div><p class="note" style="margin:0 0 8px">Nhân viên không tự đổi được mật khẩu. Khi ai quên mật khẩu: bấm <b>Đưa về mặc định</b> ở dòng của họ rồi báo họ mật khẩu mặc định. Chỉ CEO thấy phần này.</p>`:"";
   const ids=[...new Set(S.joins.map(j=>j.id).concat(S.people.map(p=>p.id)))].filter(id=>id!==S.uid||!S.owner);
-  if(S.user&&ids.length){ try{ const ps=await S.user.profiles(ids); ids.forEach(id=>{ const p=ps[id]||{}; S.names[id]=p.name||""; S.avatars[id]=p.avatarUrl||""; }); }catch(e){} }
+  if(S.user&&ids.length){ try{ const ps=await S.user.profiles(ids); ids.forEach(id=>{ const p=ps[id]||{}; S.names[id]=p.name||""; S.avatars[id]=p.avatarUrl||""; }); applyAliases(); }catch(e){} }
   const fx=document.activeElement&&$("#pplTable").contains(document.activeElement)?document.activeElement.id:"";
   $("#pplTable").innerHTML=ids.length?`<table><thead><tr><th>Người dùng</th><th>Vai trò</th><th>Là giáo viên</th><th></th></tr></thead><tbody>`+ids.map(id=>{ const p=S.people.find(x=>x.id===id)||{};
     const em=S.owner?((S.nameDocs||{})[id]||{}).email||"":"";
-    return `<tr><td><div class="who">${S.avatars[id]?`<img src="${esc(S.avatars[id])}" alt="">`:""}<span>${esc(S.names[id]||"Người dùng")}</span></div>${em?`<div class="note" style="margin:2px 0 0">${esc(em)}</div>`:""}${S.owner?`<button class="linkbtn" type="button" data-alias="${id}" style="margin-top:2px">Đổi tên hiển thị</button><span id="al-${id}">${S.alOpen.has(id)?alBox(id):""}</span>`:""}${S.owner?pwCell(id):""}</td>
+    return `<tr><td><div class="who">${S.avatars[id]?`<img src="${esc(S.avatars[id])}" alt="">`:""}<span>${esc(S.names[id]||"Người dùng")}</span></div>${em?`<div class="note" style="margin:2px 0 0">${esc(em)}</div>`:""}${(S.owner||S.role==="manager")?`<button class="linkbtn" type="button" data-alias="${id}" style="margin-top:2px">Đổi tên hiển thị</button><span id="al-${id}">${S.alOpen.has(id)?alBox(id):""}</span>`:""}${S.owner?pwCell(id):""}</td>
       <td><select data-prole="${id}" aria-label="Vai trò"><option value="">— Chưa phân —</option>${["manager","teacher","reception"].map(r=>`<option value="${r}"${p.role===r?" selected":""}>${ROLES[r]}</option>`).join("")}</select></td>
       <td><select data-pteach="${id}" aria-label="Tên giáo viên">${tOpts(p.teacher||"","— Không —")}</select></td><td>${p.role?'<span class="pill ok">Đã phân</span>':'<span class="pill warn">Chờ</span>'}</td></tr>`; }).join("")+`</tbody></table>`
     :`<div class="empty">Chưa có ai tạo tài khoản. Gửi địa chỉ trang này cho giáo viên, lễ tân và quản lý; họ tạo tài khoản là sẽ hiện ở đây.</div>`;
@@ -2632,10 +2633,10 @@ S.alOpen=new Set(); S.pplDraft={};
 const alBox=id=>`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><input id="alv-${id}" type="text" value="${esc(S.pplDraft["alv-"+id]!==undefined?S.pplDraft["alv-"+id]:(S.names[id]||""))}" aria-label="Tên hiển thị mới" style="width:180px;padding:4px 8px;font-size:13px"><button class="btn small" type="button" id="alg-${id}">Lưu tên</button></div>`;
 $("#pplTable").addEventListener("input",e=>{ const id=e.target.id||""; if(id.startsWith("alv-")||id.startsWith("pwv-")) S.pplDraft[id]=e.target.value; });
 // CEO: đổi tên hiển thị của tài khoản (ví dụ: tài khoản quản lý dùng chung → "Quản lý TEL")
-document.addEventListener("click",async e=>{ if(!S.owner) return; let b=e.target.closest("[data-alias]");
+document.addEventListener("click",async e=>{ if(!(S.owner||S.role==="manager")) return; let b=e.target.closest("[data-alias]");
   if(b){ const id=b.dataset.alias, box=$("#al-"+id); if(!box) return; if(S.alOpen.has(id)){ S.alOpen.delete(id); delete S.pplDraft["alv-"+id]; box.innerHTML=""; } else { S.alOpen.add(id); box.innerHTML=alBox(id); const el=$("#alv-"+id); if(el){ el.focus(); el.select(); } } return; }
   b=e.target.closest("[id^=alg-]"); if(!b) return; const id=b.id.slice(4), v=(($("#alv-"+id)||{}).value||"").trim(); if(!v) return toast("Nhập tên"); b.disabled=true;
-  try{ const d=Object.assign({},(S.nameDocs||{})[id]||{}); delete d.id; d.alias=v; await S.db.doc("names/"+id).set(d); S.names[id]=v; if(S.nameDocs&&S.nameDocs[id]) S.nameDocs[id].alias=v; S.alOpen.delete(id); delete S.pplDraft["alv-"+id]; toast("Đã đổi tên hiển thị"); renderPpl(); }catch(err){ b.disabled=false; toast("Không lưu được: "+(err&&err.message||"")); } });
+  try{ const pd=Object.assign({},S.people.find(x=>x.id===id)||{}); delete pd.id; pd.alias=v; await S.db.doc("people/"+id).set(pd); if(S.owner){ const d=Object.assign({},(S.nameDocs||{})[id]||{}); delete d.id; d.alias=v; await S.db.doc("names/"+id).set(d).catch(()=>{}); } S.names[id]=v; if(S.nameDocs&&S.nameDocs[id]) S.nameDocs[id].alias=v; S.alOpen.delete(id); delete S.pplDraft["alv-"+id]; toast("Đã đổi tên hiển thị"); renderPpl(); }catch(err){ b.disabled=false; toast("Không lưu được: "+(err&&err.message||"")); } });
 // CEO: danh sách mật khẩu mặc định + đưa mật khẩu nhân viên về mặc định (cần chạy supabase/set-password.sql một lần)
 function pwCell(id){ const P=S.defPw, has=P&&P[id];
   if(P===false) return `<div class="note" style="margin:4px 0 0">Mật khẩu: chưa bật chức năng (chạy set-password.sql)</div>`;
@@ -3795,7 +3796,7 @@ function render(){ whoGrade(); setTimeout(renewNotices,3000); setTimeout(meetAut
   $("#panel-wait").hidden=true; const t=S.tab; if(t==="att") renderAtt(); if(t==="todo") renderTodo(); if(t==="lop") renderLop(); if(t==="home") renderHome(); if(t==="vid") renderVid(); if(t==="cls"){ renderCls(); renderImp(); } if(t==="noti") renderNoti(); if(t==="rev"){ if(S.db&&staff()) subLeads(); renderRev(); } if(t==="stu") renderStu(); if(t==="fee") renderFee(); if(t==="reg") renderReg(); if(t==="sum") renderSum(); if(t==="tch") renderTch(); if(t==="pay") renderPay(); if(t==="rcpay") renderRcPay(); if(t==="rcme") renderRcMe(); if(t==="mypay") renderMyPay(); if(t==="rec"){ subSlips(); renderMyRec(); } if(t==="ppl") renderPpl(); if(t==="set") renderSet(); if(t==="info") renderInfo(); if(t==="crm") renderCrm(); if(t==="tkb") renderTkb(); }
 function subPeopleAll(){ if(S.peopleAll) return; S.peopleAll=true;
   S.db.collection("names").onSnapshot(q=>{ S.nameDocs=Object.fromEntries(q.docs.map(d=>[d.id,d.data()])); if(S.tab==="att") renderRemind(); if(S.tab==="todo") renderTodo(); },()=>{});
-  S.db.collection("people").onSnapshot(q=>{ S.people=q.docs.map(d=>Object.assign({id:d.id},d.data())); decideRole(); render(); },()=>{ S.peopleAll=false; if(!S.owner){ S.people=S.meDoc?[S.meDoc]:[]; $("#status").textContent="Cần quyền chỉnh sửa (Editor) cho vai trò này"; } });
+  S.db.collection("people").onSnapshot(q=>{ S.people=q.docs.map(d=>Object.assign({id:d.id},d.data())); applyAliases(); decideRole(); render(); },()=>{ S.peopleAll=false; if(!S.owner){ S.people=S.meDoc?[S.meDoc]:[]; $("#status").textContent="Cần quyền chỉnh sửa (Editor) cho vai trò này"; } });
   S.db.collection("joins").onSnapshot(q=>{ S.joins=q.docs.map(d=>({id:d.id})); if(S.tab==="ppl") render(); },()=>{}); }
 const timer=setTimeout(()=>{ if(!S.db){ $("#status").textContent="Ngoại tuyến"; $("#offline").hidden=false; } },10000);
 (async()=>{ try{ S.dl=await window.claude?.use("downloads"); }catch(e){} })();
@@ -4032,7 +4033,7 @@ function rcBlock(r){ const u=r.u, st=r.st, m=$("#rp-month").value, t=today(), ed
 function renderRcPay(){ const sel=$("#rp-month"); if(!sel.options.length||S.rpM0!==monthOf(today())){ S.rpM0=monthOf(today()); const ms=[]; for(let i=0;i<12;i++) ms.push(monthOf(addM(monthOf(today())+"-01",-i))); sel.innerHTML=ms.map(m=>`<option value="${m}">${monthLabel(m)}</option>`).join(""); }
   const box=$("#rp-list"); if(!S.payOK){ box.innerHTML=`<div class="banner">Chỉ CEO và quản lý xem được lương lễ tân.</div>`; return; }
   const ids=rcIds(); ids.forEach(subShifts);
-  if(S.user&&ids.some(i=>S.names[i]===undefined)){ S.user.profiles(ids).then(ps=>{ ids.forEach(i=>S.names[i]=(ps[i]&&ps[i].name)||""); renderRcPay(); }).catch(()=>{ ids.forEach(i=>{ if(S.names[i]===undefined) S.names[i]=""; }); }); }
+  if(S.user&&ids.some(i=>S.names[i]===undefined)){ S.user.profiles(ids).then(ps=>{ ids.forEach(i=>S.names[i]=(ps[i]&&ps[i].name)||""); applyAliases(); renderRcPay(); }).catch(()=>{ ids.forEach(i=>{ if(S.names[i]===undefined) S.names[i]=""; }); }); }
   if(!ids.length){ box.innerHTML=`<div class="banner">Chưa có tài khoản lễ tân. Vào <b>Phân quyền</b>, đặt vai trò "Lễ tân" cho tài khoản của lễ tân.</div>`; $("#rp-stats").innerHTML=""; return; }
   const m=sel.value, R=ids.map(u=>rcPay(u,m)), T=R.reduce((a,r)=>({h:a.h+r.mins/60,s:a.s+r.salary,b:a.b+r.bonus,d:a.d+r.ded,u:a.u+r.ung,n:a.n+r.net}),{h:0,s:0,b:0,d:0,u:0,n:0});
   const tile=(k,v)=>`<div class="stat"><span class="k">${k}</span><span class="v">${v}</span></div>`;
