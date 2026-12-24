@@ -1325,7 +1325,7 @@ function buildTasks(){ const t=today(), T=[], t1=addDays(t,1), t3=addDays(t,3);
       txt:`<b>Check điểm test tự luận</b> (thi ${dm(last.date)}). Lễ tân vào <b>liveworksheets.com</b>, đăng nhập tài khoản <b>theenglishlovers</b>, mở <b>Mailbox</b> và xem bài của lớp này. Gửi điểm cho giáo viên ${esc(c.teacher||"")} để nhập vào nhận xét cuối kì (giáo viên có 48 tiếng sau buổi test).`}); });
   S.classes.filter(c=>nxOK(c)&&c.reviews&&(c.active!==false||recentEnd(c,t))).forEach(c=>Object.entries(c.reviews).forEach(([key,r])=>{ if(!r||r.sentAt) return; const [eid,k]=key.split("|"), e=(c.students||[]).find(x=>x.id===eid); if(!e) return;
     add({c,tag:c.code||c.name,teacher:"Lễ tân",store:"class",rec:true,key:`nxsend|${key}`,kind:"stu",auto:true,from:r.date||t,due:addDays(r.date||t,2),
-      txt:`<b>Gửi phiếu nhận xét ${NXK[k]||""}</b> cho <b>${esc(e.name)}</b>. Bạn vào Điểm danh, chọn lớp, bấm <b>Nhận xét giữa/cuối kì</b> rồi bấm <b>Tải PDF</b>. Gửi phiếu cho học viên hoặc phụ huynh, sau đó bấm <b>Đã gửi</b>.`}); }));
+      txt:`<b>Gửi phiếu nhận xét ${NXK[k]||""}</b> cho <b>${esc(e.name)}</b>. Bấm <b>Tải PDF</b>, gửi phiếu cho học viên hoặc phụ huynh, rồi bấm <b>Đã gửi</b>.<div class="actions" style="margin-top:6px"><button class="btn small" type="button" data-nxpdf="${c.id}|${eid}|${k}">⬇ Tải PDF</button><button class="btn ghost small" type="button" data-nxsent="${c.id}|${eid}|${k}" data-nxq="1">✓ Đã gửi</button></div>`}); }));
   // sổ tư vấn: gọi lại / nhắc học thử (lễ tân)
   if(staff()) (S.leads||[]).filter(leadOpen).forEach(x=>{ const lc={id:"",code:"Tư vấn",name:"Tư vấn",teacher:""}, nm=`<b>${esc(x.name||"")}</b>${x.phone?" ("+esc(x.phone)+")":""}`;
     if(x.callback&&x.callback<=t1) add({c:lc,tag:"Tư vấn",teacher:"Lễ tân",store:"lead",lid:x.id,rec:true,key:`cb|${x.callback}`,kind:"stu",from:addDays(x.callback,-1),due:x.callback,
@@ -4179,7 +4179,7 @@ document.addEventListener("click",async e=>{ const b=e.target.closest("[data-nx]
   if(b.dataset.nxw){ const [c,s,k]=b.dataset.nxw.split("|"); return openNxForm(c,s,k); }
   if(b.dataset.nxpdf){ const [c,s,k]=b.dataset.nxpdf.split("|"); return nxPdf(c,s,k); }
   if(b.dataset.nxsent){ const [cid,s,k]=b.dataset.nxsent.split("|"), c=cById(cid), r=nxGet(c,s,k); if(!r) return; b.disabled=true;
-    try{ await nxSave(c,s,k,Object.assign({},r,{sentAt:r.sentAt?"":today(),sentBy:r.sentAt?"":S.uid})); toast(r.sentAt?"Đã bỏ đánh dấu":"Đã đánh dấu đã gửi"); setTimeout(()=>openNxList(cid),500); }catch(err){ b.disabled=false; toast("Không lưu được"); } return; }
+    try{ await nxSave(c,s,k,Object.assign({},r,{sentAt:r.sentAt?"":today(),sentBy:r.sentAt?"":S.uid})); toast(r.sentAt?"Đã bỏ đánh dấu":"Đã đánh dấu đã gửi"); if(b.dataset.nxq){ renderRemind(); if(S.tab==="todo") renderTodo(); } else setTimeout(()=>openNxList(cid),500); }catch(err){ b.disabled=false; toast("Không lưu được"); } return; }
   if(b.dataset.nxsave){ const [cid,s,k0,pdf]=b.dataset.nxsave.split("|"), c=cById(cid); if(!c) return; const r=nxRead(), k=$("#nx-k").value||k0; if(k==="mid"){ r.sc={}; r.target=""; r.lvIn=""; r.lvOut=""; }
     const miss=[]; if(!r.grade) miss.push("Xếp loại performance"); if(k==="end"&&Object.keys(r.sc).length<NX.sc.length) miss.push("Kết quả bài test (điểm)");
     if(!r.s1ok.length&&!r.s1bad.length&&!r.n1) miss.push("1. Khả năng Speaking / tiếp thu bài"); if(!r.s2ok.length&&!r.s2bad.length&&!r.n2) miss.push("2. Thái độ học tập & Chuyên cần");
