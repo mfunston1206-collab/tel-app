@@ -1383,7 +1383,7 @@ function buildTasks(){ const t=today(), T=[], t1=addDays(t,1), t3=addDays(t,3);
   // dự giờ chéo: báo giáo viên được dự giờ khi quản lý đã duyệt
   S.teachers.forEach(tt=>{ const v=(tt.obsOk||{})[ym]; if(!v||v.st!=="ok") return; const ou=(accts.find(x=>x.teacher===v.who)||{}).uid; if(!ou) return;
     add({store:"person",uid:ou,teacher:v.who,tag:"",key:`obsin|${ym}|${tt.id}`,kind:"adm",from:dstr(new Date(v.at)),due:v.date,autoDone:t>v.date?{st:"done",at:v.at,name:""}:null,
-      txt:`<b>Có giáo viên dự giờ lớp bạn:</b> giáo viên ${esc(tt.name)}, ${dm(v.date)}${v.cls?`, lớp ${esc(v.cls)}`:""} (quản lý đã duyệt). Chọn Đã xử lý khi bạn đã nắm thông tin.`}); });
+      txt:(S.role==="ceo"||S.role==="manager")?`Bạn nhận được thông báo này vì giáo viên <b>${esc(tt.name)}</b> sẽ dự giờ lớp <b>${esc(v.cls||"—")}</b> (của giáo viên <b>${esc(v.who)}</b>) vào <b>${dm(v.date)}</b> (bạn đã duyệt).<br>Chọn <b>Đã xử lý</b> khi bạn nắm thông tin.`:`<b>Có giáo viên dự giờ lớp bạn:</b> giáo viên ${esc(tt.name)}, ${dm(v.date)}${v.cls?`, lớp ${esc(v.cls)}`:""} (quản lý đã duyệt). Chọn Đã xử lý khi bạn đã nắm thông tin.`}); });
   if(day<=3){ const pm=monthOf(addDays(ym+"-01",-1)), due=ym+"-03", boss=S.people.filter(p=>p.role==="manager").map(p=>({uid:p.id,teacher:S.names[p.id]||"Quản lý"}));
     if(S.role==="ceo"&&S.uid&&!boss.some(a=>a.uid===S.uid)) boss.push({uid:S.uid,teacher:S.names[S.uid]||"CEO"});
     boss.forEach(a=>add({store:"person",uid:a.uid,teacher:a.teacher,tag:"",key:`slip|${pm}`,kind:"adm",from:ym+"-01",due,dueT:"15:00",
