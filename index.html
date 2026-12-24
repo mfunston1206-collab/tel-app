@@ -1206,13 +1206,18 @@ const recentEnd=(c,t)=>{ if(c.active!==false||isArch(c)) return false; const L=S
 const noSun=d=>d&&/^\d{4}-\d\d-\d\d$/.test(d)&&new Date(d+"T00:00:00").getDay()===0?addDays(d,1):d;
 /* hạn quản lý duyệt yêu cầu nghỉ / dời / cover: 48 giờ (2 ngày); nếu khoảng đó có Thứ 7 / Chủ nhật thì thêm 1 ngày (ví dụ gửi Thứ 7 → hạn Thứ 3) */
 const rqDue=f=>{ let d=addDays(f,2); const wk=x=>{ const g=new Date(x+"T00:00:00").getDay(); return g===0||g===6; }; for(let x=f;x<=d;x=addDays(x,1)) if(wk(x)){ d=addDays(d,1); break; } return d; };
+const MGR_FOLLOW=new Set(["Gửi list câu hỏi ôn test","Cập nhật list câu hỏi ôn test"]); // việc của giáo viên quản lý cần theo dõi
 function buildTasks(){ const t=today(), T=[], t1=addDays(t,1), t3=addDays(t,3);
   const add=o=>{ if(o.due) o.due=noSun(o.due); T.push(o); };
   S.classes.filter(c=>(c.active!==false||recentEnd(c,t))&&!c.coverOnly).forEach(c=>{ const sc=schedule(c), tag=c.code||c.name, who=c.teacher||"", taught=sc.rows.filter(r=>r.lesson&&r.lesson.kind==="taught").map(r=>r.lesson).sort((a,b)=>a.date.localeCompare(b.date));
     const base={c,tag,teacher:who,store:"class"};
     sc.rows.forEach(r=>{ if(!r.no||r.date>addDays(t,7)||r.date<addDays(t,-30)) return; marksAll(c,r.no).forEach(m=>{ if(m.from!==m.to&&r.no!==m.to) return; if(m.since&&r.date<m.since) return; const f2=m.fee2?fee2Txt(c,t):""; if(m.fee2&&!f2) return; if(c.active===false&&r.no<(+c.total||24)) return; const r0=m.from!==m.to?sc.rows.find(x=>x.no===m.from):null, due=noSun(addDays(r.date,m.after||0));
       add(Object.assign({},base,{key:`mk|${r.date}|${m.t}`,kind:"mk",from:r0?r0.date:addDays(r.date,-1),due,teacher:m.rec?"Lễ tân":(teacherOn(c,r.date)||who),rec:m.rec,
-        txt:`${r0?`Buổi ${m.from}–${m.to} (${dm(r0.date)}–${dm(r.date)})`:`Buổi ${r.no} (${dm(r.date)})`}: <b>${esc(m.t)}</b>${m.d?" – "+esc(m.d):""}${m.after?` <span class="note">(hạn ${dm(due)})</span>`:""}${m.cert?certTxt(c,taught,t):""}${f2}`})); }); });
+        txt:`${r0?`Buổi ${m.from}–${m.to} (${dm(r0.date)}–${dm(r.date)})`:`Buổi ${r.no} (${dm(r.date)})`}: <b>${esc(m.t)}</b>${m.d?" – "+esc(m.d):""}${m.after?` <span class="note">(hạn ${dm(due)})</span>`:""}${m.cert?certTxt(c,taught,t):""}${f2}`})); 
+      /* quản lý theo dõi việc câu hỏi ôn test của giáo viên: hiện khi tới buổi, tự hết khi giáo viên chọn Đã xử lý */
+      if(MGR_FOLLOW.has(m.t)&&r.date<=t){ const st=(c.tasks||{})[`mk|${r.date}|${m.t}`]; if(!(st&&st.st==="done")){ const tn=teacherOn(c,r.date)||who;
+        add(Object.assign({},base,{key:`mgrmk|${r.date}|${m.t}`,kind:"adm",noRec:true,auto:true,from:r.date,due,teacher:"Quản lý",
+          txt:`Lớp <b>${esc((c.code||c.name).split(" ")[0])}</b> đã học đến <b>buổi ${r.no}</b> (${dm(r.date)}). Giáo viên <b>${esc(tn)}</b> sẽ <b>${esc(m.t.charAt(0).toLowerCase()+m.t.slice(1))}</b>${m.d?` (${esc(m.d)})`:""}. Quản lý vui lòng theo dõi tình trạng của giáo viên để đốc thúc hoàn thành đúng hạn nhé.<div class="note" style="margin-top:4px">Việc này tự hết khi giáo viên chọn Đã xử lý ở việc của mình.</div>`})); } } }); });
     if(c.active===false) return; // ended class: only its last-lesson jobs above
     if(isKid(c)){ const k=kidProg(c); if(k&&k.left<=4*(+c.minutes||90)) add(Object.assign({},base,{key:`kidend|${k.co.n}`,kind:"new",teacher:"Lễ tân",rec:true,from:t,due:k.end||t,
         txt:k.left>0?`Khoá ${esc(k.co.n)} sắp đủ ${hrs(k.T)} tiếng: còn ${hrs(k.left)} giờ (≈ ${k.n} buổi)${k.end?`, xong ngày ${dm(k.end)}`:""}. Chuẩn bị test cuối khoá, nhận xét, giấy chứng nhận và tư vấn lên khoá tiếp cho phụ huynh.`:`Khoá ${esc(k.co.n)} đã đủ ${hrs(k.T)} tiếng. Tổ chức test cuối khoá, gửi nhận xét, giấy chứng nhận và chốt lên khoá tiếp.`}));
