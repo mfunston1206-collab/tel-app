@@ -1940,7 +1940,7 @@ function todayForm(cid){ const c=cById(cid); if(!c) return ""; const sc=schedule
     <p class="note" style="margin:0">Buổi được chọn sẽ ghi “dời sang hôm nay”, nên không còn treo “chưa điểm danh”. Số buổi của gói không đổi.</p></div>`; }
 const perWeek=c=>+c.perWeek||(c.days||[]).length||2;
 function weekLessons(c,w0){ const d=pdate(w0); d.setDate(d.getDate()+7); const w1=dstr(d); return S.lessons.filter(l=>l.classId===c.id&&l.date>=w0&&l.date<w1&&(l.kind==="taught"||l.kind==="stuabs"||l.kind==="plan")).length; }
-function flexWarn(c){ if(!c.flex) return []; const out=[], t=today(), w0=wkStart(t), need=perWeek(c), a=weekLessons(c,w0);
+function flexWarn(c){ if(!c.flex||blClass(c)) return []; /* học viên đang bảo lưu / tạm nghỉ hết: không nhắc hẹn lịch */ const out=[], t=today(), w0=wkStart(t), need=perWeek(c), a=weekLessons(c,w0);
   if(a<need) out.push(`Tuần này mới có <b>${a}/${need}</b> buổi (đã học + đã hẹn). Hẹn thêm ${need-a} buổi.`);
   if(pdate(t).getDay()>=4||pdate(t).getDay()===0){ const d=pdate(w0); d.setDate(d.getDate()+7); const b=weekLessons(c,dstr(d)); if(b<need) out.push(`Tuần tới mới hẹn <b>${b}/${need}</b> buổi.`); }
   return out; }
