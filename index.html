@@ -1308,7 +1308,7 @@ function buildTasks(){ const t=today(), T=[], t1=addDays(t,1), t3=addDays(t,3);
     add({c,tag:c.code||c.name,teacher:"Quản lý",store:"class",rec:true,key:`mv|${l.date}`,kind:"stu",from:d0,due:addDays(d0,1),
       txt:`<b>Dời buổi ${dm(l.date)}</b> → <b>${dm(l.movedTo)}${l.movedTime?" "+esc(l.movedTime):""}</b> (giáo viên ${esc(l.teacher||c.teacher||"")}). Lý do: <b>${l.who==="gv"?"Giáo viên xin dời":"Học viên xin dời"}</b>${l.note?" – "+esc(l.note):""}. Lễ tân: ghim lịch mới vào nhóm lớp, đặt nhắc hẹn.${offFlags(fr)}`}); });
   // lớp nghỉ chưa có ngày bù → giáo viên sắp xếp dạy bù trong 7 ngày (tự xong khi đã hẹn bù)
-  S.lessons.filter(l=>needBu(l)&&!l.movedTo).forEach(l=>{ const c=cById(l.classId); if(!c||c.coverOnly) return; const tn=l.teacher||teacherOn(c,l.date)||c.teacher||"";
+  S.lessons.filter(l=>needBu(l)&&!l.movedTo).forEach(l=>{ const c=cById(l.classId); if(!c||c.coverOnly||(isTut(c)&&blClass(c))) return; /* lớp kèm học viên đang bảo lưu: không nhắc dạy bù */ const tn=l.teacher||teacherOn(c,l.date)||c.teacher||"";
     add({c,tag:c.code||c.name,teacher:tn,store:"class",noRec:true,key:`offbu|${l.date}`,kind:"adm",from:l.date,due:buDue(l.date),
       txt:`<b>Sắp xếp dạy bù</b> cho buổi lớp nghỉ ${dm(l.date)} – trong 7 ngày, hạn ${dm(buDue(l.date))}. ${isTut(c)?`Hẹn ngày với học viên rồi bấm <b>Hẹn buổi bù</b> ở buổi ${dm(l.date)} trong lịch lớp.`:`Thống nhất ngày bù và báo Quản lý để ghi vào app.`} Không sắp xếp được thì giáo viên ghi giải trình để CEO / quản lý nắm.${buWhyBox(c,l)}`}); });
   // giáo viên xin off trên app → việc cho quản lý chuyển giáo viên cover (tự xong khi đã chuyển cover)
