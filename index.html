@@ -1213,9 +1213,10 @@ function openObsFbForm(ym,prev){ const f=prev?{}:(obsFb(S.uid,ym)||{}), reg=obsR
 function obsFbView(r,canSend){ $("#modalBody").innerHTML=`<div class="annmodal"><div class="annm-head"><h2 id="modalTitle">Phiếu dự giờ · ${esc(r.observer||"")} → ${esc(r.host||"")}</h2><button type="button" class="annm-x" data-mclose aria-label="Đóng">✕</button></div><div class="annm-body" data-noi18n>${obsFbHtml(r)}</div>
     <div class="annm-foot" style="flex-wrap:wrap">${canSend?`<span id="obsAsk" style="display:contents"><button type="button" class="btn" data-obsfbask>📤 Gửi cho giáo viên ${esc(r.host)}</button></span><span id="obsCf" style="display:none;flex-wrap:wrap;gap:8px;align-items:center;flex:1 1 100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px"><b>Có phải bạn muốn gửi phiếu này cho giáo viên được dự giờ – ${esc(r.host)}?</b><button type="button" class="btn" data-obsfbsend="${r._k}|${r.ym}">✓ Đúng, gửi</button><button type="button" class="btn ghost" data-obsfbno>Không</button></span>`:r.sentAt?`<span class="pill ok">Đã gửi cho giáo viên ${esc(r.host)} ${dm(dstr(new Date(r.sentAt)))}</span>`:""}<button type="button" class="btn ghost" data-obspdf="${r._k}|${r.id}">⬇ Tải PDF</button><button type="button" class="btn ghost" data-mclose>Đóng</button></div></div>`;
   $("#modalBody").classList.add("wide"); $("#modal").hidden=false; }
-document.addEventListener("click",async e=>{ const b=e.target.closest("[data-obsfb],[data-ofbsave],[data-obsfbv],[data-obsfbsend],[data-obsrv],[data-obspdf],[data-obsfbask],[data-obsfbno],[data-obsprev]"); if(!b||!S.db) return;
+document.addEventListener("click",async e=>{ const b=e.target.closest("[data-obsfb],[data-ofbsave],[data-obsfbv],[data-obsfbsend],[data-obsrv],[data-obspdf],[data-obsfbask],[data-obsfbno],[data-obsprev],[data-obscopy]"); if(!b||!S.db) return;
   if(b.dataset.obsfb) return openObsFbForm(b.dataset.obsfb);
   if(b.dataset.obsprev!=null) return openObsFbForm(today().slice(0,7),true);
+  if(b.dataset.obscopy!=null){ const ta=$("#modalBody textarea"); try{ await navigator.clipboard.writeText(ta.value); toast("Đã sao chép tin nhắn"); }catch(err){ ta.select(); toast("Bấm Cmd+C để sao chép"); } return; }
   if(b.dataset.obsfbask!=null){ $("#obsAsk").style.display="none"; $("#obsCf").style.display="flex"; return; }
   if(b.dataset.obsfbno!=null){ $("#obsCf").style.display="none"; $("#obsAsk").style.display="contents"; return; }
   if(b.dataset.obsfbv){ const [u,ym]=b.dataset.obsfbv.split("|"), f=obsFb(u,ym); if(!f) return toast("Chưa có phiếu"); return obsFbView(f,(S.role==="ceo"||S.role==="manager")&&!f.sentAt); }
@@ -1236,7 +1237,11 @@ document.addEventListener("click",async e=>{ const b=e.target.closest("[data-obs
     if(S.obsSending) return; S.obsSending=true; b.disabled=true; b.textContent="Đang gửi…"; try{ const at=Date.now(), by=S.names[S.uid]||"Quản lý";
       await S.db.doc(`t/${hu}/lessons/obsrcv_${ym}_${u}`).set(Object.assign(strip(f),{kind:"obsrcv",sentAt:at,sentBy:by,fromU:u}));
       await S.db.doc(`t/${u}/lessons/obsfb_${ym}`).set(Object.assign(strip(f),{sentAt:at,sentBy:by}));
-      $("#modal").hidden=true; $("#modalBody").classList.remove("wide"); toast("Đã gửi phiếu cho giáo viên "+f.host); }catch(err){ b.disabled=false; b.textContent="✓ Đúng, gửi"; toast("Không gửi được"); } finally{ S.obsSending=false; } } });
+      const msg=`Chào ${f.host}, quản lý đã gửi phiếu dự giờ buổi ${dm(f.date)}${f.cls?` lớp ${f.cls.split(" ")[0]}`:""} (giáo viên ${f.observer} dự giờ) lên app. Bạn vào Việc cần làm, bấm Xem phiếu để xem form đánh giá, và chia sẻ reflection của bạn trong nhóm nếu có nhé.`;
+      S.mLock=Date.now(); infoModal("✓ Đã gửi phiếu dự giờ",`<p style="font-size:15px;margin:0 0 10px">Bạn đã gửi kết quả phiếu dự giờ cho giáo viên <b>${esc(f.host)}</b> thành công.</p>
+        <div class="banner warn" style="margin:0 0 10px">Bạn vui lòng nhắn vào Zalo <b>nhóm Hỗ trợ GV – ${esc(f.host)}</b> về việc xem form đánh giá cũng như những reflection nếu có.</div>
+        <p class="note" style="margin:0 0 4px">Tin nhắn gợi ý (bấm vào ô, chọn tất cả rồi sao chép):</p><textarea rows="4" readonly style="width:100%" onclick="this.select()">${esc(msg)}</textarea>
+        <div class="actions" style="margin-top:6px"><button type="button" class="btn ghost small" data-obscopy>📋 Sao chép tin nhắn</button></div>`); }catch(err){ b.disabled=false; b.textContent="✓ Đúng, gửi"; toast("Không gửi được"); } finally{ S.obsSending=false; } } });
 const OBS_PAST="2026-12"; // tháng đầu dùng app: cho đăng ký ngày đã qua
 const obsForm=(ym,eom,me,reg)=>{ const mn=(ym!==OBS_PAST&&today()>ym+"-01")?today():ym+"-01", box='style="flex:1 1 260px;min-width:0;border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:6px"';
   return `<span style="display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 2px;align-items:stretch">
@@ -2275,7 +2280,7 @@ function videoPopup(c,doc,abs){ const M=$("#modal");
     <p class="note" style="margin:0">${staff()?"Gửi video cho các học viên này rồi bấm “Đã gửi video” ở mục Video cho học viên vắng.":"Danh sách này đã chuyển sang mục Video cho học viên vắng của lễ tân."}</p>
     <div class="actions" style="justify-content:flex-end">${staff()?`<button class="btn ghost" type="button" data-mclose>Để sau</button><button class="btn" type="button" data-mgo="${esc(doc.date)}|${esc(lid(c.id,doc.date))}|${esc(abs[0].id)}">Mở mục Video cho học viên vắng</button>`:`<button class="btn" type="button" data-mclose>Đã hiểu</button>`}</div>`;
   M.hidden=false; const f=M.querySelector("button:last-child"); if(f) f.focus(); }
-$("#modal").addEventListener("click",e=>{ const M=$("#modal"); if(e.target===M||e.target.closest("[data-mclose]")){ M.hidden=true; $("#modalBody").classList.remove("wide"); return; }
+$("#modal").addEventListener("click",e=>{ const M=$("#modal"); if(e.target===M&&S.mLock&&Date.now()-S.mLock<900) return; /* vừa mở thông báo sau khi bấm gửi: bỏ qua cú bấm thứ 2 */ if(e.target===M||e.target.closest("[data-mclose]")){ M.hidden=true; $("#modalBody").classList.remove("wide"); return; }
   const g=e.target.closest("[data-mgo]"); if(g){ const [date]=g.dataset.mgo.split("|"); M.hidden=true; $("#v-show").value="todo"; show("vid"); $("#v-month").value=monthOf(date); renderVid(); } });
 document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&!$("#modal").hidden){ $("#modal").hidden=true; $("#modalBody").classList.remove("wide"); } });
 
