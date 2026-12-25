@@ -183,6 +183,7 @@ tr.warnrow td{background:var(--warn-soft)}
 .seg button.on{background:var(--navy,#1f3a6d);color:#fff}
 .pblk{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 12px} .pblk h3{margin:-12px -14px 10px;padding:8px 14px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;background:var(--navy);color:var(--navy-ink);border-radius:13px 13px 0 0;font-size:16px}
 .pblk h3 .note{color:var(--navy-ink);opacity:.85} .pblk h3 .tname{font-weight:800;letter-spacing:.01em} .pblk h3 .ttot{font-size:13px;font-weight:700;background:var(--surface);color:var(--navy);border-radius:999px;padding:3px 12px}
+.mgrnote{border:2px solid #e0a100;background:#fff6d6;color:#3a2a00;border-radius:12px;padding:12px 16px;margin:0 0 14px;font-size:14px;line-height:1.55} .mgrnote h3{margin:0 0 6px;font-size:15px;color:#8a5a00} .mgrnote ul{margin:4px 0 0 18px;padding:0} .mgrnote .no{color:#a12a2a} @media (prefers-color-scheme:dark){.mgrnote{background:#3a2f0f;color:#f6e7c1;border-color:#c99a2e}.mgrnote h3{color:#f3c76b}.mgrnote .no{color:#ff9a9a}}
 .pblk{scroll-margin-top:12px} .ptbl{font-size:13px} .ptbl th,.ptbl td{padding:5px 6px} .ptbl th{font-size:11px} .ptbl .linkbtn{font-size:13px!important;padding:2px 8px} .ptbl .pgr{font-size:11px;display:block} .ptbl .pst .note{font-size:11px} .ptbl .pst .btn{padding:2px 8px;font-size:12px} .ptbl .pill{font-size:11px} #senCard>summary::-webkit-details-marker,#ptCard>summary::-webkit-details-marker{display:none} #ptCard>summary{list-style:none} .pblk h3[data-ptog]{cursor:pointer} .pblk:not(.open) h3{margin-bottom:-12px;border-radius:13px} .pblk h3 .ptw{font-size:13px;width:12px} .pblk h3 .note{font-size:13px} .pblk h3 .pill{font-size:12px}
 .pblk h3 .hxlsx{margin-left:auto;font:700 12px var(--body);color:var(--navy-ink);background:transparent;border:1.5px solid var(--navy-ink);border-radius:999px;padding:4px 12px;cursor:pointer}
 .pblk h3 .hxlsx:hover{background:var(--navy-ink);color:var(--navy)} .pblk table td,.pblk table th{padding:6px 8px} .pblk tr.sub td{background:var(--bg);font-weight:700} .pblk tr.tot td{border-top:2px solid var(--ink);font-weight:800;font-size:15px}
@@ -554,6 +555,12 @@ details summary{cursor:pointer;font-weight:600}
     <div id="crmBody"></div></div></section>
   <section class="panel" id="panel-tkb" hidden><div class="card"><h2 style="margin:0 0 6px">Thời khoá biểu trung tâm</h2><div id="tkbBody"></div></div></section>
   <section class="panel" id="panel-sum" hidden>
+    <div class="mgrnote" hidden><h3>👤 Quản lý làm được gì ở tab Tổng kết tháng</h3><ul>
+<li><b>Xem</b> số buổi, số giờ dạy của từng giáo viên trong tháng (chọn tháng ở góc phải).</li>
+<li><b>Xem theo từng lớp</b>: lớp nào đã dạy bao nhiêu buổi.</li>
+<li><b>Xem giáo viên nghỉ / xin off</b> trong tháng, 3 tháng hoặc 12 tháng gần nhất, để đối chiếu Nội quy giáo viên.</li>
+<li><b>Xem buổi có giáo viên nước ngoài dạy cùng</b> (lương tính riêng).</li>
+<li class="no">Tab này chỉ để xem, không sửa được gì. Muốn sửa điểm danh thì vào <b>Điểm danh</b>.</li></ul></div>
     <div class="card">
       <div class="split"><h2 id="sumTitle">Tổng kết tháng</h2><select id="s-month" aria-label="Tháng" style="width:auto"></select></div>
       <div class="banner" id="s-gvnn" hidden style="margin:0 0 10px"></div>
@@ -578,6 +585,12 @@ details summary{cursor:pointer;font-weight:600}
 
   <!-- GIÁO VIÊN -->
   <section class="panel" id="panel-tch" hidden>
+    <div class="mgrnote" hidden><h3>👤 Quản lý làm được gì ở tab Giáo viên</h3><ul>
+<li><b>Thêm giáo viên mới</b> (ô Thêm giáo viên ở cuối bảng).</li>
+<li><b>Bật / tắt "Đang dạy"</b> cho giáo viên.</li>
+<li><b>Chọn Có / Không</b> ở dòng <i>Giáo viên này có phải dự giờ lớp?</i></li>
+<li><b>Đề xuất đổi khung lương theo cấp</b>: kéo xuống bảng <i>Khung lương theo cấp</i>, bấm <b>✎ Đề xuất đổi khung lương</b> → CEO đồng ý thì app mới đổi.</li>
+<li class="no">Không đổi được mức lương riêng của từng giáo viên và lương cố định/tháng – chỉ CEO đổi.</li></ul></div>
     <div class="card">
       <div class="split"><h2>Giáo viên & mốc lương</h2><span class="note">Chọn cấp lương cho giáo viên. Các số màu xám được lấy từ khung lương; muốn đặt mức riêng thì gõ số mới, rồi bấm Lưu thay đổi.</span></div>
       <div class="tablewrap" id="rateTable"></div>
@@ -593,6 +606,15 @@ details summary{cursor:pointer;font-weight:600}
 
   <!-- LƯƠNG -->
   <section class="panel" id="panel-pay" hidden>
+    <div class="mgrnote" hidden><h3>👤 Quản lý làm được gì ở tab Lương</h3><ul>
+<li><b>Xem lương từng giáo viên</b>: bấm tên giáo viên để mở chi tiết (rate từng lớp, số buổi, thành tiền).</li>
+<li><b>Thêm bonus</b>: bấm <b>Thêm</b> ở dòng <i>Gợi ý</i>, hoặc <b>+ Bonus cho lớp này</b>; sửa / xoá bonus đã ghi.</li>
+<li><b>Nhập % tái phí</b> lên level cho lớp kết khoá.</li>
+<li><b>Ghi chế tài</b>: mục <b>Chế tài</b> → <b>+ Ghi vi phạm</b> → chọn lỗi, ngày, ghi chú, Hình thức <b>Phạt tiền</b> hoặc <b>Chỉ nhắc nhở</b>.</li>
+<li><b>Chọn thâm niên từng lớp</b> (bấm mở ô <i>Thâm niên từng lớp</i>).</li>
+<li><b>Gửi phiếu lương</b> cho giáo viên (ngày 3 tháng sau, sau 15:00) và bấm <b>✓ Đã trả</b> khi đã chuyển khoản.</li>
+<li><b>Tải bảng lương Excel</b> cả tháng hoặc từng giáo viên.</li>
+<li class="no">Không thấy học phí. Không đổi được rate của lớp hay mức lương của giáo viên – chỉ CEO đổi.</li></ul></div>
     <div class="row"><div class="field"><label for="p-month">Tháng</label><select id="p-month"></select></div>
       <div class="field" style="flex:0 1 auto"><span class="actions"><button class="btn" type="button" id="p-xlsx">Tải bảng lương Excel</button><button class="btn ghost" type="button" id="p-json">File cho English Lovers Payroll</button></span></div></div>
     <div class="stats" id="p-stats"></div>
@@ -617,6 +639,12 @@ details summary{cursor:pointer;font-weight:600}
 
   <!-- LƯƠNG LỄ TÂN (CEO, quản lý) -->
   <section class="panel" id="panel-rcpay" hidden>
+    <div class="mgrnote" hidden><h3>👤 Quản lý làm được gì ở tab Lương lễ tân</h3><ul>
+<li><b>Xem ca làm</b> lễ tân tự bấm Vào ca / Kết ca trong tháng.</li>
+<li><b>Sửa giờ ca</b>, <b>duyệt ca</b> lễ tân thêm tay, <b>thêm ca</b> hoặc <b>xoá ca</b> sai.</li>
+<li><b>Ghi thưởng</b>, <b>ghi chế tài</b> (theo Nội quy lễ tân, Phần 4) và <b>ghi ứng lương</b>.</li>
+<li><b>Gửi phiếu lương</b> cho lễ tân, bấm <b>Đã trả</b> khi đã chuyển khoản (ngày 5 tháng sau).</li>
+<li><b>Tải Excel</b> lương lễ tân của tháng.</li></ul></div>
     <div class="card"><div class="split" style="flex-wrap:wrap;gap:8px"><h2>Lương lễ tân</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><select id="rp-month" aria-label="Chọn tháng" style="width:auto"></select><button class="btn" type="button" id="rp-xlsx">Tải Excel</button></div></div>
       <p class="note" style="margin:4px 0 0">Theo Lộ trình lương và Nội quy Lễ tân TEL 2026. Lễ tân tự bấm <b>Vào ca / Kết ca</b> trong app; quản lý sửa giờ, duyệt ca thêm tay, ghi thưởng, chế tài, ứng lương. Lương chốt cuối tháng, trả ngày 5 tháng sau.</p></div>
     <div class="stats" id="rp-stats"></div>
@@ -3913,7 +3941,7 @@ async function renewNotices(){ if(S.renNoticeDone||!S.payOK||!(S.role==="ceo"||S
     const body=`Chúc mừng giáo viên ${n}! Trong ${monthLabel(pm)}, bạn có ${head}.\n\n${X.map(x=>`• ${x.why} – ${fmt((+x.unit||0)*(+x.qty||1))}đ`).join("\n")}\n\nTổng thưởng tái phí dự kiến: ${fmt(tot)}đ. Khoản thưởng chính thức nằm trong phiếu lương ${monthLabel(pm)} (mục Lương của tôi).\n\nCảm ơn bạn đã tận tâm với học viên!`;
     try{ await S.db.doc("holidays/"+id).set({kind:"ann",to:n,title:`🎉 Tổng kết tái phí ${monthLabel(pm)}: ${head}`,body,until:t.slice(0,8)+"10",at:Date.now(),by:S.names[S.uid]||""}); }catch(err){} } }
 function render(){ whoGrade(); setTimeout(renewNotices,3000); setTimeout(meetAuto,3500); videoBadge(); stuBadge(); if(S.db&&staff()) subLeads(); if(S.db&&staff()&&!S.fixing){ clearTimeout(S.fixT); S.fixT=setTimeout(()=>{ fixKeys(); moveCovers(); autoCovers(); autoEnd(); fixCodes(); setTimeout(autoArchive,4000); },2500); } else if(S.db&&S.role==="teacher"){ clearTimeout(S.endT); S.endT=setTimeout(autoEnd,3000); } if(S.db&&S.payOK){ clearTimeout(S.estT); S.estT=setTimeout(pubEst,4000); } if(S.db&&staff()&&(S.bills||[]).length){ clearTimeout(S.billT); S.billT=setTimeout(cleanBills,6000); } if(!S.role||S.role==="pending"){ ["att","todo","vid","cls","stu","info","sum","tch","pay","rcpay","rcme","mypay","ppl","set"].forEach(t=>$("#panel-"+t).hidden=true); $("#panel-wait").hidden=!(S.db&&S.role==="pending"); return; }
-  $("#panel-wait").hidden=true; const t=S.tab; if(t==="att") renderAtt(); if(t==="todo") renderTodo(); if(t==="lop") renderLop(); if(t==="home") renderHome(); if(t==="vid") renderVid(); if(t==="cls"){ renderCls(); renderImp(); } if(t==="noti") renderNoti(); if(t==="rev"){ if(S.db&&staff()) subLeads(); renderRev(); } if(t==="stu") renderStu(); if(t==="fee") renderFee(); if(t==="reg") renderReg(); if(t==="sum") renderSum(); if(t==="tch") renderTch(); if(t==="pay") renderPay(); if(t==="rcpay") renderRcPay(); if(t==="rcme") renderRcMe(); if(t==="mypay") renderMyPay(); if(t==="rec"){ subSlips(); renderMyRec(); } if(t==="ppl") renderPpl(); if(t==="set") renderSet(); if(t==="info") renderInfo(); if(t==="crm") renderCrm(); if(t==="tkb") renderTkb(); }
+  $("#panel-wait").hidden=true; document.querySelectorAll(".mgrnote").forEach(x=>x.hidden=S.role!=="manager"); const t=S.tab; if(t==="att") renderAtt(); if(t==="todo") renderTodo(); if(t==="lop") renderLop(); if(t==="home") renderHome(); if(t==="vid") renderVid(); if(t==="cls"){ renderCls(); renderImp(); } if(t==="noti") renderNoti(); if(t==="rev"){ if(S.db&&staff()) subLeads(); renderRev(); } if(t==="stu") renderStu(); if(t==="fee") renderFee(); if(t==="reg") renderReg(); if(t==="sum") renderSum(); if(t==="tch") renderTch(); if(t==="pay") renderPay(); if(t==="rcpay") renderRcPay(); if(t==="rcme") renderRcMe(); if(t==="mypay") renderMyPay(); if(t==="rec"){ subSlips(); renderMyRec(); } if(t==="ppl") renderPpl(); if(t==="set") renderSet(); if(t==="info") renderInfo(); if(t==="crm") renderCrm(); if(t==="tkb") renderTkb(); }
 function subPeopleAll(){ if(S.peopleAll) return; S.peopleAll=true;
   S.db.collection("names").onSnapshot(q=>{ S.nameDocs=Object.fromEntries(q.docs.map(d=>[d.id,d.data()])); if(S.tab==="att") renderRemind(); if(S.tab==="todo") renderTodo(); },()=>{});
   S.db.collection("people").onSnapshot(q=>{ S.people=q.docs.map(d=>Object.assign({id:d.id},d.data())); applyAliases(); decideRole(); render(); },()=>{ S.peopleAll=false; if(!S.owner){ S.people=S.meDoc?[S.meDoc]:[]; $("#status").textContent="Cần quyền chỉnh sửa (Editor) cho vai trò này"; } });
