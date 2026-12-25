@@ -1237,7 +1237,7 @@ document.addEventListener("click",async e=>{ const b=e.target.closest("[data-obs
     if(S.obsSending) return; S.obsSending=true; b.disabled=true; b.textContent="Đang gửi…"; try{ const at=Date.now(), by=S.names[S.uid]||"Quản lý";
       await S.db.doc(`t/${hu}/lessons/obsrcv_${ym}_${u}`).set(Object.assign(strip(f),{kind:"obsrcv",sentAt:at,sentBy:by,fromU:u}));
       await S.db.doc(`t/${u}/lessons/obsfb_${ym}`).set(Object.assign(strip(f),{sentAt:at,sentBy:by}));
-      const msg=`Chào ${f.host}, quản lý đã gửi phiếu dự giờ buổi ${dm(f.date)}${f.cls?` lớp ${f.cls.split(" ")[0]}`:""} (giáo viên ${f.observer} dự giờ) lên app. Bạn vào Việc cần làm, bấm Xem phiếu để xem form đánh giá, và chia sẻ reflection của bạn trong nhóm nếu có nhé.`;
+      const msg=`Chào ${f.host}, quản lý đã gửi phiếu dự giờ buổi ${dm(f.date)}${f.cls?` lớp ${f.cls.split(" ")[0]}`:""} (giáo viên ${f.observer} dự giờ) lên app. Bạn vào Việc cần làm, bấm Xem phiếu để xem form đánh giá, và chia sẻ reflection của bạn sau khi đọc form để cải thiện từ buổi dạy sau nhé.`;
       S.mLock=Date.now(); infoModal("✓ Đã gửi phiếu dự giờ",`<p style="font-size:15px;margin:0 0 10px">Bạn đã gửi kết quả phiếu dự giờ cho giáo viên <b>${esc(f.host)}</b> thành công.</p>
         <div class="banner warn" style="margin:0 0 10px">Bạn vui lòng nhắn vào Zalo <b>nhóm Hỗ trợ GV – ${esc(f.host)}</b> về việc xem form đánh giá cũng như những reflection nếu có.</div>
         <p class="note" style="margin:0 0 4px">Tin nhắn gợi ý (bấm vào ô, chọn tất cả rồi sao chép):</p><textarea rows="4" readonly style="width:100%" onclick="this.select()">${esc(msg)}</textarea>
