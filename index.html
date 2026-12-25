@@ -602,7 +602,7 @@ details summary{cursor:pointer;font-weight:600}
       </form>
     </div>
     <div class="card"><h2>Khung lương theo cấp</h2><div class="tablewrap" id="scaleTable"></div><div id="rateReqBox"></div>
-      <p class="note" style="margin:0">Theo “Cơ chế lương giáo viên”. Lớp kèm cấp C, A, S dùng mức cấp D cùng khung. Lớp đông online có mức bằng lớp offline trừ <span class="onlineDiff">10.000</span>. Giáo viên nước ngoài: 550.000/90 phút, làm tròn 10.000.</p></div>
+      <p class="note" style="margin:0">Theo “Cơ chế lương giáo viên”. Lớp kèm cấp C, A, S dùng mức cấp D cùng khung. Lớp đông online có mức bằng lớp offline trừ <span class="onlineDiff">10.000</span>. Giáo viên nước ngoài: 550.000/90 phút. Tổng lương tháng làm tròn đến 1.000đ.</p></div>
   </section>
 
   <!-- LƯƠNG -->
@@ -752,8 +752,9 @@ details summary{cursor:pointer;font-weight:600}
         <div class="field"><label for="se-special">Kèm yêu cầu riêng cộng thêm (VND)</label><input type="number" id="se-special" min="0" step="1000"></div>
       </div>
       <div class="row">
-        <div class="field"><label for="se-rnd">Làm tròn lương</label><select id="se-rnd"><option value="10k">Tròn 10.000 gần nhất</option><option value="up10k">Lên 10.000</option><option value="1k">Tròn 1.000</option><option value="none">Không làm tròn</option></select></div>
-        <div class="field"><label for="se-rndScope">Làm tròn cho</label><select id="se-rndScope"><option value="foreign">Chỉ giáo viên nước ngoài</option><option value="all">Tất cả giáo viên</option></select></div>
+        <p class="note" style="flex-basis:100%;margin:0">Lương từng buổi không làm tròn; <b>tổng lương tháng</b> của mọi giáo viên tự làm tròn đến 1.000đ.</p>
+        <div class="field" hidden><label for="se-rnd">Làm tròn lương</label><select id="se-rnd"><option value="10k">Tròn 10.000 gần nhất</option><option value="up10k">Lên 10.000</option><option value="1k">Tròn 1.000</option><option value="none">Không làm tròn</option></select></div>
+        <div class="field" hidden><label for="se-rndScope">Làm tròn cho</label><select id="se-rndScope"><option value="foreign">Chỉ giáo viên nước ngoài</option><option value="all">Tất cả giáo viên</option></select></div>
       </div>
       <div class="split"><span class="note">Chỉ CEO thấy trang này.</span><button class="btn" type="submit">Lưu cài đặt</button></div>
     </form>
@@ -975,7 +976,7 @@ const tPay=t=>(t&&S.pay["t_"+t.id])||{};
 const isForeign=t=>t&&t.kind==="foreign";
 const levelMin=k=>+((PS().levelMin||{})[k])||(LV[k]||{}).min||90;
 function applyRnd(v,mode){ v=+v||0; if(mode==="1k") return Math.round(v/1000)*1000; if(mode==="10k") return Math.round(v/10000)*10000; if(mode==="up10k") return Math.ceil(v/10000)*10000; return Math.round(v); }
-const rnd=(v,t)=>applyRnd(v,(PS().rndScope==="all"||isForeign(t))?PS().rnd:"none");
+const rnd=(v,t)=>applyRnd(v,"none"); // 25/12/2026: bỏ làm tròn từng buổi (kể cả giáo viên nước ngoài) – chỉ làm tròn tổng lương tháng đến 1.000đ
 const scaleRate=(t,lv)=>{ const g=tPay(t).grade; return g&&GR[g]?+GR[g][lv]||0:0; };
 const gridRate=(t,lv)=>+((tPay(t).rates||{})[lv])||scaleRate(t,lv);
 function rateOf(t,lv){ if(!t) return null; const b=lv&&lv[0]==="o"?"g"+lv.slice(1):lv; let r=b?gridRate(t,b):0;
