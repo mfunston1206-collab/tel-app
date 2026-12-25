@@ -857,6 +857,8 @@ const GRADES={ND:{n:"Newbie D",hw:300000},NC:{n:"Newbie C",hw:330000},NA:{n:"New
 const gRow=b=>({g1:b,g2:b+10000,g3:b+20000,g4:b+30000,g5:b+40000});
 const VI={vi:220000,viOn:210000}, TN={t1on:100000,t1off:105000,t2on:150000,t2off:165000}, TS={t1on:110000,t1off:115000,t2on:165000,t2off:175000};
 const GR={ND:{...gRow(165000),...TN,...VI},NC:{...gRow(175000),...TN,...VI},NA:{...gRow(175000),...TN,...VI},SD:{...gRow(175000),...TS,...VI},SC:{...gRow(185000),...TS,...VI},SS:{...gRow(185000),...TS,...VI}};
+const KID_LV={k1:"g1",k2:"g2",k3:"g3"}; // lương Kids = lương Level cùng cấp: Starters = Level 1, Movers = Level 2, Flyers = Level 3 (CEO quyết định 25/12/2026)
+Object.values(GR).forEach(r=>Object.entries(KID_LV).forEach(([k,g])=>{ if(r[k]==null) r[k]=r[g]; }));
 /* Tutoring fee tables (from 2/2026). Online: 60' lessons. In-person: 90' lessons. "spec" = high personalisation / specialised content. */
 const PKN=["starter","progress","mastery","proficiency","expert"], PKL=["Starter","Progress","Mastery","Proficiency","Expert"];
 const FEE_TBL={
@@ -4056,7 +4058,7 @@ const CC_HOW={fix:"đồng/lần",esc:"đồng/lần (lần đầu nhắc nhở)
 function applyCfg(c){ const D=ccDef(); c=c||{}; const pick=(sec,k)=>c[sec]&&c[sec][k]!=null&&c[sec][k]!==""?c[sec][k]:null;
   Object.keys(COURSE).forEach(k=>{ const o=(c.course||{})[k]||{}; COURSE[k].fee=o.fee!=null?+o.fee:D.course[k].fee; if(D.course[k].month!=null) COURSE[k].month=o.month!=null?+o.month:D.course[k].month; });
   Object.keys(FEE_TBL).forEach(k=>{ const o=(c.tut||{})[k]||{}; ["std","spec"].forEach(p=>{ if(!D.tut[k][p]) return; FEE_TBL[k][p]=D.tut[k][p].map((x,i)=>o[p]&&o[p][i]!=null&&o[p][i]!==""?+o[p][i]:x); }); });
-  Object.keys(GR).forEach(g=>{ const o=(c.gr||{})[g]||{}; [...new Set(Object.keys(D.gr[g]).concat(CC_GRK))].forEach(k=>{ GR[g][k]=o[k]!=null&&o[k]!==""?+o[k]:D.gr[g][k]; }); const h=pick("hw",g); GRADES[g].hw=h!=null?+h:D.hw[g]; });
+  Object.keys(GR).forEach(g=>{ const o=(c.gr||{})[g]||{}; [...new Set(Object.keys(D.gr[g]).concat(CC_GRK))].forEach(k=>{ GR[g][k]=o[k]!=null&&o[k]!==""?+o[k]:D.gr[g][k]; }); Object.entries(KID_LV).forEach(([k,lv])=>{ if(!(o[k]!=null&&o[k]!=="")) GR[g][k]=GR[g][lv]; }); /* Kids chưa đặt riêng: theo Level cùng cấp */ const h=pick("hw",g); GRADES[g].hw=h!=null?+h:D.hw[g]; });
   BT.forEach(b=>{ b.u=D.bonU[b.k]; b.h=D.bonH[b.k]; });
   const bv=k=>{ const v=pick("bon",k); return v!=null?+v:null; };
   CC_BON.forEach(([k])=>{ if(k==="tutor"||k==="tutorAS") return; const v=bv(k); if(v!=null&&BTK[k]){ BTK[k].u=()=>v; BTK[k].h=`${fmt(v)}đ – mức CEO đặt trong Cài đặt trung tâm.`; } });
