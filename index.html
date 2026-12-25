@@ -1840,7 +1840,8 @@ function attCalOn(){ if(S.attView==null){ try{ S.attView=localStorage.getItem("t
 function renderAtt(){ const cal=attCalOn(); document.querySelectorAll("#a-viewBar [data-av]").forEach(b=>{ const on=(b.dataset.av==="cal")===cal; b.classList.toggle("on",on); b.setAttribute("aria-pressed",on); });
   ["#a-today","#a-classRow","#a-head","#a-sched"].forEach(x=>{ const el=$(x); if(el) el.hidden=cal; }); $("#a-cal").hidden=!cal; if(cal){ $("#editor").hidden=true; renderRemind(); renderAttCal(); return; }
   renderRemind(); renderToday();
-  const me=myTeacher(), mine=$("#a-mine").checked&&!!me; $("#a-mineWrap").hidden=!me;
+  const me=myTeacher(); if(me&&staff()&&$("#a-mine").checked&&!S.classes.some(c=>c.teacher===me&&c.active!==false&&!c.coverOnly)) $("#a-mine").checked=false; // lễ tân / quản lý có tên giáo viên nhưng chưa có lớp riêng: hiện tất cả lớp
+  const mine=$("#a-mine").checked&&!!me; $("#a-mineWrap").hidden=!me;
   const all=S.classes.filter(c=>!mine||c.teacher===me||c.coverOnly).sort((a,b)=>(a.code||a.name).localeCompare(b.code||b.name)), list=all.filter(c=>c.active!==false), old=all.filter(c=>c.active===false&&!isArch(c)), arch=all.filter(c=>c.active===false&&isArch(c));
   if(!S.cls||!all.some(c=>c.id===S.cls)){ const t=today(); // mở trang: lễ tân / quản lý / CEO để trống (xem các ô ở trên, bấm lớp cần điểm danh); giáo viên tự mở lớp hôm nay còn chưa điểm danh, sớm nhất
     const td=staff()?[]:list.map(c=>{ const r=schedule(c).rows.find(x=>x.date===t&&x.status==="planned"); return r?{c,tm:r.time||timeOn(c,t)||"99"}:null; }).filter(Boolean).sort((a,b)=>String(a.tm).localeCompare(String(b.tm)));
