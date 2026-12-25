@@ -2575,8 +2575,8 @@ function renderTch(force){ if(!force&&document.activeElement&&document.activeEle
       <div class="actions" style="margin-top:4px"><label class="chk" style="font-size:12px"><input type="checkbox" data-tactive="${t.id}"${t.active!==false?" checked":""}${S.role==="ceo"||S.role==="manager"?"":" disabled"}> Đang dạy</label></div>
       <label class="note" style="display:block;margin-top:4px">Lương cố định/tháng (ví dụ quản lý)<input type="number" min="0" step="100000" data-fixed="${t.id}"${S.role==="ceo"?"":" disabled"} value="${+p.fixed||""}" placeholder="0" style="width:130px;padding:4px 6px;font-size:13px;display:block"></label></td>`+
       GCOLS.map(l=>{ const sc=scaleRate(t,l.k), ov=+((p.rates||{})[l.k]); return `<td class="n"><input type="number" min="0" step="5000" data-rate="${t.id}|${l.k}"${S.role==="ceo"?"":" disabled"} value="${ov||""}" placeholder="${sc?fmt(sc):"—"}" class="${ov?"ovr":""}" aria-label="${esc(t.name)}, ${esc(l.n)}"></td>`; }).join("")+`</tr>`+(on?`<tr><td colspan="${GCOLS.length}" class="obsrow">${obsQ(t)}</td></tr>`:""); },GCOLS.length+1)+`</tbody></table>`;
-  $("#scaleTable").innerHTML=`<table class="rates"><thead><tr><th>Cấp</th>${GCOLS.filter(l=>l.k[0]!=="k").map(l=>`<th class="n">${esc(l.s)}</th>`).join("")}<th class="n">Homework kết khoá</th></tr></thead><tbody>`+
-    Object.entries(GRADES).map(([k,g])=>`<tr><td><b>${g.n}</b></td>${GCOLS.filter(l=>l.k[0]!=="k").map(l=>`<td class="n">${fmt(GR[k][l.k])}</td>`).join("")}<td class="n">${fmt(g.hw)}</td></tr>`).join("")+`</tbody></table>`;
+  $("#scaleTable").innerHTML=`<table class="rates"><thead><tr><th>Cấp</th>${GCOLS.map(l=>`<th class="n">${esc(l.s)}${l.k[0]==="k"?" <span class=\"note\">(90′)</span>":""}</th>`).join("")}<th class="n">Homework kết khoá</th></tr></thead><tbody>`+
+    Object.entries(GRADES).map(([k,g])=>`<tr><td><b>${g.n}</b></td>${GCOLS.map(l=>`<td class="n">${+GR[k][l.k]?fmt(GR[k][l.k]):l.k[0]==="k"?'<span class="note">chưa có</span>':fmt(GR[k][l.k])}</td>`).join("")}<td class="n">${fmt(g.hw)}</td></tr>`).join("")+`</tbody></table>`;
   if(!(document.activeElement&&document.activeElement.closest("#rateReqBox"))) $("#rateReqBox").innerHTML=rateReqHtml();
   document.querySelectorAll(".onlineDiff").forEach(x=>x.textContent=fmt(PS().onlineDiff)); }
 /* ---------- QUẢN LÝ ĐỀ XUẤT ĐỔI KHUNG LƯƠNG THEO CẤP → CEO DUYỆT (lưu ở holidays/rate_req) ---------- */
@@ -4051,12 +4051,12 @@ const ccDef=()=>{ if(CC_DEF) return CC_DEF; const J=x=>JSON.parse(JSON.stringify
     rooms:ROOMS.slice(), links:{t:TEACHER_DRIVE,r:RECEPTION_DRIVE}};
   return CC_DEF; };
 const CC_BON=[["renew50","Tái phí ≥ 50% – lớp giao tiếp (mỗi lớp)"],["renew80","Tái phí ≥ 80% – lớp giao tiếp (mỗi lớp)"],["tutor","Tái phí lớp kèm – giáo viên newbie, tiêu chuẩn (mỗi học viên)"],["tutorAS","Tái phí lớp kèm – giáo viên cấp A, S (mỗi học viên)"],["senior","Thâm niên – cấp A, S (mỗi lớp)"],["kidHw2","Kid sửa homework – 2 buổi/tuần (mỗi lớp, 2 tháng/lần)"],["kidHw3","Kid sửa homework – 3 buổi/tuần (mỗi lớp, 2 tháng/lần)"],["kidRenew","Kid tái phí theo tháng (mỗi bé)"],["kidRenew3","Kid đăng ký từ 3 tháng (mỗi bé)"],["mfv","MFV – video nhận xét tháng (mỗi video)"],["star","Giáo viên ưu tú (mỗi quý)"],["content","Bonus content (mỗi lần)"],["referral","Giới thiệu học viên (mỗi học viên)"]];
-const CC_GRK=["g1","g2","g3","g4","g5","t1on","t1off","t2on","t2off","vi","viOn"];
+const CC_GRK=["g1","g2","g3","g4","g5","t1on","t1off","t2on","t2off","k1","k2","k3","vi","viOn"];
 const CC_HOW={fix:"đồng/lần",esc:"đồng/lần (lần đầu nhắc nhở)",les:"% lương buổi",cls:"% lương tháng của lớp",mon:"% lương tháng",late:"theo phút trễ",rec:"theo số lần",bon:"% tổng bonus",sec:"theo mức",warn:"chỉ ghi nhận",shift:"% lương ca"};
 function applyCfg(c){ const D=ccDef(); c=c||{}; const pick=(sec,k)=>c[sec]&&c[sec][k]!=null&&c[sec][k]!==""?c[sec][k]:null;
   Object.keys(COURSE).forEach(k=>{ const o=(c.course||{})[k]||{}; COURSE[k].fee=o.fee!=null?+o.fee:D.course[k].fee; if(D.course[k].month!=null) COURSE[k].month=o.month!=null?+o.month:D.course[k].month; });
   Object.keys(FEE_TBL).forEach(k=>{ const o=(c.tut||{})[k]||{}; ["std","spec"].forEach(p=>{ if(!D.tut[k][p]) return; FEE_TBL[k][p]=D.tut[k][p].map((x,i)=>o[p]&&o[p][i]!=null&&o[p][i]!==""?+o[p][i]:x); }); });
-  Object.keys(GR).forEach(g=>{ const o=(c.gr||{})[g]||{}; Object.keys(D.gr[g]).forEach(k=>{ GR[g][k]=o[k]!=null&&o[k]!==""?+o[k]:D.gr[g][k]; }); const h=pick("hw",g); GRADES[g].hw=h!=null?+h:D.hw[g]; });
+  Object.keys(GR).forEach(g=>{ const o=(c.gr||{})[g]||{}; [...new Set(Object.keys(D.gr[g]).concat(CC_GRK))].forEach(k=>{ GR[g][k]=o[k]!=null&&o[k]!==""?+o[k]:D.gr[g][k]; }); const h=pick("hw",g); GRADES[g].hw=h!=null?+h:D.hw[g]; });
   BT.forEach(b=>{ b.u=D.bonU[b.k]; b.h=D.bonH[b.k]; });
   const bv=k=>{ const v=pick("bon",k); return v!=null?+v:null; };
   CC_BON.forEach(([k])=>{ if(k==="tutor"||k==="tutorAS") return; const v=bv(k); if(v!=null&&BTK[k]){ BTK[k].u=()=>v; BTK[k].h=`${fmt(v)}đ – mức CEO đặt trong Cài đặt trung tâm.`; } });
