@@ -2845,7 +2845,7 @@ document.addEventListener("click",async e=>{ if(!S.owner) return; const b=e.targ
     b.disabled=true; try{ await window.TELrpc("reset_to_default_pw",{target:id}); toast(`Đã đưa mật khẩu của ${nm} về mặc định`); b.textContent="Đưa về mặc định"; delete b.dataset.arm; b.classList.remove("danger"); }catch(err){ toast("Không đặt được: "+(err&&err.message||"")); } b.disabled=false; } });
 $("#pplTable").addEventListener("change",async e=>{ const r=e.target.dataset.prole, t=e.target.dataset.pteach, id=r||t; if(!id||!S.db) return; const cur=S.people.find(x=>x.id===id)||{};
   const rs=document.querySelector(`[data-prole="${id}"]`), ts=document.querySelector(`[data-pteach="${id}"]`);
-  const doc={role:rs?rs.value:(cur.role||""),teacher:ts?ts.value:(cur.teacher||"")};
+  const doc=Object.assign({},cur,{role:rs?rs.value:(cur.role||""),teacher:ts?ts.value:(cur.teacher||"")}); delete doc.id; // giữ tên hiển thị, việc cần làm, đăng ký dự giờ… đã lưu ở people
   if(doc.teacher&&S.people.some(x=>x.id!==id&&x.teacher===doc.teacher&&x.role)) return toast(`${doc.teacher} đã được nối với tài khoản khác`), renderPpl();
   try{ toast("Đang lưu…"); await S.db.doc("people/"+id).set(doc); // lưu ngay; lớp & điểm danh tự chuyển sang tài khoản mới (fixKeys) sau vài giây
     toast("Đã lưu phân quyền"); }catch(err){ toast("Không lưu được (không có quyền)"); } });
