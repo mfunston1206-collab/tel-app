@@ -601,7 +601,7 @@ details summary{cursor:pointer;font-weight:600}
         <div class="field sm"><button class="btn ghost" type="submit">Thêm</button></div>
       </form>
     </div>
-    <div class="card"><h2>Khung lương theo cấp</h2><div class="tablewrap" id="scaleTable"></div><div id="rateReqBox"></div>
+    <div class="card"><h2>Khung lương theo cấp</h2><div class="tablewrap" id="scaleTable"></div><div id="lvNameBox"></div><div id="rateReqBox"></div>
       <p class="note" style="margin:0">Theo “Cơ chế lương giáo viên”. Lớp kèm cấp C, A, S dùng mức cấp D cùng khung. Lớp đông online có mức bằng lớp offline trừ <span class="onlineDiff">10.000</span>. Giáo viên nước ngoài: 550.000/90 phút. Tổng lương tháng làm tròn đến 1.000đ.</p></div>
   </section>
 
@@ -784,6 +784,7 @@ const LEVELS=[
  {k:"k1",n:"Kids: Kittens / Starters",s:"Kittens / Starters",t:"group",grid:1},{k:"k2",n:"Kids: Movers / Tigers",s:"Movers / Tigers",t:"group",grid:1},{k:"k3",n:"Kids: Flyers / Dragons",s:"Flyers / Dragons",t:"group",grid:1},
  {k:"vi",n:"Tiếng Việt cho người nước ngoài",s:"Tiếng Việt",t:"group",grid:1},{k:"viOn",n:"Tiếng Việt cho người nước ngoài (online)",s:"Tiếng Việt online",t:"group",grid:1}];
 const LV=Object.fromEntries(LEVELS.map(l=>[l.k,l]));
+const LV_DEF=Object.fromEntries(LEVELS.map(l=>[l.k,{n:l.n,s:l.s}])); // tên gốc – CEO đổi tên trong Khung lương theo cấp (holidays/center_cfg .lvName)
 /* Course templates: planned content for each lesson number + reminders (milestones) on the right lessons */
 const CUR=[
  {k:"L3",n:"Level 3",levels:["g3","o3"],
@@ -2581,6 +2582,7 @@ function renderTch(force){ if(!force&&document.activeElement&&document.activeEle
   $("#scaleTable").innerHTML=`<table class="rates"><thead><tr><th>Cấp</th>${GCOLS.map(l=>`<th class="n">${esc(l.s)}${l.k[0]==="k"?" <span class=\"note\">(90′)</span>":""}</th>`).join("")}<th class="n">Homework kết khoá</th></tr></thead><tbody>`+
     Object.entries(GRADES).map(([k,g])=>`<tr><td><b>${g.n}</b></td>${GCOLS.map(l=>`<td class="n">${+GR[k][l.k]?fmt(GR[k][l.k]):l.k[0]==="k"?'<span class="note">chưa có</span>':fmt(GR[k][l.k])}</td>`).join("")}<td class="n">${fmt(g.hw)}</td></tr>`).join("")+`</tbody></table>`;
   if(!(document.activeElement&&document.activeElement.closest("#rateReqBox"))) $("#rateReqBox").innerHTML=rateReqHtml();
+  if(!(document.activeElement&&document.activeElement.closest("#lvNameBox"))) $("#lvNameBox").innerHTML=lvNameHtml();
   document.querySelectorAll(".onlineDiff").forEach(x=>x.textContent=fmt(PS().onlineDiff)); }
 /* ---------- QUẢN LÝ ĐỀ XUẤT ĐỔI KHUNG LƯƠNG THEO CẤP → CEO DUYỆT (lưu ở holidays/rate_req) ---------- */
 const rrCur=(g,k)=>k==="hw"?GRADES[g].hw:GR[g][k];
@@ -2602,6 +2604,16 @@ document.addEventListener("click",async e=>{ const b=e.target.closest("[data-grq
       await S.db.doc("holidays/grq_"+tid).set(Object.assign(base,{st:"ok",decAt:Date.now(),decBy:S.names[S.uid]||"CEO"})); toast(`${t.name}: ${gN(r.to)}`); }
     else { await S.db.doc("holidays/grq_"+tid).set(Object.assign(base,{st:"no",decAt:Date.now(),decBy:S.names[S.uid]||"CEO"})); toast("Đã báo quản lý: không đồng ý"); }
     renderTch(true); }catch(err){ b.disabled=false; toast("Không lưu được"); } });
+/* ---------- CEO ĐỔI TÊN LOẠI LỚP (Level 1…, Kittens / Starters…) ---------- */
+function lvNameHtml(){ if(S.role!=="ceo") return ""; const ch=(S.ccfg&&S.ccfg.lvName)||{};
+  return `<details style="margin-top:10px"${S.lvOpen?" open":""} data-lvbox><summary class="btn ghost small">✎ Đổi tên loại lớp (CEO)</summary>
+    <p class="note" style="margin:6px 0">Tên ngắn hiện ở đầu cột bảng lương; tên đầy đủ hiện khi tạo lớp và trong phiếu lương. Để trống = dùng tên gốc. Đổi tên không đổi mức lương.</p>
+    <div class="tablewrap"><table><thead><tr><th>Tên gốc</th><th>Tên ngắn (cột bảng)</th><th>Tên đầy đủ</th></tr></thead><tbody>${LEVELS.map(l=>{ const o=ch[l.k]||{}; return `<tr><td class="note">${esc(LV_DEF[l.k].n)}</td><td><input type="text" data-lvs="${l.k}" value="${esc(o.s||"")}" placeholder="${esc(LV_DEF[l.k].s)}" style="width:100%;min-width:140px"></td><td><input type="text" data-lvn="${l.k}" value="${esc(o.n||"")}" placeholder="${esc(LV_DEF[l.k].n)}" style="width:100%;min-width:220px"></td></tr>`; }).join("")}</tbody></table></div>
+    <div class="actions" style="margin-top:8px"><button class="btn small" type="button" data-lvsave>Lưu tên</button></div></details>`; }
+document.addEventListener("toggle",e=>{ if(e.target.matches&&e.target.matches("[data-lvbox]")) S.lvOpen=e.target.open; },true);
+document.addEventListener("click",async e=>{ const b=e.target.closest("[data-lvsave]"); if(!b||S.role!=="ceo"||!S.db) return; const box=b.closest("details"), lv={};
+  LEVELS.forEach(l=>{ const sv=box.querySelector(`[data-lvs="${l.k}"]`).value.trim(), nv=box.querySelector(`[data-lvn="${l.k}"]`).value.trim(); if(sv||nv) lv[l.k]=Object.assign({},sv?{s:sv}:{},nv?{n:nv}:{}); });
+  b.disabled=true; try{ const cur=JSON.parse(JSON.stringify(S.ccfg||{})); delete cur.id; cur.lvName=lv; await S.db.doc("holidays/center_cfg").set(Object.assign(cur,{kind:"ccfg",at:Date.now(),by:S.names[S.uid]||""})); S.ccfg=cur; applyCfg(cur); toast("Đã lưu tên loại lớp"); render(); }catch(err){ b.disabled=false; toast("Không lưu được"); } });
 function rateReqHtml(){ const r=S.rateReq, pend=r&&r.st==="pending", when=x=>x?new Date(x).toLocaleString("vi-VN",{hour:"2-digit",minute:"2-digit",day:"2-digit",month:"2-digit"}):"";
   if(S.role==="ceo") return pend?`<div class="banner warn" style="margin-top:10px"><b>${esc(r.by||"Quản lý")}</b> đề xuất đổi khung lương (gửi ${when(r.at)}):${rrList(r)}${r.note?`<div class="note">Lý do: ${esc(r.note)}</div>`:""}<div class="actions" style="margin-top:6px"><button class="btn small" type="button" data-rrok>✓ Đồng ý – áp dụng</button><button class="btn ghost small" type="button" data-rrno>✗ Không đồng ý</button></div></div>`:"";
   if(S.role!=="manager") return "";
@@ -4058,7 +4070,7 @@ const ccDef=()=>{ if(CC_DEF) return CC_DEF; const J=x=>JSON.parse(JSON.stringify
 const CC_BON=[["renew50","Tái phí ≥ 50% – lớp giao tiếp (mỗi lớp)"],["renew80","Tái phí ≥ 80% – lớp giao tiếp (mỗi lớp)"],["tutor","Tái phí lớp kèm – giáo viên newbie, tiêu chuẩn (mỗi học viên)"],["tutorAS","Tái phí lớp kèm – giáo viên cấp A, S (mỗi học viên)"],["senior","Thâm niên – cấp A, S (mỗi lớp)"],["kidHw2","Kid sửa homework – 2 buổi/tuần (mỗi lớp, 2 tháng/lần)"],["kidHw3","Kid sửa homework – 3 buổi/tuần (mỗi lớp, 2 tháng/lần)"],["kidRenew","Kid tái phí theo tháng (mỗi bé)"],["kidRenew3","Kid đăng ký từ 3 tháng (mỗi bé)"],["mfv","MFV – video nhận xét tháng (mỗi video)"],["star","Giáo viên ưu tú (mỗi quý)"],["content","Bonus content (mỗi lần)"],["referral","Giới thiệu học viên (mỗi học viên)"]];
 const CC_GRK=["g1","g2","g3","g4","g5","t1on","t1off","t2on","t2off","k1","k2","k3","vi","viOn"];
 const CC_HOW={fix:"đồng/lần",esc:"đồng/lần (lần đầu nhắc nhở)",les:"% lương buổi",cls:"% lương tháng của lớp",mon:"% lương tháng",late:"theo phút trễ",rec:"theo số lần",bon:"% tổng bonus",sec:"theo mức",warn:"chỉ ghi nhận",shift:"% lương ca"};
-function applyCfg(c){ const D=ccDef(); c=c||{}; const pick=(sec,k)=>c[sec]&&c[sec][k]!=null&&c[sec][k]!==""?c[sec][k]:null;
+function applyCfg(c){ const D=ccDef(); c=c||{}; LEVELS.forEach(l=>{ const o=((c.lvName)||{})[l.k]||{}; l.n=o.n||LV_DEF[l.k].n; l.s=o.s||LV_DEF[l.k].s; }); const pick=(sec,k)=>c[sec]&&c[sec][k]!=null&&c[sec][k]!==""?c[sec][k]:null;
   Object.keys(COURSE).forEach(k=>{ const o=(c.course||{})[k]||{}; COURSE[k].fee=o.fee!=null?+o.fee:D.course[k].fee; if(D.course[k].month!=null) COURSE[k].month=o.month!=null?+o.month:D.course[k].month; });
   Object.keys(FEE_TBL).forEach(k=>{ const o=(c.tut||{})[k]||{}; ["std","spec"].forEach(p=>{ if(!D.tut[k][p]) return; FEE_TBL[k][p]=D.tut[k][p].map((x,i)=>o[p]&&o[p][i]!=null&&o[p][i]!==""?+o[p][i]:x); }); });
   Object.keys(GR).forEach(g=>{ const o=(c.gr||{})[g]||{}; [...new Set(Object.keys(D.gr[g]).concat(CC_GRK))].forEach(k=>{ GR[g][k]=o[k]!=null&&o[k]!==""?+o[k]:D.gr[g][k]; }); Object.entries(KID_LV).forEach(([k,lv])=>{ if(!(o[k]!=null&&o[k]!=="")) GR[g][k]=GR[g][lv]; }); /* Kids chưa đặt riêng: theo Level cùng cấp */ const h=pick("hw",g); GRADES[g].hw=h!=null?+h:D.hw[g]; });
