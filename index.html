@@ -440,7 +440,7 @@ details summary{cursor:pointer;font-weight:600}
       <div class="row" id="dcRow"><div class="field sm" style="flex-basis:150px"><label for="c-dcDay">Giáo viên khác dạy cố định vào</label><select id="c-dcDay"><option value="">— Không —</option><option value="1">Thứ 2</option><option value="2">Thứ 3</option><option value="3">Thứ 4</option><option value="4">Thứ 5</option><option value="5">Thứ 6</option><option value="6">Thứ 7</option><option value="0">Chủ nhật</option></select></div>
         <div class="field"><label for="c-dcT">Giáo viên dạy ngày đó</label><select id="c-dcT"></select></div>
         <span class="note" style="flex:1 1 260px">Ví dụ lớp Kid: thứ 6 thầy Viễn, thứ 7 cô Huyền (giáo viên phụ trách). App tự chuyển các buổi ngày đó cho giáo viên kia điểm danh (tính lương là cover), không cần lễ tân chuyển từng buổi.</span></div>
-      <div class="field"><label for="c-students">Danh sách học viên (mỗi dòng một người)</label><textarea id="c-students" placeholder="HV0012 An&#10;HV0031 Diệp Dung&#10;Hiền Chi (học viên mới: chỉ gõ tên)"></textarea><div class="banner" id="c-stuWarn" hidden></div><span class="note">Học viên cũ: gõ <b>mã học viên</b> (ví dụ: HV0012) để không nhầm người trùng tên. Học viên mới: chỉ gõ tên, app tự cấp mã.</span></div>
+      <div class="field"><label for="c-students">Danh sách học viên (mỗi dòng một người)</label><textarea id="c-students" placeholder="GT0012 An&#10;GT0031 Diệp Dung&#10;Hiền Chi (học viên mới: chỉ gõ tên)"></textarea><div class="banner" id="c-stuWarn" hidden></div><span class="note">Học viên cũ: gõ <b>mã học viên</b> (ví dụ: HV0012) để không nhầm người trùng tên. Học viên mới: chỉ gõ tên, app tự cấp mã.</span></div>
       <div class="field"><label for="c-note">Ghi chú lớp</label><input id="c-note" placeholder="Phòng 3, phát sách buổi 2…"></div>
       <div class="row"><label class="chk"><input type="checkbox" id="c-active" checked> Lớp đang học</label> <label class="chk"><input type="checkbox" id="c-noKick"> Lớp học tiếp (không khai giảng)</label> <span class="note">Lớp đông tự chuyển sang “Đã kết thúc” sau buổi cuối của khoá (lớp Kid và lớp kèm thì không).</span></div>
       <div class="split"><span class="note">Lịch tự bỏ qua ngày lễ và buổi nghỉ, rồi tính lại ngày kết khoá.</span><button class="btn" type="submit">Lưu lớp</button></div>
@@ -2457,11 +2457,11 @@ $("#clsForm").addEventListener("submit",async e=>{ e.preventDefault(); if(!S.db)
   const cid=old?old.id:uid(), used=new Set(), newP=[];
   const hadStu=!!old&&(prev.some(s=>!s.left)||S.lessons.some(l=>l.classId===old.id&&l.kind==="taught"&&Object.keys(l.att||{}).length)), fromNew=hadStu?today():($("#c-start").value||(old&&old.start)||today());
   const lines=$("#c-students").value.split("\n").map(s=>s.trim()).filter(Boolean), bad=[];
-  const students=lines.map(line=>{ const m=line.match(/^(HV\d{3,})\b[\s\-–:.]*(.*)$/i);
+  const students=lines.map(line=>{ const m=line.match(/^((?:HV|GT|KI|K)\d{3,})\b[\s\-–:.]*(.*)$/i);
       if(m){ const st=sByCode(m[1]); if(!st){ bad.push(m[1]); return null; } const f=prev.find(s=>!s.left&&s.sid===st.id&&!used.has(s.id)); if(f){ used.add(f.id); return Object.assign({},f,{name:st.name,code:st.code}); }
         return {id:uid(),name:st.name,sid:st.id,code:st.code,from:fromNew}; }
       const n=line, f=prev.find(s=>!s.left&&s.name===n&&!used.has(s.id)); if(f){ used.add(f.id); return Object.assign({},f,{name:n}); }
-      const id=uid(), sid=cid+"_"+id, code=staff()?nextCode():""; newP.push({sid,name:n,code}); return {id,name:n,sid,code,from:fromNew}; });
+      const id=uid(), sid=cid+"_"+id, code=staff()?nextCode(codePfx({level:$("#c-level").value})):""; newP.push({sid,name:n,code}); return {id,name:n,sid,code,from:fromNew}; });
   if(bad.length){ S.codeSeq=0; return toast("Không tìm thấy mã học viên: "+bad.join(", ")); }
   { const seen={}, twice=[]; students.forEach(x=>{ if(!x) return; const k=x.sid||"n:"+nkey(x.name); if(seen[k]) twice.push(x.code||x.name); seen[k]=1; });
     if(twice.length){ S.codeSeq=0; return toast("Bị nhập 2 lần trong lớp: "+[...new Set(twice)].join(", ")); }
@@ -2877,13 +2877,20 @@ const stuHist=(c,sid,date,from)=>{ const tut=isTut(c), L=S.lessons.filter(l=>l.c
 const edStu=(c,date)=>{ const ex=S.lessons.find(l=>l.id===lid(c.id,date)), a=ex&&ex.att||{}; return (c.students||[]).filter(e=>stuActive(e,date)||a[e.id]); };
 const stuState=e=>e.left&&e.left<=today()?"left":(e.pauses||[]).some(p=>p.from<=today()&&(!pEnd(p)||today()<pEnd(p)))?"paused":"active";
 const sById=id=>S.students.find(s=>s.id===id);
-/* Student code (mã học viên): HV0001, HV0002… — one per student record, copied into class lists so teachers see it too. */
-const sByCode=code=>S.students.find(s=>(s.code||"").toUpperCase()===String(code||"").toUpperCase());
-function nextCode(){ const n=Math.max(0,S.codeSeq||0,...S.students.map(s=>+(String(s.code||"").match(/^HV(\d+)$/i)||[0,0])[1])); S.codeSeq=n+1; return "HV"+String(n+1).padStart(4,"0"); }
+/* Student code (mã học viên): GT0001 / K0001 / KI0001… — one per student record, copied into class lists so teachers see it too. */
+const sByCode=code=>{ const k=String(code||"").toUpperCase(); return S.students.find(s=>(s.code||"").toUpperCase()===k)||S.students.find(s=>(s.oldCode||"").toUpperCase()===k); }; // mã HV… cũ vẫn tìm được
+/* 26/12/2026: mã theo loại lớp đầu tiên học viên học – GT = lớp đông, K = lớp kèm, KI = lớp Kids (đông); mỗi loại đếm riêng (GT0001, K0001, KI0001) */
+const codePfx=c=>!c?"GT":isTut(c)?"K":isKid(c)?"KI":"GT";
+const stuPfx=st=>{ const L=enrol(st.id).filter(x=>!x.c.coverOnly).sort((a,b)=>String(a.e.from||a.c.start||"9").localeCompare(String(b.e.from||b.c.start||"9"))); return L.length?codePfx(L[0].c):""; };
+function nextCode(pfx){ pfx=pfx||"GT"; S.codeSeqP=S.codeSeqP||{}; const re=new RegExp("^"+pfx+"(\\d+)$","i"); const n=Math.max(0,S.codeSeqP[pfx]||0,...S.students.map(s=>+(String(s.code||"").match(re)||[0,0])[1])); S.codeSeqP[pfx]=n+1; return pfx+String(n+1).padStart(4,"0"); }
+/* đổi một lần mã HV… cũ sang GT / K / KI (chạy tay: TELmigCodes()) */
+window.TELmigCodes=async(dry)=>{ if(!staff()) return "chỉ CEO / quản lý / lễ tân"; const old=S.students.filter(s=>/^HV\d+$/i.test(s.code||"")).sort((a,b)=>(+(a.code.slice(2)))-(+(b.code.slice(2)))); const out=[];
+  for(const st of old){ const pf=stuPfx(st)||"GT", code=nextCode(pf); out.push([st.code,code,st.name]); if(!dry){ await S.db.doc("students/"+st.id).set(Object.assign(strip(st),{code,oldCode:st.code})); st.code=code; } }
+  if(!dry){ S.codeFixing=false; await fixCodes(); } else S.codeSeqP={}; return out; };
 const codeTag=x=>x&&x.code?` <span class="scode">${esc(x.code)}</span>`:"";
 async function fixCodes(){ if(S.codeFixing||!S.db||!staff()||!S.students.length) return; S.codeFixing=true;
   try{ const miss=S.students.filter(s=>!s.code).sort((a,b)=>(a.created||"").localeCompare(b.created||"")||(a.at||0)-(b.at||0)||a.name.localeCompare(b.name));
-    for(const st of miss){ const code=nextCode(); await S.db.doc("students/"+st.id).set(Object.assign(strip(st),{code})); st.code=code; }
+    for(const st of miss){ const pf=stuPfx(st); if(!pf) continue; const code=nextCode(pf); await S.db.doc("students/"+st.id).set(Object.assign(strip(st),{code})); st.code=code; }
     for(const c of S.classes.filter(c=>!c.coverOnly)){ const need=(c.students||[]).some(e=>e.sid&&sById(e.sid)&&(sById(e.sid).code||"")!==(e.code||"")); if(need) await setClassStudents(c,L=>L.map(e=>{ const st=e.sid&&sById(e.sid); return st&&st.code?Object.assign(e,{code:st.code}):e; })); } }
   catch(err){ console.warn("fixCodes",err); } S.codeFixing=false; }
 const enrol=sid=>S.classes.flatMap(c=>(c.students||[]).filter(e=>e.sid===sid).map(e=>({c,e})));
@@ -3153,7 +3160,7 @@ async function regSave(){ if(!S.db) return; const all=regRows(), E=S.regEdit, r=
   try{ const old=E?all.find(z=>z.n===E.n):null; const lk=$("#rf-link")&&$("#rf-link").value; if(lk) r.sid=lk; else if(old&&old.sid&&!$("#rf-link")) r.sid=old.sid;
     const ac=!r.sid&&$("#rf-app")&&$("#rf-app").checked?cById($("#rf-appcls").value):null;
     if($("#rf-app")&&$("#rf-app").checked&&!ac){ w.textContent="Chọn lớp trong app, hoặc bỏ tick “Thêm luôn vào lớp”."; return; }
-    if(ac){ const name=r.tv||r.full.split(" ").slice(-2).join(" "), sid="s"+uid(), code=nextCode();
+    if(ac){ const name=r.tv||r.full.split(" ").slice(-2).join(" "), sid="s"+uid(), code=nextCode(codePfx(ac));
       await S.db.doc("students/"+sid).set({code,name,full:r.full||"",phone:r.phone||"",parent:r.kid||"",zalo:/^https?:/.test(r.link||"")?r.link:"",birth:r.birth||"",job:r.job||"",goal:r.goal||"",note:[r.note,r.code?"Mã hồ sơ: "+r.code:""].filter(Boolean).join(" · "),created:today(),at:Date.now(),by:S.uid||""});
       await setClassStudents(ac,L=>L.concat([{id:uid(),name,sid,code,from:$("#rf-appfrom").value||today()}])); r.sid=sid; if(!r.cls) r.cls=(ac.code||ac.name).split(" ")[0]; if(!r.st) r.st="Đang học"; }
     r.by=S.uid||""; r.at=Date.now();
@@ -3246,7 +3253,7 @@ function renderProfile(){ const box=$("#stuProfile"), s=sById(S.stuOpen); if(!s)
         <td><span class="actions">${!f.void&&f.kind!=="transfer"&&f.kind!=="opening"?`${o?`<button class="btn ghost small" type="button" data-fmore="${f.id}">Thu thêm</button>`:""}<button class="btn ghost small" type="button" data-receipt="${f.id}">Phiếu thu</button>${S.role==="ceo"?`<button class="btn danger small" type="button" data-fvoid="${f.id}">Huỷ</button>`:""}`:""}</span></td></tr><tr hidden data-frow="${f.id}"><td colspan="7"></td></tr>`; }).join("")}</tbody></table></div>`:`<p class="note" style="margin:0">Chưa có phiếu thu.</p>`}</div>
     ${dup.length?`<div class="sub-card"><b>Có thể trùng người</b><span class="note">Hồ sơ cùng tên: ${dup.map(o=>`${esc(o.name)} (${esc(enrol(o.id).map(x=>x.c.name).join(", ")||"chưa có lớp")}) <button class="btn ghost small" type="button" data-merge="${esc(o.id)}">Gộp vào hồ sơ này</button>`).join(" ")}</span></div>`:""}
     <details class="sub-card"><summary><b>Gộp hồ sơ khác tên vào hồ sơ này</b> <span class="note">(cùng 1 học viên nhưng bị nhập 2 tên, ví dụ: "Đạt" và "Thành Đạt")</span></summary>
-      <div class="row" style="margin-top:8px"><div class="field sm" style="flex-basis:200px"><label for="p-mcode">Mã học viên của hồ sơ kia</label><input id="p-mcode" placeholder="Ví dụ: HV0024"></div>
+      <div class="row" style="margin-top:8px"><div class="field sm" style="flex-basis:200px"><label for="p-mcode">Mã học viên của hồ sơ kia</label><input id="p-mcode" placeholder="Ví dụ: GT0024"></div>
       <div class="field sm" style="flex:0 1 auto"><button class="btn ghost" type="button" data-mcode="${esc(s.id)}">Gộp vào ${esc(s.code||s.name)}</button></div></div>
       <p class="note" id="p-mcodeMsg" style="margin:0">Lớp, điểm danh, học phí của hồ sơ kia chuyển sang hồ sơ này (giữ tên “${esc(s.name)}”), rồi hồ sơ kia bị xoá. Muốn giữ tên kia thì sửa tên sau khi gộp.</p></details>`;
   feeSum(); }
@@ -3293,7 +3300,7 @@ document.addEventListener("click",e=>{ if(e.target.closest("[data-stuxlsx]")) ex
 async function setClassStudents(c,fn){ const doc=strip(c); doc.students=fn((c.students||[]).map(e=>Object.assign({},e))); doc.at=Date.now(); await S.db.doc(cPath(c)).set(doc); }
 async function migrateStudents(){ if(!S.db) return; let n=0;
   try{ for(const c of S.classes){ const miss=(c.students||[]).filter(e=>!e.sid); if(!miss.length) continue;
-      for(const e of miss){ const sid=c.id+"_"+e.id; if(!sById(sid)) await S.db.doc("students/"+sid).set({code:nextCode(),name:e.name,phone:"",parent:"",zalo:"",birth:"",note:"",created:today(),at:Date.now(),by:S.uid||""}); n++; }
+      for(const e of miss){ const sid=c.id+"_"+e.id; if(!sById(sid)) await S.db.doc("students/"+sid).set({code:nextCode(codePfx(c)),name:e.name,phone:"",parent:"",zalo:"",birth:"",note:"",created:today(),at:Date.now(),by:S.uid||""}); n++; }
       await setClassStudents(c,L=>L.map(e=>e.sid?e:Object.assign(e,{sid:c.id+"_"+e.id,from:e.from||c.start||""}))); }
     toast(`Đã tạo ${n} hồ sơ học viên`); }catch(err){ toast("Không lưu được: "+(err&&err.message||"")); } }
 function entryOf(v){ const [cid,eid]=v.split("|"), c=cById(cid); return {c,e:c&&(c.students||[]).find(x=>x.id===eid)}; }
@@ -3420,7 +3427,7 @@ $("#stuAddBtn").addEventListener("click",()=>{ const b=$("#stuAddBox"); b.innerH
   <div class="field sm"><label for="na-from">Từ ngày</label><input type="date" id="na-from" value="${today()}"></div>
   <div class="field sm" style="flex:0 1 auto"><button class="btn" type="button" id="na-save">Thêm</button></div></div></div>`; if(b.innerHTML) $("#na-name").focus(); });
 $("#stuAddBox").addEventListener("click",async e=>{ if(e.target.id!=="na-save"||!S.db) return; const name=$("#na-name").value.trim(); if(!name) return toast("Nhập tên học viên");
-  const sid="s"+uid(), code=nextCode(); try{ await S.db.doc("students/"+sid).set({code,name,phone:"",parent:"",zalo:"",birth:"",note:"",created:today(),at:Date.now(),by:S.uid||""});
+  const sid="s"+uid(), code=""; /* mã GT / K / KI tự cấp khi học viên vào lớp đầu tiên */ try{ await S.db.doc("students/"+sid).set({code,name,phone:"",parent:"",zalo:"",birth:"",note:"",created:today(),at:Date.now(),by:S.uid||""});
     const c=cById($("#na-cls").value); if(c) await setClassStudents(c,L=>L.concat([{id:uid(),name,sid,code,from:$("#na-from").value||today()}]));
     $("#stuAddBox").innerHTML=""; S.stuOpen=sid; toast("Đã thêm "+name); renderStu(); }catch(err){ toast("Không lưu được"); } });
 $("#panel-stu").addEventListener("input",e=>{ if(e.target.closest("#feeForm")) feeSum(); });
@@ -3469,7 +3476,7 @@ $("#panel-stu").addEventListener("click",async e=>{ const q=a=>e.target.closest(
     b.disabled=true; try{ await mergeStu(keep,drop); toast(`Đã gộp ${drop.code} vào ${keep.code||keep.name}`); }catch(err){ b.disabled=false; toast("Không gộp được: "+(err&&err.message||"")); } return; }
   if(b=q("data-split")){ const {c,e}=entryOf(b.dataset.split), me=sById(S.stuOpen); if(!c||!e||!me) return;
     if(!b.dataset.arm){ b.dataset.arm="1"; b.textContent="Bấm lần nữa để tách"; b.classList.add("danger"); setTimeout(()=>{ if(b.isConnected){ delete b.dataset.arm; b.textContent="Tách"; b.classList.remove("danger"); } },5000); return; }
-    b.disabled=true; try{ const nid="s"+uid(), code=nextCode();
+    b.disabled=true; try{ const nid="s"+uid(), code=nextCode(codePfx(c));
       await S.db.doc("students/"+nid).set({code,name:me.name,phone:"",parent:"",zalo:"",birth:"",note:`Tách từ ${me.code||""}`,created:today(),at:Date.now(),by:S.uid||"",notDup:[me.id]});
       await setClassStudents(c,L=>L.map(y=>y.id===e.id?Object.assign(y,{sid:nid,code}):y));
       for(const f of S.fees.filter(f=>f.sid===me.id&&f.classId===c.id)) await S.db.doc("fees/"+f.id).set(Object.assign(strip(f),{sid:nid}));
@@ -4477,7 +4484,7 @@ document.addEventListener("click",async e=>{ const b=e.target.closest("#crm-add,
     if(miss.length) return toast("Còn thiếu: "+miss.join(", ")); if(d.result==="Hẹn gọi lại"&&!d.callback) return toast("Chọn ngày hẹn gọi lại");
     b.disabled=true; try{ await S.db.doc("t/crm/leads/"+id).set(d); $("#modal").hidden=true; toast("Đã lưu"); }catch(err){ b.disabled=false; toast(/constraint|docs_known/i.test(String(err&&err.message))?"Chưa bật Sổ tư vấn: chạy file cho-phep-ca-lam-le-tan.sql trong Supabase":"Không lưu được: "+(err&&err.message||"")); } return; }
   if(b.dataset.leadmk){ const x=leadById(b.dataset.leadmk); if(!x) return; b.disabled=true;
-    try{ const sid="s"+uid(), code=nextCode(); await S.db.doc("students/"+sid).set({code,name:x.name,phone:x.phone||"",parent:"",zalo:"",birth:"",note:[x.need,x.source?"nguồn: "+x.source:"",x.note].filter(Boolean).join(" · "),created:today(),at:Date.now(),by:S.uid||""});
+    try{ const sid="s"+uid(), code=""; /* mã tự cấp khi vào lớp */ await S.db.doc("students/"+sid).set({code,name:x.name,phone:x.phone||"",parent:"",zalo:"",birth:"",note:[x.need,x.source?"nguồn: "+x.source:"",x.note].filter(Boolean).join(" · "),created:today(),at:Date.now(),by:S.uid||""});
       const d=Object.assign({},x,{stuId:sid}); delete d.id; await S.db.doc("t/crm/leads/"+x.id).set(d); toast(`Đã tạo hồ sơ ${code}. Thêm vào lớp ở hồ sơ học viên.`); S.stuOpen=sid; show("stu"); }catch(err){ b.disabled=false; toast("Không tạo được: "+(err&&err.message||"")); } } });
 /* ---------- THỜI KHOÁ BIỂU TRUNG TÂM (tự dựng từ lịch lớp) ---------- */
 const ROOMS=["Phòng 1","Phòng 2","Phòng 3","Phòng 4","Phòng 5","Online"], SESS=[["SÁNG",0,720],["CHIỀU",720,1080],["TỐI CA 1",1080,1170],["TỐI CA 2",1170,1440]];
