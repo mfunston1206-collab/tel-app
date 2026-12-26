@@ -788,8 +788,9 @@ const LV_DEF=Object.fromEntries(LEVELS.map(l=>[l.k,{n:l.n,s:l.s}])); // tên g�
 /* Course templates: planned content for each lesson number + reminders (milestones) on the right lessons */
 const CUR=[
  {k:"L3",n:"Level 3",levels:["g3","o3"],
-  days:["Lesson 1 pronunciation","Lesson 2 pronunciation","Introduction","U3 PREVIEW+L1","U3 L1+L2","U3 L2-3","U3 L3+4","Review U3 + Preview U4","U4-L1","U4-L2","U4-L34","Review U4",
-        "Preview U5-L1","U5-L12","U5-L23","U5-L34","Review","Preview U6-L1","U6-L12","U6-L23","U6-L34","Review U6","Review","Test"],
+  // theo LESSON PLAN LEVEL 3 – TOP NOTCH 1 (Google Doc, đối chiếu 26/12/2026)
+  days:["Pronunciation L1 – Stress in sentences","Pronunciation L2 – Linking sound & contraction","Introduction (U1 L1+2)","U1 L3+4","U3 Preview","U3 L1+2","U3 L2+3","U3 L3+4","Review U3 + Preview U4 + L1","U4 L1","U4 L2","U4 L3+4",
+        "Review U4 + Preview U5","Preview U5 + L1","U5 L2","U5 L2+3","U5 L4","Review U5 + Preview U6 L1","U6 L1+2","U6 L2+3","U6 L3+4","Review U6","Review khoá học","Test"],
   marks:[{from:2,to:2,t:"Phát sách"},{from:12,to:12,t:"Nhận xét giữa kì"},{from:13,to:18,t:"Lễ tân chụp hình kỉ niệm với học viên"},{from:18,to:18,t:"Lễ tân nhắn lịch test"},{from:23,to:23,t:"Lễ tân gửi test tự luận"},{from:24,to:24,t:"Nhận xét cuối kì"}]},
  {k:"L4",n:"Level 4",levels:["g4","o4"],
   days:["U1 PREVIEW","U1 L1","U1 L2","U1 L3","U1 L4","U2 preview/L1","U2 L2","U2 L3","U2 L4","U3 preview/L1","U3 L2","U3 L3/4",
