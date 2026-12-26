@@ -2883,6 +2883,9 @@ const sByCode=code=>{ const k=String(code||"").toUpperCase(); return S.students.
 const codePfx=c=>!c?"GT":isTut(c)?"K":isKid(c)?"KI":"GT";
 const stuPfx=st=>{ const L=enrol(st.id).filter(x=>!x.c.coverOnly).sort((a,b)=>String(a.e.from||a.c.start||"9").localeCompare(String(b.e.from||b.c.start||"9"))); return L.length?codePfx(L[0].c):""; };
 function nextCode(pfx){ pfx=pfx||"GT"; S.codeSeqP=S.codeSeqP||{}; const re=new RegExp("^"+pfx+"(\\d+)$","i"); const n=Math.max(0,S.codeSeqP[pfx]||0,...S.students.map(s=>+(String(s.code||"").match(re)||[0,0])[1])); S.codeSeqP[pfx]=n+1; return pfx+String(n+1).padStart(4,"0"); }
+/* đối chiếu mã với sheet LỄ TÂN: TELstuList() đọc, TELsetCodes({sid:code}) ghi (chỉ nhân viên) */
+window.TELstuList=()=>staff()?S.students.map(st=>({id:st.id,code:st.code||"",name:st.name,full:st.full||st.fullName||"",phone:st.phone?"1":"",cls:enrol(st.id).filter(x=>!x.c.coverOnly).map(x=>[(x.c.code||x.c.name||"").split(/[ _]/)[0],codePfx(x.c),x.e.from||x.c.start||""])})):null;
+window.TELsetCodes=async(map)=>{ if(!staff()) return "no"; let n=0; for(const [sid,code] of Object.entries(map)){ const st=sById(sid); if(!st||st.code===code) continue; await S.db.doc("students/"+sid).set(Object.assign(strip(st),{code,codeBefore:st.code||""})); st.code=code; n++; } S.codeFixing=false; await fixCodes(); return n; };
 /* đổi một lần mã HV… cũ sang GT / K / KI (chạy tay: TELmigCodes()) */
 window.TELmigCodes=async(dry)=>{ if(!staff()) return "chỉ CEO / quản lý / lễ tân"; const old=S.students.filter(s=>/^HV\d+$/i.test(s.code||"")).sort((a,b)=>(+(a.code.slice(2)))-(+(b.code.slice(2)))); const out=[];
   for(const st of old){ const pf=stuPfx(st)||"GT", code=nextCode(pf); out.push([st.code,code,st.name]); if(!dry){ await S.db.doc("students/"+st.id).set(Object.assign(strip(st),{code,oldCode:st.code})); st.code=code; } }
