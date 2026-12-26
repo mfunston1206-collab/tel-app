@@ -787,7 +787,7 @@ const LV=Object.fromEntries(LEVELS.map(l=>[l.k,l]));
 const LV_DEF=Object.fromEntries(LEVELS.map(l=>[l.k,{n:l.n,s:l.s}])); // tên gốc – CEO đổi tên trong Khung lương theo cấp (holidays/center_cfg .lvName)
 /* Course templates: planned content for each lesson number + reminders (milestones) on the right lessons */
 const CUR=[
- {k:"L3",n:"Level 3",levels:["g3","o3"],
+ {k:"L3",n:"Level 3",levels:["g3","o3"],lp:"https://docs.google.com/document/d/1kUsuQeWb2AIPLc4aPmRFyM1a3WyrbEeWhdUyh76gZHY/edit",
   // theo LESSON PLAN LEVEL 3 – TOP NOTCH 1 (Google Doc, đối chiếu 26/12/2026)
   days:["Pronunciation L1 – Stress in sentences","Pronunciation L2 – Linking sound & contraction","Introduction (U1 L1+2)","U1 L3+4","U3 Preview","U3 L1+2","U3 L2+3","U3 L3+4","Review U3 + Preview U4 + L1","U4 L1","U4 L2","U4 L3+4",
         "Review U4 + Preview U5","Preview U5 + L1","U5 L2","U5 L2+3","U5 L4","Review U5 + Preview U6 L1","U6 L1+2","U6 L2+3","U6 L3+4","Review U6","Review khoá học","Test"],
@@ -800,7 +800,7 @@ const CUR=[
   days:["Monophthongs","Diphthongs","Consonants (p1)","Consonants (p2)","U1-L1","U1-L2+3","Review U1","U2-L12","U2-L3","Review U2 + U3-L1","U3-L1+2","U3-L2-3",
         "Review U3","U4-L12","U4-L3","U5-L12","U5-L23","Review U5 + U6-L1","U6-L23","Review U6","U7-L12","U7-L23","Review U7","Test"],
   marks:[{from:3,to:3,t:"Phát sách"},{from:12,to:12,t:"Nhận xét giữa kì"},{from:14,to:18,t:"Lễ tân chụp hình kỉ niệm với học viên"},{from:18,to:18,t:"Lễ tân nhắn lịch test"},{from:23,to:23,t:"Lễ tân gửi test tự luận"},{from:24,to:24,t:"Nhận xét cuối kì"}]},
- {k:"L2",n:"Level 2",levels:["g2","o2"],
+ {k:"L2",n:"Level 2",levels:["g2","o2"],lp:"https://docs.google.com/document/d/1RrkdnPIb-Eq6jlGuNRTMN5XzKLGXqZlD6UNOoZRqgvQ/edit",
   // theo LESSON PLAN LEVEL 2 – TOP NOTCH FUNDAMENTALS (Google Doc, đối chiếu 26/12/2026)
   days:["Pronunciation – Variation T","Pronunciation – Consonant Clusters","Pronunciation – Intonation","Pronunciation – Linking sounds","U8 L1","U8 L2","U8 L3","Review U8","U10 L1","U10 L2","U10 L3","Review U10",
         "U11 L1+2","U11 L2+3","U11 L3 + Review","U12 L1","U12 L2+3","U12 L3 + Review (p1)","Review U12 (p2) + U14 L1","U14 L1+2","U14 L3","Review U14","Review khoá học","Final Test"],
@@ -855,7 +855,10 @@ function planBox(c,sc){ const t=today(), w0=wkStart(t), d=pdate(w0); d.setDate(d
   const nx=up[0];
   return `<details class="sub-card planbox" style="margin-top:8px"${S.planOpen?" open":""}><summary><b>Nội dung buổi tiếp theo:</b> ${dm(nx.date)}${nx.time?` ${esc(nx.time)}`:""} · buổi ${nx.no?noTxt(c,nx.no):"?"}${pkgList(c)&&nx.no?` (gói ${pkNo(c,nx.no).g})`:""}${planAt(c,nx.no)?` · <b>${esc(planAt(c,nx.no))}</b>`:""} <span class="note">· xem kế hoạch 2 tuần</span></summary><div class="split" style="margin-top:6px"><span class="note">${curOf(c)?`Giáo trình ${esc(curOf(c).n)}`:"Chọn loại lớp Level 1–4 để hiện nội dung từng buổi"}</span></div>
     <div class="row" style="align-items:start;gap:16px"><div style="flex:1 1 240px;min-width:0"><span class="lbl">Tuần này</span>${A.length?`<ul style="margin:4px 0;padding-left:18px">${A.map(li).join("")}</ul>`:`<p class="note" style="margin:4px 0">Không còn buổi nào.</p>`}</div>
-    <div style="flex:1 1 240px;min-width:0"><span class="lbl">Tuần tới</span>${B.length?`<ul style="margin:4px 0;padding-left:18px">${B.map(li).join("")}</ul>`:`<p class="note" style="margin:4px 0">Không có buổi nào.</p>`}</div></div></details>`; }
+    <div style="flex:1 1 240px;min-width:0"><span class="lbl">Tuần tới</span>${B.length?`<ul style="margin:4px 0;padding-left:18px">${B.map(li).join("")}</ul>`:`<p class="note" style="margin:4px 0">Không có buổi nào.</p>`}</div></div></details>${lpLink(c,nx.no)}`; }
+/* nút mở lesson plan (Google Doc của trung tâm – trung tâm sửa trên Doc thì giáo viên luôn thấy bản mới) */
+function lpLink(c,no){ const k=curOf(c); if(!k||!k.lp||isTut(c)) return ""; const n=no||"";
+  return `<div class="actions" style="margin-top:6px;align-items:center"><a class="btn small" href="${esc(k.lp)}" target="_blank" rel="noopener">📄 Mở lesson plan ${esc(k.n)}</a>${n?`<span class="note">Buổi tiếp theo là <b>buổi ${esc(String(n))}</b> – trong file tìm “Lesson ${esc(String(n))} ·” (Cmd+F / Ctrl+F) để tới đúng buổi.</span>`:""}</div>`; }
 const markPills=(c,no)=>marksAt(c,no).map(t=>`<span class="pill mk">${esc(t)}</span>`).join(" ");
 const GRADES={ND:{n:"Newbie D",hw:300000},NC:{n:"Newbie C",hw:330000},NA:{n:"Newbie A",hw:330000},SD:{n:"Tiêu chuẩn D",hw:300000},SC:{n:"Tiêu chuẩn C",hw:330000},SS:{n:"Tiêu chuẩn S",hw:330000}};
 const gRow=b=>({g1:b,g2:b+10000,g3:b+20000,g4:b+30000,g5:b+40000});
