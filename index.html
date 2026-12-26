@@ -812,9 +812,6 @@ const curOf=c=>c&&CUR.find(x=>x.levels.includes(c.level));
 const planSplit=t=>{ const m=String(t||"").match(/^U(\d+)\s*[-/]?\s*(.+)$/i); return m?{unit:m[1],lname:m[2].trim()}:{unit:"",lname:String(t||"")}; };
 const planAt=(c,no)=>{ const k=curOf(c); return k&&no?k.days[no-1]||"":""; };
 const MARK_EXTRA=[
- {from:9,to:9,t:"Gửi list câu hỏi ôn test",d:"Gửi list câu hỏi ôn Final Test lên nhóm lớp ngay sau khi gửi homework (đã note sẵn trong lesson plan phần homework), ghim tin nhắn."},
- {from:18,to:18,t:"Cập nhật list câu hỏi ôn test",d:"Gửi list câu hỏi ôn Final Test (cập nhật) ngay sau khi gửi homework, ghim tin mới và bỏ ghim list cũ."},
- {from:22,to:22,t:"Cập nhật list câu hỏi ôn test",d:"Gửi list câu hỏi ôn Final Test (bản cuối) ngay sau khi gửi homework, ghim tin mới và bỏ ghim list cũ."},
  {from:23,to:23,t:"Dặn làm test tự luận",d:"5 phút cuối buổi: hướng dẫn học viên cách làm bài test tự luận và gửi file hướng dẫn lên nhóm. Học viên làm xong trước buổi 24."},
  // reception's routine per course (shown from 27/11/2026 so old courses don't flood the list)
  {from:4,to:4,t:"Lễ tân gửi link tự học",d:"Ngay sau buổi 4: gửi link tự học của {level} lên nhóm Zalo lớp, ghim tin nhắn.",since:"2026-11-27"},
@@ -830,7 +827,10 @@ const MARK_EXTRA=[
 const MARK_INFO={"Lễ tân gửi test tự luận":{d:"Ngay sau buổi 23: gửi link bài test tự luận lên nhóm Zalo lớp (học viên làm xong trước buổi 24)."},"Nhận xét giữa kì":{d:"Nhập nhận xét giữa kì cho từng học viên trong vòng 24h sau buổi học, kiểm tra kỹ rồi báo lễ tân trong nhóm Chăm sóc HV.",after:1},
  "Nhận xét cuối kì":{d:"Test speaking 1:1 (3–5 phút/học viên). Sau buổi: nhắn Lễ tân gửi điểm Final Test kèm mã lớp; hoàn thành nhận xét cuối khoá trong 48h rồi báo lễ tân.",after:2}};
 const REC_MARKS=new Set(["Phát sách","Lễ tân chụp hình kỉ niệm với học viên","Lễ tân nhắn lịch test","Lễ tân gửi test tự luận","Lễ tân gửi link tự học","Lễ tân đặt nhắc hẹn lịch học","Lễ tân gửi nhận xét giữa kì + form đánh giá","Lễ tân xoá nhắc hẹn lịch học","Lễ tân làm giấy chứng nhận + thư cảm ơn","Lễ tân hỏi thăm học viên + up sale","Lễ tân hỏi thăm tình hình học","Lễ tân nhắc học phí đợt 2","Lễ tân nhắn riêng học viên trước kiểm tra","Lễ tân gửi kết quả cuối khoá"]); // reception's jobs: not shown to teachers
-const marksAll=(c,no)=>{ const k=curOf(c); if(!k||!no) return []; return k.marks.concat(MARK_EXTRA).filter(m=>no>=m.from&&no<=m.to).map(m=>{ const o=Object.assign({rec:REC_MARKS.has(m.t)},m,MARK_INFO[m.t]||{}); if(o.d) o.d=o.d.replace("{level}",k.n); return o; }); };
+/* buổi gửi list câu hỏi ôn Final Test theo lesson plan từng level (26/12/2026) */
+const QLIST={L1:[9,18,22],L2:[12,18,22],L3:[9,13,22],L4:[8,16,22]};
+const qMarks=k=>(QLIST[k.k]||[9,18,22]).map((n,i)=>({from:n,to:n,t:i?"Cập nhật list câu hỏi ôn test":"Gửi list câu hỏi ôn test",d:i===0?"Gửi list câu hỏi ôn Final Test lên nhóm lớp ngay sau khi gửi homework (đã note sẵn trong lesson plan phần homework), ghim tin nhắn.":i===1?"Gửi list câu hỏi ôn Final Test (cập nhật) ngay sau khi gửi homework, ghim tin mới và bỏ ghim list cũ.":"Gửi list câu hỏi ôn Final Test (bản cuối) ngay sau khi gửi homework, ghim tin mới và bỏ ghim list cũ."}));
+const marksAll=(c,no)=>{ const k=curOf(c); if(!k||!no) return []; return k.marks.concat(qMarks(k),MARK_EXTRA).filter(m=>no>=m.from&&no<=m.to).map(m=>{ const o=Object.assign({rec:REC_MARKS.has(m.t)},m,MARK_INFO[m.t]||{}); if(o.d) o.d=o.d.replace("{level}",k.n); return o; }); };
 const marksFull=(c,no)=>marksAll(c,no).filter(m=>!(m.rec&&S.role==="teacher"));
 const marksAt=(c,no)=>marksFull(c,no).map(m=>m.t);
 const wkStart=d=>{ const x=pdate(d); x.setDate(x.getDate()-((x.getDay()+6)%7)); return dstr(x); };
