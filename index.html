@@ -900,6 +900,11 @@ Object.assign(MSG,{
   tpl:`Em chào các phụ huynh @All,\n\nLớp của các bé đã học đến Unit 13, sắp bước vào giai đoạn ôn tập cho bài Final test (sau Unit 15). Nhờ phụ huynh nhắc các bé ôn lại từ vựng và mẫu câu từ Unit 1 đến Unit 13 ở nhà, và cho các bé đi học đầy đủ các buổi ôn tập trên lớp để làm bài test thật tốt nhé ạ. Lịch test cụ thể em sẽ thông báo trước ít nhất 1 tuần ạ.\n\nTrung tâm cảm ơn phụ huynh ạ.`}],
 "kidcare":x=>[{lbl:"Hỏi thăm phụ huynh (nhắn riêng)",note:"Phụ huynh phản hồi chưa tốt: hỏi rõ, ghi nhận rồi báo quản lý trong nhóm CHĂM SÓC HV. Phản hồi về giáo viên: chuyển lại cho giáo viên.",
   tpl:`Em chào phụ huynh bé {TÊN} ạ,\n\nBé đã học cùng ${x.gv} được một thời gian rồi, phụ huynh thấy bé học thế nào ạ? Bé có thích đi học và theo kịp bài không ạ?\n\nPhụ huynh có góp ý hoặc mong muốn trung tâm lưu ý thêm điểm nào để hỗ trợ bé tốt hơn không ạ? Phụ huynh cứ chia sẻ để trung tâm và giáo viên kịp thời điều chỉnh nhé ạ. Em cảm ơn phụ huynh ❤️`}]});
+Object.assign(MSG,{"abs3":x=>[
+  {lbl:"Nhắn học viên sắp xếp học bù",note:"Tìm lớp có lịch và nội dung phù hợp với buổi học viên vắng, hỏi ý kiến quản lý, rồi điền lịch vào chỗ [ … ]. Chỉ xếp học bù trực tiếp cho buổi học viên báo vắng trước ít nhất 3 tiếng, tối đa 3 buổi trong khoá.",
+   tpl:`Hi anh/chị {TÊN}, em thấy mình đã vắng ${x.n} buổi (${x.ds}). Hiện có lớp học [thứ ...] ngày [...] lúc [giờ] có nội dung tương tự, anh/chị sắp xếp học bù được không ạ?`},
+  {lbl:"Nhắc chuyên cần",opt:1,
+   tpl:`Anh/chị {TÊN} đã vắng ${x.n} buổi rồi ạ. Mình cố gắng duy trì đi học đều từ nay đến cuối khóa để không gián đoạn lộ trình và đủ điều kiện nhận chứng nhận hoàn thành khóa học của trung tâm nhé ạ.`}]});
 const msgDid=(c,key,id)=>(((c.msgSent||{})[key])||{})[id];
 function msgBox(c,key,mt,date,only,ext){ const f=MSG[mt]; if(!f||!(curOf(c)||isKid(c))||!["ceo","manager","reception"].includes(S.role)) return ""; const x=Object.assign(msgCtx(c),ext||{}), B=f(x), A=stuOn(c,date<=today()?today():date).filter(e=>!only||only.includes(e.id));
   return `<div class="msgbox">`+B.map((b,i)=>{ const did=`${c.id}¦${key}¦${i}`, tpl=(S.msgDraft||{})[did]!=null?S.msgDraft[did]:b.tpl, L=b.grp?[]:A.filter(e=>!b.who||b.who(e)), dn=b.grp?(msgDid(c,key,i+"|g")?1:0):L.filter(e=>msgDid(c,key,i+"|"+e.id)).length, open=(S.msgOpen||{})[did]!=null?S.msgOpen[did]:(i===0&&!b.opt);
@@ -1000,7 +1005,7 @@ const COURSE={
    what:"Phương tiện, địa điểm, nghề nghiệp · các thì, so sánh, câu điều kiện · luyện thi Flyers"}};
 const courseOf=lv=>lv?COURSE[lv]||COURSE[String(lv).replace(/^o(\d)$/,"g$1")]||null:null;
 const gvnnOf=lv=>{ const k=courseOf(lv); return k&&k.gvnn||null; };
-const KID_MSG_FROM="2026-12-24";
+const KID_MSG_FROM="2026-12-24", ABS3_FROM="2026-12-24";
 const KID_MS=[[3,"Mini test sau Unit 3"],[5,"Tổng review Unit 1–5"],[7,"Tổng review Unit 1–7"],[9,"Mini test sau Unit 9"],[10,"Tổng review Unit 1–10"],[12,"Mini test sau Unit 12"],[13,"Tổng review Unit 1–13"],[15,"Final test (học xong Unit 15)"]];
 const BL_POL={group:{fee:300000,cond:"Đã đóng 100% học phí · khoá học còn ít nhất 18 buổi",end:"Quá hạn mà học viên không liên hệ: khoá học tự tiếp tục tính từ ngày hết hạn bảo lưu."},
  tut:{fee:500000,cond:"Đã đóng 100% học phí · còn ít nhất 50% khoá học",end:"Quá hạn mà học viên không liên hệ: xem như học viên tự ý thôi học, khoá học chấm dứt và học phí không còn giá trị."}};
@@ -1448,6 +1453,9 @@ function buildTasks(){ const t=today(), T=[], t1=addDays(t,1), t3=addDays(t,3);
     (c.students||[]).filter(e=>stuActive(e,t)).forEach(e=>{ const L=taught.filter(l=>l.att&&l.att[e.id]), last=L.slice(-2);
       if(last.length===2&&last.every(l=>l.att[e.id]==="A")) add(Object.assign({},base,{key:`abs2|${e.id}|${last[1].date}`,kind:"stu",teacher:"Lễ tân",rec:true,from:last[1].date,due:addDays(last[1].date,1),
         txt:`<b>${esc(e.name)}</b> vắng không phép 2 buổi liên tiếp (${last.map(l=>dm(l.date)).join(", ")}). Lễ tân gọi hoặc nhắn tin hỏi thăm lý do, động viên học viên đi học đều, rồi báo lại giáo viên ${esc(c.teacher||"")} trong nhóm Chăm sóc HV.`}));
+      /* học viên lớp người lớn vắng từ 3 buổi (có phép hoặc không phép): mỗi buổi vắng mới từ buổi thứ 3 là một việc cho lễ tân sắp xếp học bù */
+      const AB=L.filter(l=>l.att[e.id]==="A"||l.att[e.id]==="P"); if(!isKid(c)&&!isTut(c)&&AB.length>=3){ const ld=AB[AB.length-1].date; if(ld>=ABS3_FROM){ const key=`abs3|${e.id}|${ld}`, ds=AB.map(l=>ddmm(l.date)).join(", ");
+        add(Object.assign({},base,{key,kind:"stu",teacher:"Lễ tân",rec:true,from:ld,due:addDays(ld,1),txt:`Bạn nhận được thông báo này vì học viên <b>${esc(e.name)}</b>, lớp <b>${esc((c.code||c.name).split(" ")[0])}</b> đã vắng <b>${AB.length} buổi</b> (${ds}), bạn nhắn học viên để sắp xếp cho học viên học bù nhé.`+msgBox(c,key,"abs3",t,[e.id],{n:AB.length,ds})})); } }
       const NH=L.filter(l=>l.att[e.id]==="x"&&l.hw&&l.hw[e.id]===false); if(NH.length>3){ const ld=NH[NH.length-1].date; add(Object.assign({},base,{key:`hw|${e.id}|${NH.length}`,kind:"stu",teacher:"Lễ tân",rec:true,from:ld,due:addDays(ld,1),
         txt:`<b>${esc(e.name)}</b> chưa làm bài tập ${NH.length} buổi (gần nhất ${dm(ld)}). Lễ tân nhắn tin nhắc học viên làm bài, rồi báo lại giáo viên ${esc(c.teacher||"")} trong nhóm Chăm sóc HV.`})); } });
     if(!isTut(c)&&sc.done>=12){ const r18=sc.rows.find(r=>r.no===18);
