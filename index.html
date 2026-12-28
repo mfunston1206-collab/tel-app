@@ -945,6 +945,9 @@ Object.assign(MSG,{
    tpl:`Hi anh/chị {TÊN}, trung tâm có gửi bưu phẩm cho mình, dự kiến giao vào [ngày ...]. Anh/chị để ý điện thoại giúp em nhé ạ ❤️`}]:[]),
 "kem1":x=>[{lbl:"Còn 1 buổi, học viên chưa phản hồi – người lớn",tpl:`Hi anh/chị {TÊN}, mình đã học ${x.dn} buổi, vậy là còn 1 buổi nữa sẽ kết thúc khóa học. Hiện team chưa nhận được thông tin gia hạn khóa học của mình, nên lớp sẽ học thêm 1 buổi rồi tạm dừng. Nếu anh/chị vẫn muốn tiếp tục đồng hành cùng team, anh/chị liên hệ em để gia hạn nhé ạ.`},
   {lbl:"Còn 1 buổi, học viên chưa phản hồi – kid (nhắn phụ huynh)",opt:1,tpl:`Em chào phụ huynh bé {TÊN} ạ, bé đã học ${x.dn} buổi, vậy là còn 1 buổi nữa sẽ kết thúc khóa học. Hiện trung tâm chưa nhận được thông tin gia hạn của bé, nên lớp sẽ học thêm 1 buổi rồi tạm dừng. Nếu phụ huynh muốn bé học tiếp, phụ huynh liên hệ em để gia hạn nhé ạ.`}]});
+Object.assign(MSG,{"buok":x=>{ const o=kemCtx(x.c), st=(x.c.students||[]).filter(e=>!e.left), hv=st.map(e=>gName(e.name)).join(" và ")||"[tên học viên]", where=o.onl?"trên Zoom":(/\d/.test(o.rm)?"tại phòng số "+o.rm.match(/\d+/)[0]:"tại phòng số [...]"), when=`${wdVN(x.to)} ngày ${ddmm(x.to)} lúc ${x.tm||"[giờ]"}`;
+  return [{lbl:"Chốt lịch học bù lên nhóm lớp – người lớn",grp:1,note:`Gửi lên nhóm Zalo lớp, rồi cài nhắc hẹn trên nhóm: LỊCH HỌC NGÀY ${ddmm(x.to)} ${wdVN(x.to).toUpperCase()} ${x.tm||"[GIỜ]"}. Ghi buổi nghỉ vào sheet điểm danh.`,tpl:`Dạ em chốt buổi học bù của anh/chị ${hv} vào ${when}, ${where} ạ. Em đã cài nhắc hẹn trên nhóm để mình tiện theo dõi nhé.`},
+    {lbl:"Chốt lịch học bù – học viên kid (gửi phụ huynh)",grp:1,opt:1,tpl:`Dạ em chốt buổi học bù của bé ${hv} vào ${when}, ${where} ạ. Em đã cài nhắc hẹn trên nhóm để phụ huynh tiện theo dõi nhé.`}]; }});
 const msgDid=(c,key,id)=>(((c.msgSent||{})[key])||{})[id];
 function msgBox(c,key,mt,date,only,ext){ const f=MSG[mt]; if(!f||!(curOf(c)||isKid(c)||isTut(c)||mt==="kgrec")||!["ceo","manager","reception"].includes(S.role)) return ""; const x=Object.assign(msgCtx(c),ext||{}), B=f(x), A=stuOn(c,date<=today()?today():date).filter(e=>!only||only.includes(e.id));
   return `<div class="msgbox">`+B.map((b,i)=>{ const did=`${c.id}¦${key}¦${i}`, tpl=(S.msgDraft||{})[did]!=null?S.msgDraft[did]:b.tpl, L=b.grp?[]:A.filter(e=>!b.who||b.who(e)), dn=b.grp?(msgDid(c,key,i+"|g")?1:0):L.filter(e=>msgDid(c,key,i+"|"+e.id+(b.tpl2?"|2":""))).length, open=(S.msgOpen||{})[did]!=null?S.msgOpen[did]:(i===B.findIndex(y=>!y.opt));
@@ -1047,7 +1050,7 @@ const COURSE={
    what:"Phương tiện, địa điểm, nghề nghiệp · các thì, so sánh, câu điều kiện · luyện thi Flyers"}};
 const courseOf=lv=>lv?COURSE[lv]||COURSE[String(lv).replace(/^o(\d)$/,"g$1")]||null:null;
 const gvnnOf=lv=>{ const k=courseOf(lv); return k&&k.gvnn||null; };
-const KID_MSG_FROM="2026-12-24", ABS3_FROM="2026-12-24";
+const KID_MSG_FROM="2026-12-24", ABS3_FROM="2026-12-24", BUOK_FROM=Date.parse("2026-12-28T00:00:00+07:00");
 const KID_MS=[[3,"Mini test sau Unit 3"],[5,"Tổng review Unit 1–5"],[7,"Tổng review Unit 1–7"],[9,"Mini test sau Unit 9"],[10,"Tổng review Unit 1–10"],[12,"Mini test sau Unit 12"],[13,"Tổng review Unit 1–13"],[15,"Final test (học xong Unit 15)"]];
 const BL_POL={group:{fee:300000,cond:"Đã đóng 100% học phí · khoá học còn ít nhất 18 buổi",end:"Quá hạn mà học viên không liên hệ: khoá học tự tiếp tục tính từ ngày hết hạn bảo lưu."},
  tut:{fee:500000,cond:"Đã đóng 100% học phí · còn ít nhất 50% khoá học",end:"Quá hạn mà học viên không liên hệ: xem như học viên tự ý thôi học, khoá học chấm dứt và học phí không còn giá trị."}};
@@ -1537,6 +1540,11 @@ function buildTasks(){ const t=today(), T=[], t1=addDays(t,1), t3=addDays(t,3);
     S.lessons.filter(l=>l.classId===c.id&&l.kind==="stuabs"&&!am[l.id]&&!l.movedTo&&l.date>="2026-12-01").forEach(l=>{ const st=sById(((c.students||[])[0]||{}).sid)||{}, tn=l.teacher||teacherOn(c,l.date)||c.teacher||"";
       add({c,tag:c.code||c.name,teacher:tn,store:"class",noRec:true,key:`bu|${l.date}`,kind:"stu",from:l.date,due:stuBuDue(l),
         txt:`Lớp kèm – <b>học viên nghỉ ${dm(l.date)}</b> (${absLbl(l)}, không trừ buổi)${st.name?` – <b>${esc(st.name)}</b>`:""}: giáo viên <b>sắp xếp dạy bù trong 7 ngày sau khi học viên đi học lại</b> (${stuBuDue(l)?`hạn ${dm(stuBuDue(l))}`:"Học viên chưa đi học lại nên chưa tính hạn"}). Hẹn ngày với học viên rồi bấm <b>Hẹn buổi bù</b> ở buổi nghỉ trong lịch lớp. Không sắp xếp được thì giáo viên ghi giải trình để CEO / quản lý nắm.${buWhyBox(c,l)}`}); }); });
+  /* lớp kèm: giáo viên đã hẹn buổi bù → lễ tân chốt lịch trên nhóm lớp và cài nhắc hẹn (quản lý, CEO cùng thấy); đổi ngày bù → việc mới */
+  S.classes.filter(c=>c.active!==false&&!c.coverOnly&&isTut(c)).forEach(c=>{ S.lessons.filter(l=>l.classId===c.id&&(l.kind==="stuabs"||l.kind==="off")&&l.movedTo&&l.at&&l.at>=BUOK_FROM&&l.movedTo>=addDays(t,-7)).forEach(l=>{
+    const d0=dstr(new Date(l.at)), tn=teacherOn(c,l.movedTo)||l.teacher||c.teacher||"", st=(c.students||[]).filter(e=>!e.left).map(e=>esc(e.name)).join(", "), tm=String(l.movedTime||timeOn(c,l.movedTo)||"").slice(0,5), key=`buok|${l.date}|${l.movedTo}`;
+    add({c,tag:c.code||c.name,teacher:"Lễ tân",store:"class",rec:true,mgr:true,key,kind:"stu",from:d0,due:addDays(d0,1),
+      txt:`Giáo viên <b>${esc(tn)}</b> đã hẹn buổi bù${st?` cho <b>${st}</b>`:""} (lớp ${esc((c.code||c.name).split(" ")[0])}): buổi ${l.kind==="off"?"lớp nghỉ":"nghỉ"} ${dm(l.date)} → bù <b>${wdVN(l.movedTo)}, ${ddmm(l.movedTo)}${tm?" lúc "+esc(tm):""}</b>. Lễ tân chốt lịch trên nhóm lớp và cài nhắc hẹn <i>LỊCH HỌC NGÀY ${ddmm(l.movedTo)} ${wdVN(l.movedTo).toUpperCase()} ${esc(tm)}</i>.`+msgBox(c,key,"buok",t,null,{to:l.movedTo,tm})}); }); });
   // tutoring: every other absence (charged, or absent while the class still ran) → reception takes care of the student
   if(staff()) S.classes.filter(c=>c.active!==false&&!c.coverOnly&&isTut(c)).forEach(c=>{ const am=absMap(c), nm=id=>{ const e=(c.students||[]).find(x=>x.id===id)||(c.students||[])[0]||{}; return e.name||""; };
     S.lessons.filter(l=>l.classId===c.id&&l.date>="2026-12-07"&&!l.movedTo).forEach(l=>{
