@@ -1508,11 +1508,11 @@ function buildTasks(){ const t=today(), T=[], t1=addDays(t,1), t3=addDays(t,3);
     flexWarn(c).forEach((w,i)=>{ const w0=wkStart(t); add(Object.assign({},base,{key:`flex|${i?addDays(w0,7):w0}`,kind:"new",from:t,due:addDays(w0,i?13:6),auto:1,txt:"Lịch linh hoạt: "+w+" Bấm + Hẹn buổi học trong lớp."})); });
     if(!c.noKickoff&&!isTut(c)&&c.start>t&&c.start<=addDays(t,5)) add(Object.assign({},base,{key:`kgrem|${c.start}`,kind:"new",from:addDays(c.start,-5),due:addDays(c.start,-1),teacher:"Lễ tân",rec:true,
       txt:`Khai giảng ${dm(c.start)}: <b>cài nhắc hẹn lịch khai giảng</b> trên nhóm Zalo lớp (trước ngày khai giảng). Nhắc hẹn lịch học hằng tuần thì cài sau buổi 1.`}));
-    if(!c.noKickoff&&c.start>t&&c.start<=t3) add(Object.assign({},base,{key:`new|${c.start}`,kind:"new",from:addDays(c.start,-3),due:c.start,
+    if(!c.noKickoff&&c.start>t&&c.start<=t3) add(Object.assign({},base,{key:`new|${c.start}`,kind:"new",noRec:true,from:addDays(c.start,-3),due:c.start,
       txt:kgPrepTxt(c)})); });
   // ngày khai giảng: mỗi giáo viên 1 thông báo gom các lớp khai giảng hôm nay
   { const byT={}; S.classes.filter(c=>c.active!==false&&!c.coverOnly&&!c.noKickoff&&!isTut(c)&&c.start===t&&c.teacher).forEach(c=>(byT[c.teacher]=byT[c.teacher]||[]).push(c));
-    Object.entries(byT).forEach(([who,L])=>{ const c0=L[0]; add({c:c0,tag:c0.code||c0.name,teacher:who,store:"class",key:`kgday|${t}`,kind:"new",from:t,due:t,
+    Object.entries(byT).forEach(([who,L])=>{ const c0=L[0]; add({c:c0,tag:c0.code||c0.name,teacher:who,store:"class",key:`kgday|${t}`,kind:"new",noRec:true,from:t,due:t,
       txt:`Bạn nhận được thông báo này vì bạn có <b>${L.length} lớp khai giảng hôm nay</b>: ${L.map(c=>`<b>${esc((c.code||c.name).split(" ")[0])}</b> (${esc(String(timeOn(c,t)||"").slice(0,5)||"—")})`).join(", ")}. Bạn vui lòng thực hiện các công việc bên dưới trên lớp:<ul style="margin:6px 0 0 18px;padding:0"><li>Điểm danh 10–15 phút sau khi vào lớp, báo học viên vắng cho CS trong nhóm CHĂM SÓC HV.</li><li>Orientation 15–20 phút bằng PPTX orientation: giá trị khoá 24 buổi, học trên lớp, luyện tập online, speaking, video. Giáo viên và học viên giới thiệu bản thân (name, age, where you live, job).</li><li>Dạy bài buổi 1 theo slide và note dưới slide.</li><li>Giao homework cuối buổi: lấy trong lesson plan phần Homework, gửi lên nhóm lớp, nhắc hạn nộp, đặt nhắc hẹn "Deadline nộp homework" trên Zalo.</li><li>Sau buổi: gửi nhận xét buổi học, chụp 2 hình và 2 video gửi nhóm CHĂM SÓC HV, rồi báo cáo vào nhóm Hỗ trợ GV.</li></ul>${L.map(c=>lpLink(c,1)).join("")}`}); }); }
   // tuition: remind the parent when ≤ 4 lessons are left or money is owed (reception)
   if(feeOK()&&S.fees.length) S.classes.filter(c=>c.active!==false&&!c.coverOnly).forEach(c=>(c.students||[]).forEach(e=>{ if(!e.sid||stuState(e)!=="active") return; const tt=tuition(c,e), A=feeAlert(c,tt); if(!A.on) return;
@@ -1624,7 +1624,7 @@ function buildTasks(){ const t=today(), T=[], t1=addDays(t,1), t3=addDays(t,3);
     const ev=[]; (c.history||[]).forEach(h=>{ if(h.at&&h.teacher===c.teacher&&dstr(new Date(h.at))>=addDays(t,-14)) ev.push({from:h.from,prev:h.prev||"",d:dstr(new Date(h.at)),key:`takeover|${h.from}`}); });
     if(c.createdAt&&!isTut(c)){ const d=dstr(new Date(c.createdAt)); if(d>=addDays(t,-14)&&c.start&&d>addDays(c.start,3)) ev.push({from:d,prev:"",d,key:`takeover|new`}); }
     ev.forEach(x=>{ const done=sc.rows.filter(r=>r.lesson&&r.lesson.kind==="taught"&&r.date<x.from).length, nx=sc.rows.find(r=>r.status==="planned"&&r.date>=x.from&&r.date>=t)||sc.rows.find(r=>r.status==="planned"&&r.date>=x.from);
-      add({c,tag:c.code||c.name,teacher:c.teacher,store:"class",key:x.key,kind:"new",from:x.d,due:nx?nx.date:addDays(x.d,2),
+      add({c,tag:c.code||c.name,teacher:c.teacher,store:"class",key:x.key,kind:"new",noRec:true,from:x.d,due:nx?nx.date:addDays(x.d,2),
         txt:`<b>Bạn nhận lớp ${cc}${k?` (${esc(k.n)})`:""}${x.prev?` từ giáo viên ${esc(x.prev)}`:""} – lớp đang học đến buổi ${nx&&nx.no?nx.no-1:done}${sc.total?`/${sc.total}`:""}.</b>${nx?` Buổi dạy đầu tiên của bạn: <b>${dm(nx.date)}${nx.time?` ${esc(nx.time)}`:""}</b> – buổi ${nx.no||"?"}${planAt(c,nx.no)?` · <b>${esc(planAt(c,nx.no))}</b>`:""}.`:""}<ol style="margin:6px 0 0 18px;padding:0">
           <li>Vào nhóm Zalo lớp, gửi tin chào lớp: giới thiệu bản thân và nói rõ từ buổi nào ${MALE_T.test(c.teacher)?"thầy":"cô"} dạy lớp.</li>
           <li>Đọc lesson plan buổi ${nx&&nx.no||"tiếp theo"}${k&&k.lp?lpLink(c,nx&&nx.no):", "}xem lại nội dung 2–3 buổi gần nhất để nối bài.</li>
