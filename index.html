@@ -3389,7 +3389,7 @@ async function regSave(){ if(!S.db) return; const all=regRows(), E=S.regEdit, r=
     r.by=S.uid||""; r.at=Date.now();
     if(E){ const d=(S.regDocs||[]).find(d=>d.id===E.doc); if(!d) throw new Error("doc"); r.n=E.n; const rows=(d.rows||[]).map(z=>z.n===E.n?r:z); await S.db.doc("students/"+d.id).set(Object.assign({},d,{id:undefined,rows,at:Date.now()})); }
     else { r.n=Math.max(0,...all.map(z=>+z.n||0))+1; r.created=today(); await S.db.doc("students/_reg_x"+uid()).set({rows:[r],at:Date.now()}); }
-    $("#regFormBox").innerHTML=""; S.regEdit=null; $("#rg-q").value=""; $("#rg-st").value=""; toast(E?"Đã lưu thay đổi":`Đã thêm hồ sơ ${r.code||""}${ac?" và xếp vào lớp "+(ac.code||ac.name):""}`); renderReg(); }
+    $("#regFormBox").innerHTML=""; S.regEdit=null; $("#rg-q").value=""; $("#rg-st").value=""; toast(E?"Đã lưu thay đổi":`Đã thêm hồ sơ ${r.code||""}${ac?" và xếp vào lớp "+(ac.code||ac.name):""}`); renderReg();  setTimeout(regSync,1500); }
   catch(err){ w.textContent="Không lưu được, thử lại."; } }
 function renderStu(){ if(!staff()) return; SCM=new WeakMap(); document.body.classList.toggle("nofee",!feeOK());
   const miss=S.classes.reduce((a,c)=>a+(c.students||[]).filter(e=>!e.sid).length,0);
@@ -3614,6 +3614,14 @@ async function exportStudents(){ if(!S.dl) return toast("Không tải được f
   sh.push(["Ghi chu",sheet(notes,[10,16,12,22,22,14,70])]);
   try{ await S.dl.save({filename:`TEL-hoc-vien-${today()}.xlsx`,data:xlsxBlob(sh)}); toast("Đã tải file thông tin học viên"); }catch(err){ if(!err||err.code!=="declined") toast("Không tải được file"); } }
 document.addEventListener("click",e=>{ if(e.target.closest("[data-stuxlsx]")) exportStudents(); });
+/* Mục đích học, Công việc lễ tân điền trong Hồ sơ đăng ký → chép sang học viên trong lớp để giáo viên thấy ở danh sách học viên của lớp (không ghi đè nội dung giáo viên tự điền) */
+let regSyncBusy=false;
+async function regSync(){ if(regSyncBusy||!S.db||!["ceo","manager","reception"].includes(S.role)) return; regSyncBusy=true;
+  try{ const want={}; regRows().forEach(r=>{ if(!r.goal&&!r.job) return; const m=regLink(r), sid=r.sid||(m&&m.e&&m.e.sid&&!m.guess?m.e.sid:""); if(sid) want[sid]={goal:r.goal||"",job:r.job||""}; });
+    const nd=(e,k)=>{ const w=want[e.sid]; return w&&w[k]&&e[k]!==w[k]&&(!e[k]||e.infoSrc==="reg"); };
+    for(const c of S.classes.filter(c=>!c.coverOnly)){ if(!(c.students||[]).some(e=>e.sid&&(nd(e,"goal")||nd(e,"job")))) continue;
+      await setClassStudents(c,L=>L.map(e=>{ if(!e.sid||!(nd(e,"goal")||nd(e,"job"))) return e; const x=Object.assign({},e), w=want[e.sid]; if(nd(e,"goal")) x.goal=w.goal; if(nd(e,"job")) x.job=w.job; x.infoSrc="reg"; return x; })); } }catch(err){} regSyncBusy=false; }
+setInterval(regSync,120000); setTimeout(regSync,8000);
 async function setClassStudents(c,fn){ const doc=strip(c); doc.students=fn((c.students||[]).map(e=>Object.assign({},e))); doc.at=Date.now(); await S.db.doc(cPath(c)).set(doc); }
 async function migrateStudents(){ if(!S.db) return; let n=0;
   try{ for(const c of S.classes){ const miss=(c.students||[]).filter(e=>!e.sid); if(!miss.length) continue;
