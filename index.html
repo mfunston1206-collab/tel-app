@@ -184,7 +184,7 @@ tr.warnrow td{background:var(--warn-soft)}
 .seg button.on{background:var(--navy,#1f3a6d);color:#fff}
 .pblk{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 12px} .pblk h3{margin:-12px -14px 10px;padding:8px 14px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;background:var(--navy);color:var(--navy-ink);border-radius:13px 13px 0 0;font-size:16px}
 .pblk h3 .note{color:var(--navy-ink);opacity:.85} .pblk h3 .tname{font-weight:800;letter-spacing:.01em} .pblk h3 .ttot{font-size:13px;font-weight:700;background:var(--surface);color:var(--navy);border-radius:999px;padding:3px 12px}
-.mgrnote{border:2px solid #e0a100;background:#fff6d6;color:#3a2a00;border-radius:12px;padding:12px 16px;margin:0 0 14px;font-size:14px;line-height:1.55} .mgrnote h3{margin:0 0 6px;font-size:15px;color:#8a5a00} .mgrnote ul{margin:4px 0 0 18px;padding:0} .mgrnote .no{color:#a12a2a} @media (prefers-color-scheme:dark){.mgrnote{background:#3a2f0f;color:#f6e7c1;border-color:#c99a2e}.mgrnote h3{color:#f3c76b}.mgrnote .no{color:#ff9a9a}}
+.mgrnote,.infonote{border:2px solid #e0a100;background:#fff6d6;color:#3a2a00;border-radius:12px;padding:12px 16px;margin:0 0 14px;font-size:14px;line-height:1.55} .mgrnote h3{margin:0 0 6px;font-size:15px;color:#8a5a00} .mgrnote ul{margin:4px 0 0 18px;padding:0} .mgrnote .no{color:#a12a2a} @media (prefers-color-scheme:dark){.mgrnote{background:#3a2f0f;color:#f6e7c1;border-color:#c99a2e}.mgrnote h3{color:#f3c76b}.mgrnote .no{color:#ff9a9a}}
 .pblk{scroll-margin-top:12px} .ptbl{font-size:13px} .ptbl th,.ptbl td{padding:5px 6px} .ptbl th{font-size:11px} .ptbl .linkbtn{font-size:13px!important;padding:2px 8px} .ptbl .pgr{font-size:11px;display:block} .ptbl .pst .note{font-size:11px} .ptbl .pst .btn{padding:2px 8px;font-size:12px} .ptbl .pill{font-size:11px} #senCard>summary::-webkit-details-marker,#ptCard>summary::-webkit-details-marker{display:none} #ptCard>summary{list-style:none} .pblk h3[data-ptog]{cursor:pointer} .pblk:not(.open) h3{margin-bottom:-12px;border-radius:13px} .pblk h3 .ptw{font-size:13px;width:12px} .pblk h3 .note{font-size:13px} .pblk h3 .pill{font-size:12px}
 .pblk h3 .hxlsx{margin-left:auto;font:700 12px var(--body);color:var(--navy-ink);background:transparent;border:1.5px solid var(--navy-ink);border-radius:999px;padding:4px 12px;cursor:pointer}
 .pblk h3 .hxlsx:hover{background:var(--navy-ink);color:var(--navy)} .pblk table td,.pblk table th{padding:6px 8px} .pblk tr.sub td{background:var(--bg);font-weight:700} .pblk tr.tot td{border-top:2px solid var(--ink);font-weight:800;font-size:15px}
@@ -3569,9 +3569,17 @@ function renderProfile(){ const box=$("#stuProfile"), s=sById(S.stuOpen); if(!s)
 /* registration record(s) of this student (from Hồ sơ đăng ký) */
 function regsOf(s){ const dg=v=>String(v||"").replace(/\D/g,""), ph=[s.phone,s.zalo].map(dg).filter(x=>x.length>=9);
   return regRows().filter(r=>{ if(r.sid) return r.sid===s.id; const m=regLink(r); if(m&&m.e&&m.e.sid===s.id) return true; return ph.length&&ph.some(p=>dg(r.phone).includes(p)); }); }
-function profReg(s){ const R=regsOf(s); if(!R.length) return "";
+/* học viên này đã giới thiệu ai: dò ô "Được giới thiệu bởi học viên" của các hồ sơ khác theo mã học viên, không có mã thì theo họ tên đầy đủ (chỉ khi tên không trùng) */
+function refsBy(s,R){ const nn=v=>String(v||"").toLowerCase().normalize("NFC").replace(/\s+/g," ").trim(), all=regRows();
+  const codes=[...new Set([s.code,s.oldCode,...R.map(r=>r.code)].filter(Boolean).map(x=>String(x).toUpperCase()))], names=[...new Set([s.name,...R.map(r=>r.full)].filter(Boolean).map(nn))];
+  const uniqName=n=>all.filter(r=>nn(r.full)===n).length<=1;
+  return all.filter(r=>{ if(!r.ref||R.includes(r)) return false; const ref=String(r.ref), cs=(ref.toUpperCase().match(/\b(GT|KI|K|HV)\d+\b/g)||[]);
+    if(cs.length) return cs.some(c=>codes.includes(c)); const nm=nn(ref.split(/[(–-]/)[0]); return nm&&names.includes(nm)&&uniqName(nm); }); }
+function profReg(s){ const R=regsOf(s), RB=refsBy(s,R);
+  const refH=RB.length?`<div class="infonote" style="margin:0 0 10px">🤝 <b>Đã giới thiệu ${RB.length} học viên:</b> ${RB.map(r=>{ const why=String(r.ref).split(/\)\s*[–-]\s*|\s[–-]\s/).slice(1).join(" – ").trim(); return `${esc(r.full||r.tv||"")}${r.code||r.start?` (${[r.code,r.start].filter(Boolean).map(esc).join(", ")}${why?" – "+esc(why):""})`:why?` (${esc(why)})`:""}`; }).join(" · ")}</div>`:"";
+  if(!R.length) return refH?`<h3>Hồ sơ đăng ký</h3>${refH}`:"";
   const F=[["code","Mã hồ sơ"],["full","Họ tên đầy đủ"],["phone","Số điện thoại / Zalo"],["kid","Phụ huynh / tuổi bé"],["birth","Năm sinh"],["addr","Địa chỉ"],["job","Công việc"],["need","Nhu cầu học"],["goal","Mục đích học"],["src","Nguồn"],["ref","Được giới thiệu bởi học viên"],["cls","Lớp (hồ sơ)"],["level","Level"],["mode","Hình thức"],["start","Bắt đầu học"],["dep","Ngày cọc"],["paid","Đóng đủ học phí"],["fee","Học phí thực thu"],["st","Trạng thái"],["ncls","Số lớp đã đăng ký (theo sheet cũ)"],["prog","Chương trình tham gia"],["act","Hoạt động khác"],["link","Link nhóm lớp"]];
-  return `<h3>Hồ sơ đăng ký</h3>`+R.map(r=>`<div class="sub-card" style="margin:0 0 8px"><dl class="regdl">${F.filter(([k])=>r[k]).map(([k,l])=>`<dt>${l}</dt><dd>${/^https?:/.test(r[k])?`<a href="${esc(r[k])}" target="_blank" rel="noopener">${esc(r[k])}</a>`:esc(r[k])}</dd>`).join("")}</dl></div>`).join(""); }
+  return `<h3>Hồ sơ đăng ký</h3>${refH}`+R.map(r=>`<div class="sub-card" style="margin:0 0 8px"><dl class="regdl">${F.filter(([k])=>r[k]).map(([k,l])=>`<dt>${l}</dt><dd>${/^https?:/.test(r[k])?`<a href="${esc(r[k])}" target="_blank" rel="noopener">${esc(r[k])}</a>`:esc(r[k])}</dd>`).join("")}</dl></div>`).join(""); }
 /* every note about the student, newest first */
 function noteList(s,X){ const N=[], add=(d,src,where,who,txt)=>{ if(txt&&String(txt).trim()) N.push({d:d||"",src,where:where||"",who:who||"",txt:String(txt).trim()}); };
   add(s.created||"","Hồ sơ học viên","","",s.note);
@@ -4769,8 +4777,8 @@ function renderCrm(){ subLeads(); const box=$("#crmBody"); if(!box) return; cons
 const kemRsps=id=>(S.lessons||[]).filter(l=>l.kind==="kemrsp"&&l.req===id).sort((a,b)=>(a.at||0)-(b.at||0));
 const kemMine=id=>(S.lessons||[]).find(l=>l.kind==="kemrsp"&&l.req===id&&(l._k===S.uid||S.role==="teacher"))||null;
 function kemPanel(a){ const st=a.st||"open", acc=a.acc||[], boss=["ceo","manager","reception"].includes(S.role), me=myTeacher();
-  let h=st==="arranging"?`<div class="mgrnote" style="margin:0 0 10px">🗓 <b>Đang sắp xếp với học viên</b> · giáo viên được chọn: <b>${esc((a.tch||{}).name||"")}</b>${(a.tch||{}).uid===S.uid?". Lễ tân sẽ phản hồi bạn qua tin nhắn Zalo về thông tin lớp cụ thể.":""}</div>`
-    :acc.length?`<div class="mgrnote" style="margin:0 0 10px">✅ <b>Đã có ${acc.length} giáo viên chấp nhận</b>${boss?": "+acc.map(x=>esc(x.name)).join(", "):""}. Lễ tân đang xem để chọn giáo viên.</div>`:"";
+  let h=st==="arranging"?`<div class="infonote" style="margin:0 0 10px">🗓 <b>Đang sắp xếp với học viên</b> · giáo viên được chọn: <b>${esc((a.tch||{}).name||"")}</b>${(a.tch||{}).uid===S.uid?". Lễ tân sẽ phản hồi bạn qua tin nhắn Zalo về thông tin lớp cụ thể.":""}</div>`
+    :acc.length?`<div class="infonote" style="margin:0 0 10px">✅ <b>Đã có ${acc.length} giáo viên chấp nhận</b>${boss?": "+acc.map(x=>esc(x.name)).join(", "):""}. Lễ tân đang xem để chọn giáo viên.</div>`:"";
   if(st==="open"&&a.at){ const dl=new Date(a.at+48*3600e3); h+=`<p style="margin:0 0 8px">⏰ Hạn phản hồi: <b>${String(dl.getHours()).padStart(2,"0")}:${String(dl.getMinutes()).padStart(2,"0")} ${dm(dstr(dl))}</b> (48 tiếng). Mỗi giáo viên bấm <b>Nhận lớp</b> hoặc <b>Từ chối</b>.</p>`; }
   if(S.role==="teacher"||(me&&!boss)){ const r=kemMine(a.id);
     h+=r?`<p style="margin:0 0 8px">Bạn đã <b>${r.ans==="yes"?"✅ nhận lớp":"❌ từ chối"}</b>${r.reason||r.note?`: <i>${esc(r.reason||r.note)}</i>`:""}.</p>`:"";
