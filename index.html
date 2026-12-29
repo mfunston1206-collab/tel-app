@@ -605,7 +605,8 @@ details summary{cursor:pointer;font-weight:600}
       </form>
     </div>
     <div class="card"><h2>Khung lương theo cấp</h2><div class="tablewrap" id="scaleTable"></div><div id="lvNameBox"></div><div id="rateReqBox"></div>
-      <p class="note" style="margin:0">Theo “Cơ chế lương giáo viên”. Lớp kèm cấp C, A, S dùng mức cấp D cùng khung. Lớp đông online có mức bằng lớp offline trừ <span class="onlineDiff">10.000</span>. Giáo viên nước ngoài: 550.000/90 phút. Tổng lương tháng làm tròn đến 1.000đ.</p></div>
+      <p class="note" style="margin:0">Theo “Cơ chế lương giáo viên”. Lớp kèm cấp C, A, S dùng mức cấp D cùng khung. Lớp đông online có mức bằng lớp offline trừ <span class="onlineDiff">10.000</span>. Giáo viên nước ngoài: 550.000/90 phút. Tổng lương tháng làm tròn đến 1.000đ.</p>
+      <p class="note" style="margin:6px 0 0"><b>Lớp kèm:</b> mức trong bảng là cho <b>60 phút</b> (áp dụng từ các buổi tháng 12/2026). Buổi kèm 90 phút được tính 1,5 lần mức trong bảng.</p></div>
       <div class="card" id="bdayCard"></div>
   </section>
 
@@ -1135,10 +1136,12 @@ function applyRnd(v,mode){ v=+v||0; if(mode==="1k") return Math.round(v/1000)*10
 const rnd=(v,t)=>applyRnd(v,"none"); // 25/12/2026: bỏ làm tròn từng buổi (kể cả giáo viên nước ngoài) – chỉ làm tròn tổng lương tháng đến 1.000đ
 const scaleRate=(t,lv)=>{ const g=tPay(t).grade; return g&&GR[g]?+GR[g][lv]||0:0; };
 const gridRate=(t,lv)=>+((tPay(t).rates||{})[lv])||scaleRate(t,lv);
-function rateOf(t,lv){ if(!t) return null; const b=lv&&lv[0]==="o"?"g"+lv.slice(1):lv; let r=b?gridRate(t,b):0;
-  if(r){ if(b!==lv) r=Math.max(0,r-(+PS().onlineDiff||0)); return {rate:r,per:levelMin(b)}; }
+/* 29/12/2026 (CEO): khung lương lớp kèm là mức cho 60 phút, áp dụng từ các buổi tháng 12/2026 – buổi 90 phút = 1,5 lần mức trong bảng */
+const KEM60_FROM="2026-12-01";
+function rateOf(t,lv,d){ if(!t) return null; const b=lv&&lv[0]==="o"?"g"+lv.slice(1):lv; let r=b?gridRate(t,b):0;
+  if(r){ if(b!==lv) r=Math.max(0,r-(+PS().onlineDiff||0)); return {rate:r,per:(LV[b]||{}).t==="tutor"&&(!d||d>=KEM60_FROM)?60:levelMin(b)}; }
   const p=tPay(t); if(+p.rate) return {rate:+p.rate,per:+p.per||90}; if(isForeign(t)) return {rate:550000,per:90}; return null; }
-function lessonRate(t,c,cover,dur){ const own=rateOf(t,c.level), cp=S.pay["c_"+c.id], own2=cp&&cp.byTeacher&&+cp.byTeacher[t.name]; if(own2) return {rate:own2,per:+c.minutes||90}; const alt=cp&&dur&&cp.byMin&&+cp.byMin[dur], cr=alt?{rate:alt,per:+dur}:cp&&+cp.rate?{rate:+cp.rate,per:+cp.per||+c.minutes||90}:null;
+function lessonRate(t,c,cover,dur,d){ const own=rateOf(t,c.level,d), cp=S.pay["c_"+c.id], own2=cp&&cp.byTeacher&&+cp.byTeacher[t.name]; if(own2) return {rate:own2,per:+c.minutes||90}; const alt=cp&&dur&&cp.byMin&&+cp.byMin[dur], cr=alt?{rate:alt,per:+dur}:cp&&+cp.rate?{rate:+cp.rate,per:+cp.per||+c.minutes||90}:null;
   let r=cover?(own||cr):(cr||own); if(r&&r!==cr&&c.special&&isTut(c)) r={rate:r.rate+(+PS().specialPlus||0),per:r.per}; return r; }
 /* ---------- lessons, absences, schedule ---------- */
 /* lớp kèm: buổi nghỉ vượt số buổi cho phép → chờ CEO duyệt mới trừ buổi (từ 01/12/2026). Chờ duyệt: chưa trừ, chưa nhắc dạy bù. dedOk = CEO duyệt trừ; waive = không trừ */
@@ -1197,7 +1200,7 @@ function schedule(c){
 const attCount=l=>{ const v=Object.values(l.att||{}); return {x:v.filter(a=>a==="x").length,P:v.filter(a=>a==="P").length,A:v.filter(a=>a==="A").length,hw:Object.values(l.hw||{}).filter(Boolean).length}; };
 /* ---------- pay engine ---------- */
 function lessonEntries(l,am){ const c=cById(l.classId); if(!c) return []; const t=tByName(l.teacher); if(!t) return [];
-  const min0=+c.minutes||90, kdur=isKid(c)&&l.kind==="taught"&&+l.duration?+l.duration:0, min=kdur||min0, cover=isCoverL(c,l), r=lessonRate(t,c,cover,min)||{rate:0,per:90}, full=rnd(r.rate*min/r.per,t); // kid classes: pay by the lesson's real length
+  const min0=+c.minutes||90, kdur=isKid(c)&&l.kind==="taught"&&+l.duration?+l.duration:0, min=kdur||min0, cover=isCoverL(c,l), r=lessonRate(t,c,cover,min,l.date)||{rate:0,per:90}, full=rnd(r.rate*min/r.per,t); // kid classes: pay by the lesson's real length
   if(l.kind==="stuabs"){ if(!(am||absMap(c))[l.id]) return []; return [{t,l,c,kind:"noshow",min:0,pay:Math.round(full*(+PS().noshowPct||0)/100),r,note:"Học viên nghỉ quá mức – trừ buổi"}]; }
   if(l.kind!=="taught") return [];
   const f=l.foreign&&+l.foreignMin>0?tByName(l.foreign):null;
@@ -2874,7 +2877,7 @@ function renderTch(force){ bdayRender(); if(!force&&document.activeElement&&docu
       <div class="actions" style="margin-top:4px"><label class="chk" style="font-size:12px"><input type="checkbox" data-tactive="${t.id}"${t.active!==false?" checked":""}${S.role==="ceo"||S.role==="manager"?"":" disabled"}> Đang dạy</label></div>
       <label class="note" style="display:block;margin-top:4px">Lương cố định/tháng (ví dụ quản lý)<input type="number" min="0" step="100000" data-fixed="${t.id}"${S.role==="ceo"?"":" disabled"} value="${+p.fixed||""}" placeholder="0" style="width:130px;padding:4px 6px;font-size:13px;display:block"></label></td>`+
       GCOLS.map(l=>{ const sc=scaleRate(t,l.k), ov=+((p.rates||{})[l.k]); return `<td class="n"><input type="number" min="0" step="5000" data-rate="${t.id}|${l.k}"${S.role==="ceo"?"":" disabled"} value="${ov||""}" placeholder="${sc?fmt(sc):"—"}" class="${ov?"ovr":""}" aria-label="${esc(t.name)}, ${esc(l.n)}"></td>`; }).join("")+`</tr>`+(on?`<tr><td colspan="${GCOLS.length}" class="obsrow">${obsQ(t)}</td></tr>`:""); },GCOLS.length+1)+`</tbody></table>`;
-  $("#scaleTable").innerHTML=`<table class="rates"><thead><tr><th>Cấp</th>${GCOLS.map(l=>`<th class="n">${esc(l.s)}${l.k[0]==="k"?" <span class=\"note\">(90′)</span>":""}</th>`).join("")}<th class="n">Homework kết khoá</th></tr></thead><tbody>`+
+  $("#scaleTable").innerHTML=`<table class="rates"><thead><tr><th>Cấp</th>${GCOLS.map(l=>`<th class="n">${esc(l.s)}${l.k[0]==="k"?" <span class=\"note\">(90′)</span>":(LV[l.k]||{}).t==="tutor"?" <span class=\"note\">(60′)</span>":""}</th>`).join("")}<th class="n">Homework kết khoá</th></tr></thead><tbody>`+
     Object.entries(GRADES).map(([k,g])=>`<tr><td><b>${g.n}</b></td>${GCOLS.map(l=>`<td class="n">${+GR[k][l.k]?fmt(GR[k][l.k]):l.k[0]==="k"?'<span class="note">chưa có</span>':fmt(GR[k][l.k])}</td>`).join("")}<td class="n">${fmt(g.hw)}</td></tr>`).join("")+`</tbody></table>`;
   if(!(document.activeElement&&document.activeElement.closest("#rateReqBox"))) $("#rateReqBox").innerHTML=rateReqHtml();
   if(!(document.activeElement&&document.activeElement.closest("#lvNameBox"))) $("#lvNameBox").innerHTML=lvNameHtml();
