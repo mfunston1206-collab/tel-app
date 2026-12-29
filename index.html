@@ -1687,8 +1687,8 @@ function buildTasks(){ const t=today(), T=[], t1=addDays(t,1), t3=addDays(t,3);
   S.classes.filter(c=>(nxOK(c)||kidC(c))&&c.reviews&&(c.active!==false||recentEnd(c,t))).forEach(c=>Object.entries(c.reviews).forEach(([key,r])=>{ if(!r||r.sentAt) return; const [eid,k]=key.split("|"), e=(c.students||[]).find(x=>x.id===eid); if(!e) return;
     add({c,tag:c.code||c.name,teacher:"Lễ tân",store:"class",rec:true,key:`nxsend|${key}`,kind:"stu",auto:true,from:r.date||t,due:addDays(r.date||t,2),
       txt:`<b>Gửi phiếu nhận xét ${NXK[k]||knxLbl(k)}</b> cho <b>${esc(e.name)}</b>. Bấm <b>Tải PDF</b>, gửi phiếu cho học viên hoặc phụ huynh, rồi bấm <b>Đã gửi</b>.<div class="actions" style="margin-top:6px"><button class="btn small" type="button" data-nxpdf="${c.id}|${eid}|${k}">⬇ Tải PDF</button><button class="btn ghost small" type="button" data-nxsent="${c.id}|${eid}|${k}" data-nxq="1">✓ Đã gửi</button></div>`}); }));
-  // video nhận xét tháng – lớp kid (lớp đông kid + lớp kèm kid): ngày trước ngày cuối tháng nhắc giáo viên dán video từng bé; lễ tân tải về gửi phụ huynh; quá hạn báo quản lý / CEO (lỗi 12)
-  [monthOf(addDays(t.slice(0,8)+"01",-1)),t.slice(0,7)].filter(ym=>ym>=MFV_FROM).forEach(ym=>{ const eom=mfvEom(ym), from=addDays(eom,-1), dl=noSun(eom); if(t<from) return;
+  // video nhận xét tháng – lớp kid (lớp đông kid + lớp kèm kid): từ 3 ngày cuối tháng (ngày cuối – 2) nhắc giáo viên dán video từng bé; lễ tân tải về gửi phụ huynh; quá hạn báo quản lý / CEO (lỗi 12)
+  [monthOf(addDays(t.slice(0,8)+"01",-1)),t.slice(0,7)].filter(ym=>ym>=MFV_FROM).forEach(ym=>{ const eom=mfvEom(ym), from=addDays(eom,-2), dl=noSun(eom); if(t<from) return;
     S.classes.filter(c=>kidC(c)&&!c.coverOnly&&(c.active!==false||recentEnd(c,t))&&mfvTaught(c,ym)).forEach(c=>{ const L=mfvStu(c,ym); if(!L.length) return;
       const V=mfvOf(c,ym), has=L.filter(e=>V[e.id]&&V[e.id].url), miss=L.filter(e=>!(V[e.id]&&V[e.id].url)), cc=esc((c.code||c.name).split(" ")[0]), tnm=esc(c.teacher||""), ml=monthLabel(ym).toLowerCase();
       const lastAt=has.length?Math.max(...has.map(e=>+V[e.id].at||0)):0, ld=lastAt?dstr(new Date(lastAt)):"", tag=c.code||c.name;
@@ -4729,7 +4729,7 @@ const kidC=c=>!!c&&(isKid(c)||(isTut(c)&&(!!c.kidKem||(c.students||[]).some(e=>!
 const mfvEom=ym=>ym+"-"+String(new Date(+ym.slice(0,4),+ym.slice(5,7),0).getDate()).padStart(2,"0");
 const mfvOf=(c,ym)=>((c&&c.mfv)||{})[ym]||{};
 const mfvTaught=(c,ym)=>(S.lessons||[]).some(l=>l.classId===c.id&&l.kind==="taught"&&monthOf(l.date)===ym);
-const mfvStu=(c,ym)=>{ const d=addDays(mfvEom(ym),-1), V=mfvOf(c,ym), L=stuOn(c,d>today()?today():d); (c.students||[]).forEach(e=>{ if(V[e.id]&&V[e.id].url&&!L.includes(e)) L.push(e); }); return L; };
+const mfvStu=(c,ym)=>{ const d=addDays(mfvEom(ym),-2), V=mfvOf(c,ym), L=stuOn(c,d>today()?today():d); (c.students||[]).forEach(e=>{ if(V[e.id]&&V[e.id].url&&!L.includes(e)) L.push(e); }); return L; };
 const mfvMsg=(c,e,ym)=>`Dạ trung tâm The English Lovers gửi phụ huynh video nhận xét ${monthLabel(ym).toLowerCase()} của bé ${e.name} từ giáo viên ${c.teacher||""} ạ. Phụ huynh xem giúp trung tâm, nếu có góp ý hoặc thắc mắc gì phụ huynh cứ nhắn lại để giáo viên hỗ trợ bé tốt hơn nhé. Trung tâm cảm ơn phụ huynh!`;
 async function mfvWrite(c,ym,fn){ const all=Object.assign({},c.mfv||{}), m=Object.assign({},all[ym]||{}); fn(m); all[ym]=m; await S.db.doc(cPath(c)).update({mfv:all,at:Date.now()}); c.mfv=all; }
 function openMfv(cid,ym){ const c=cById(cid); if(!c) return; const L=mfvStu(c,ym), V=mfvOf(c,ym);
