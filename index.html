@@ -4830,6 +4830,7 @@ function knxHtml(c,e,k,r){ const BL="#4472c4", LB="#a4c2f4", CB="#cfe2f3", BD="1
       <div style="font-weight:700;color:#b23a32">Chuyên đào tạo tiếng Anh 4 kĩ năng: Nghe - Nói - Đọc - Viết thực chiến</div>
       <div style="color:#1c3d8f">Địa chỉ: Số 173 Lê Hồng Phong, P. Tân Tiến, Nha Trang</div>
       <div style="color:#1c3d8f">Hotline: <b>0935 909 774</b> &nbsp;|&nbsp; Email: theenglishlovers.edu@gmail.com</div></div></div></div>`; }
+document.addEventListener("change",ev=>{ if(ev.target&&ev.target.id==="nx-k") nxGrades(ev.target.value).forEach(([g,d])=>{ const x=document.querySelector(`#modalBody [data-nxgd="${g}"]`); if(x) x.textContent=d; }); });
 document.addEventListener("click",async ev=>{ const b=ev.target.closest("[data-knxl],[data-knxw],[data-knxp],[data-knxsave],[data-knxadd]"); if(!b) return;
   if(b.dataset.knxl) return openKnxList(b.dataset.knxl);
   if(b.dataset.knxw){ const [c,s,k]=b.dataset.knxw.split("|"); return openKnxForm(c,s,k); }
@@ -4847,6 +4848,9 @@ function nxAtt(c,e){ const L=S.lessons.filter(l=>l.classId===c.id&&l.kind==="tau
 /* số buổi vắng (có phép + không phép) đến ngày nhận xét – ghi kèm dòng "Chưa đi học đều đặn" */
 const nxAbN=(c,e,upto)=>S.lessons.filter(l=>l.classId===c.id&&l.kind==="taught"&&l.att&&(l.att[e.id]==="P"||l.att[e.id]==="A")&&(!upto||l.date<=upto)).length;
 const NX_ABS=3; // vị trí dòng "Chưa đi học đều đặn" trong NX.s2bad
+const NX_MIDATT={"A++":"chuyên cần 12/12 buổi","A":"chuyên cần 11/12 buổi","B":"chuyên cần 10/12 buổi","C":"chuyên cần dưới 10 buổi","D":"chuyên cần dưới 9 buổi"};
+/* giữa kì (sau buổi 12): chuyên cần tính trên 12 buổi; cuối kì: trên 24 buổi */
+const nxGrades=k=>NX.grades.map(([g,d])=>[g,k==="mid"?d.replace(/^chuyên cần [^,]*/,NX_MIDATT[g]):d]);
 function nxSuggest(c,e){ const a=nxAtt(c,e); if(!a.n) return ""; const s=a.x/a.n*24; return s>=23.5?"A++":s>=21?"A":s>=20?"B":s>=17?"C":"D"; }
 async function nxSave(c,eid,k,r){ const d=strip(c); d.reviews=Object.assign({},c.reviews||{}); if(r) d.reviews[eid+"|"+k]=r; else delete d.reviews[eid+"|"+k]; d.at=Date.now(); await S.db.doc(cPath(c)).set(d); }
 function openNxList(cid){ const c=cById(cid); if(!c) return; const st=(c.students||[]).filter(e=>!e.left||e.left>=addDays(today(),-60));
@@ -4869,7 +4873,7 @@ function openNxForm(cid,eid,k){ const c=cById(cid), e=(c&&c.students||[]).find(x
   <div class="row"><div class="field sm"><label>Kỳ nhận xét</label><select id="nx-k"><option value="mid"${k==="mid"?" selected":""}>Giữa kì</option><option value="end"${k==="end"?" selected":""}>Cuối kì</option></select></div>
     <div class="field sm"><label>Ngày test / báo cáo</label><input type="date" id="nx-d" value="${esc(r.date||today())}"></div></div>
   <div class="nxs" style="--nxc:#7c3aed;--nxb:rgba(124,58,237,.07)"><h3 class="nxh">🏅 Xếp loại performance trong khoá học</h3>
-  <div style="display:grid;gap:4px">${NX.grades.map(([g,d])=>`<label class="chk" style="align-items:flex-start"><input type="radio" name="nx-g" value="${g}"${(r.grade||sg)===g?" checked":""}> <b>${g}</b>&nbsp;(${esc(d)})${g===sg?' <span class="pill ok">gợi ý theo điểm danh</span>':""}</label>`).join("")}</div></div>
+  <div style="display:grid;gap:4px">${nxGrades(k).map(([g,d])=>`<label class="chk" style="align-items:flex-start"><input type="radio" name="nx-g" value="${g}"${(r.grade||sg)===g?" checked":""}> <b>${g}</b>&nbsp;(<span data-nxgd="${g}">${esc(d)}</span>)${g===sg?' <span class="pill ok">gợi ý theo điểm danh</span>':""}</label>`).join("")}</div></div>
   <div id="nx-test"${k==="mid"?" hidden":""}><div class="nxs" style="--nxc:#2563eb;--nxb:rgba(37,99,235,.07)"><h3 class="nxh">📝 Kết quả bài test cuối kì</h3>
   <div class="row">${NX.sc.map(([id,l,m])=>`<div class="field sm" style="flex-basis:120px"><label>${l} /${m}</label><input type="number" min="0" max="${m}" step="0.5" id="nx-s-${id}" value="${esc((r.sc||{})[id]??"")}"></div>`).join("")}</div>
   <div class="field"><label>Target phù hợp</label><input id="nx-tg" value="${esc(r.target||"")}" placeholder="Ví dụ: lên Level 2 – Giao tiếp nâng cao"></div></div></div>
@@ -4895,7 +4899,7 @@ function nxRead(){ const g=n=>[...document.querySelectorAll(`#modalBody [data-nx
     n1:$("#nx-n1").value.trim(),n2:$("#nx-n2").value.trim(),n3:$("#nx-n3").value.trim(),lvIn:$("#nx-in").value.trim(),lvOut:$("#nx-out").value.trim(),teacher:myTeacher()||S.names[S.uid]||"",by:S.uid||"",at:Date.now()}; }
 const nxBr=t=>esc(t).replace(/\n/g,"<br>").replace(/(https?:\/\/[^\s<]+)/g,'<span style="color:#1a56b8">$1</span>');
 function nxHtml(c,e,k,r){ const ln=t=>`<div class="nxa">${t}</div>`, abT=i=>b=>b==="s2bad"&&i===NX_ABS?` (vắng ${r.abN!=null&&r.abN!==""?r.abN:nxAbN(c,e,r.date)} buổi)`:"", items=(a,b,n)=>[...(r[a]||[]).map(i=>ln("- "+esc(NX[a][i]))),...(r[b]||[]).map(i=>ln("- "+esc(NX[b][i])+abT(i)(b))),...(n?n.split("\n").map(x=>ln(esc(x))):[])].join("")||ln("—");
-  const G=NX.grades.find(x=>x[0]===r.grade), GC={"A++":"#e00000","A":"#e00000","B":"#d4b000","C":"#00b5d8","D":"#1b2fe0"};
+  const G=nxGrades(k).find(x=>x[0]===r.grade), GC={"A++":"#e00000","A":"#e00000","B":"#d4b000","C":"#00b5d8","D":"#1b2fe0"};
   const BL="#4472c4", LB="#a4c2f4", CB="#cfe2f3", BD="1px solid #6d9eeb", TX="#1a2fd6";
   const cell=(x,st="")=>`<td style="border:${BD};padding:8px 10px;vertical-align:middle;${st}">${x}</td>`;
   const lab=(x,st="")=>cell(x,`text-align:center;font-weight:700;width:27%;${st}`);
