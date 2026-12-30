@@ -1117,7 +1117,7 @@ const isCoverL=(c,l)=>!!(l.teacher&&teacherOn(c,l.date)&&l.teacher!==teacherOn(c
 const vnHour=()=>{ try{ return +new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Ho_Chi_Minh",hour:"2-digit",hourCycle:"h23"}).format(new Date(Date.now()+SRVOFF)); }catch(e){ return new Date().getHours(); } };
 const attOpenDays=()=>{ const t=today(); return vnHour()<1?[t,addDays(t,-1)]:[t]; };
 // CEO mở lại điểm danh cho các buổi đã qua từ ngày này (để trống "" là tắt)
-const ATT_REOPEN="2026-12-01";
+const ATT_REOPEN=""; // 30/12/2026: CEO tắt mở lại – giáo viên chỉ điểm danh trong ngày (đến 1:00 sáng hôm sau)
 // buổi trước ngày này không còn nhắc "chưa điểm danh" (app bắt đầu dùng từ 1/12/2026)
 const ATT_FROM="2026-12-01";
 const VID_FROM="2026-12-15"; // video bù trước ngày này lễ tân đã gửi ngoài app
