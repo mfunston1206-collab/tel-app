@@ -3620,7 +3620,7 @@ function renderProfile(){ const box=$("#stuProfile"), s=sById(S.stuOpen); if(!s)
       <div class="field"><label for="p-birth">Ngày sinh</label><input type="date" id="p-birth" value="${esc(s.birth||"")}"></div></div>
     <div class="row"><div class="field"><label for="p-parent">Phụ huynh</label><input id="p-parent" value="${esc(s.parent||"")}" placeholder="Ví dụ: chị Lan (mẹ)"></div>
       <div class="field"><label for="p-zalo">Số điện thoại / Zalo phụ huynh</label><input id="p-zalo" inputmode="tel" value="${esc(s.zalo||"")}"></div>
-      <div class="field"><label for="p-note">Ghi chú (chỉ nhân viên)</label><input id="p-note" value="${esc(s.note||"")}" placeholder="Trình độ, lưu ý…"></div></div>
+      <div class="field"><label for="p-note">Ghi chú (chỉ CEO, lễ tân và quản lý thấy)</label><input id="p-note" value="${esc(s.note||"")}" placeholder="Trình độ, lưu ý…"></div></div>
     <div class="row"><div class="field"><label for="p-job">Nghề nghiệp</label><input id="p-job" value="${esc(s.job||"")}" placeholder="Ví dụ: sinh viên, nhân viên khách sạn…"></div>
       <div class="field"><label for="p-goal">Mục đích học</label><input id="p-goal" value="${esc(s.goal||"")}" placeholder="Ví dụ: giao tiếp công việc, du lịch, IELTS…"></div>
       <div class="field sm" style="flex:0 1 auto"><button class="btn ghost" type="button" data-psave="${esc(s.id)}">Lưu thông tin</button></div></div>
@@ -5210,7 +5210,7 @@ const EN={"Trước khi lưu:":"Before saving:","báo quản lý trong nhóm CH�
 "Chuyên cần = buổi có mặt / buổi đã học. Làm Bài tập = buổi đã làm / buổi có mặt đã ghi bài tập. Thông tin cá nhân do lễ tân cập nhật trong hồ sơ học viên":"Attendance = lessons present / lessons held. Homework = done / lessons present with homework recorded. Personal details are updated by reception in the student profile","Chuyên cần = buổi có mặt / buổi đã học. Làm bài tập = buổi đã làm / buổi có mặt đã ghi bài tập. Thông tin cá nhân do lễ tân cập nhật trong hồ sơ học viên":"Attendance = lessons present / lessons held. Homework = done / lessons present with homework recorded. Personal details are updated by reception in the student profile",
 "tuổi, nghề nghiệp, mục đích học, chuyên cần, bài tập":"age, occupation, learning goal, attendance, homework",
 "Ghi chú giáo viên gần nhất":"Latest teacher note",
-"Ghi chú (chỉ nhân viên)":"Note (staff only)",
+"Ghi chú (chỉ CEO, lễ tân và quản lý thấy)":"Note (only CEO, reception and manager can see)",
 "Nghề nghiệp":"Occupation",
 "Mục đích học":"Learning goal",
 "vào lớp":"joined",
