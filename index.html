@@ -1790,7 +1790,7 @@ function buildTasks(){ const t=today(), T=[], t1=addDays(t,1), t3=addDays(t,3);
   if(day<=3){ const pm=monthOf(addDays(ym+"-01",-1)), due=ym+"-03", boss=S.people.filter(p=>p.role==="manager").map(p=>({uid:p.id,teacher:S.names[p.id]||"Quản lý"}));
     if(S.role==="ceo"&&S.uid&&!boss.some(a=>a.uid===S.uid)) boss.push({uid:S.uid,teacher:S.names[S.uid]||"CEO"});
     boss.forEach(a=>add({store:"person",uid:a.uid,teacher:a.teacher,tag:"",key:`slip|${pm}`,kind:"adm",from:ym+"-01",due,dueT:"15:00",
-      txt:`<b>Gửi phiếu lương chính thức ${monthLabel(pm)} (hạn 15:00 ${dm(due)}):</b> Bạn vào tab Lương, chọn ${monthLabel(pm)} và kiểm tra cảnh báo, thưởng, điều chỉnh. Sau đó bấm Gửi phiếu lương, rồi nhắc giáo viên trong nhóm Hỗ trợ GV xác nhận trên app (Lương của tôi) trước 24:00 cùng ngày. Cột Trạng thái cho biết giáo viên nào đã xác nhận hoặc báo sai lệch.`})); }
+      txt:`Bạn nhận được thông báo này vì bạn cần <b>hoàn thành phiếu lương ${monthLabel(pm)} cho nhân viên trước hạn 15:00 ngày ${+due.slice(8)}/${+due.slice(5,7)}</b>.`})); }
   /* phiếu lương: giáo viên báo sai lệch → việc cho quản lý / CEO (kèm nội dung); ngày 4 → danh sách giáo viên chưa xác nhận phiếu */
   if(S.role==="ceo"||S.role==="manager"){ const pm=monthOf(addDays(ym+"-01",-1)), boss=S.people.filter(p=>p.role==="manager").map(p=>({uid:p.id,teacher:S.names[p.id]||"Quản lý"}));
     if(S.role==="ceo"&&S.uid&&!boss.some(a=>a.uid===S.uid)) boss.push({uid:S.uid,teacher:S.names[S.uid]||"CEO"});
